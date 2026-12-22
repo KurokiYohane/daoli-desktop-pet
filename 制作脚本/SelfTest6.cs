@@ -21,6 +21,7 @@ static partial class SelfTest
             say("有什么提醒", "喝水"); say("取消晚上10点半的提醒", "22:30 的取消"); int left = set.Alarms.Count; Must(left == 3, "只取消了那一个，还剩 " + left); say("取消提醒", null); Must(set.Alarms.Count == 0, "都取消了");
             say("音量30", "30"); Must(set.Volume == 30, "音量真的是 " + set.Volume); say("记住：我喜欢吃辣", null); say("你记得我什么", "吃辣"); say("忘掉吃辣", "忘了 1"); foreach (string s in new[] { "你好", "在吗", "今天几号", "现在几点", "12*8等于几", "吃火锅还是烧烤", "讲个笑话", "你真可爱", "你好丑", "谢谢", "我好累", "我失恋了", "你是谁", "你叫什么", "饿不饿", "晚安", "为什么天是蓝的", "有多少钱", "炫狗怎么样", "明天天气怎么样", "哈哈哈哈", "帮我写作业", "asdfgh", "。。。", "你喜欢谁", "今天过得怎么样", "街坊有什么新鲜事", "对不起", "再见", "你会什么", "帮助" }) say(s, null);
             if (p.Working) p.HurryWork(0); Run6(p, 40, () => !p.Working && !p.Blowing); p.TestResume(20); p.ForceAnswer = 0; Run6(p, 60, () => p.Working); Must(p.Working && p.WorkLeft > 17 * 60 && p.WorkLeft <= 20 * 60, "重启以后接着干，还剩 " + (int)(p.WorkLeft / 60) + " 分"); p.HurryWork(0); Run6(p, 40, () => !p.Working && !p.Blowing);
+            p.Ask("去睡", null, true); Run6(p, 20, () => p.Asleep); Run6(p, 200, () => !p.Asleep); Must(p.Asleep, "叫它睡就真睡着"); p.Ask("起床", null, true); Must(!p.Asleep, "叫得醒"); Run6(p, 5, () => false);
             p.TestResume(-5); Run6(p, 8, () => false); Must(!p.Working && !p.Asking, "过了点的不再问"); p.ForceAnswer = null;
             string w0 = null; int same = 0; for (int i = 0; i < 6; i++) { p.Ask("嗯嗯今天路上看见一只猫" + i, null, true); if (p.LocalSaid == w0) same++; w0 = p.LocalSaid; Run6(p, 9, () => false); } Must(same == 0, "连说六句没有重样的回话"); p.Ask("安静10分钟", null, true); Must(p.HushNow, "安静了"); Run6(p, 660, () => false); Must(!p.HushNow, "十分钟后又能说了"); p.Ask("开工25分钟", null, true); Run6(p, 6, () => false); Must(p.Working, "开工了"); Log("错了 " + bad6 + " 处"); return true;
         }
@@ -67,6 +68,11 @@ static partial class SelfTest
             {
                 g.Clear(Color.FromArgb(120, 150, 170)); Action<int, Layered[]> put = (i, l) => { Point o = new Point(p.Left + p.Width / 2 - W / 2, p.Bottom - H + 6); g.SetClip(new Rectangle(i % 7 * W, i / 7 * H, W, H)); foreach (Layered x in l) if (x != null && x.Visible) using (Bitmap b = x.Picture()) if (b != null) g.DrawImageUnscaled(b, i % 7 * W + x.Left - o.X, i / 7 * H + x.Top - o.Y); };
                 for (int i = 0; i < hats.Length; i++) { p.Shop(hats[i].Name); Pump(600, () => false); p.bubble.Hush(0); Pump(250, () => false); put(i, new Layered[] { p, p.HatWindow }); } p.Shop(hats[hats.Length - 1].Name); sheet.Save(Path.Combine(into, "hats.png"));
+            }
+            string[] fresh = Directory.GetFiles(Path.Combine(Program.Dir, "新素材", "古神"), "*.pet"); if (fresh.Length > 0) using (Bitmap sheet = new Bitmap(fresh.Length * 150, 480)) using (Graphics g = Graphics.FromImage(sheet))
+            {
+                g.Clear(Color.FromArgb(120, 150, 170)); for (int i = 0; i < fresh.Length; i++) using (Animation a = new Animation(fresh[i])) for (int k = 0; k < 3; k++) { a.Seek(k * .9, 300); using (Bitmap b = a.Now.ToBitmap()) { float z = Math.Min(145f / b.Width, 155f / b.Height); g.DrawImage(b, i * 150, k * 160, b.Width * z, b.Height * z); } }
+                sheet.Save(Path.Combine(into, "gods.png")); Log(string.Join(" ", fresh.Select(f => Path.GetFileNameWithoutExtension(f)).ToArray()));
             }
             p.Ask("猜拳", null, true); Pump(500, () => p.AskWindow != null); Pump(400, () => false); using (Bitmap b = p.AskWindow.Picture()) b.Save(Path.Combine(into, "ask.png")); Log("画完 " + hats.Length + " 顶"); return true;
         }

@@ -623,7 +623,7 @@ partial class Pet
     // ---- 反应：xx 的时候怎样，说到 yy 做什么 ----
     public readonly Table table = new Table(Path.Combine(Program.Dir, "道理的反应.txt")); readonly Senses senses = new Senses(); public bool Watch = true;
     readonly Dictionary<string, double> doneAt = new Dictionary<string, double>(); double lookAt = 1, talkAt = -99; string waiting; double waitTill;
-    string[] willDo; double willAt; public double Hunger, Mood; public readonly List<string> Reacted = new List<string>();
+    double napTill = -1; string[] willDo; double willAt; public double Hunger, Mood; public readonly List<string> Reacted = new List<string>();
 
     // 同一件事隔几分钟才再反应一次
     static double Every(string e)
@@ -681,7 +681,7 @@ partial class Pet
         }
         if (asleep)
         {
-            if (!senses.Away && (sleptAway || t - sleepAt > 60)) asleep = false;   // 你一动它就醒；凌晨自己困的多睡一会儿
+            if (t > napTill && !senses.Away && (sleptAway || t - sleepAt > 60)) asleep = false;   // 你一动它就醒；凌晨自己困的多睡一会儿
             else if (t > zzz) { zzz = t + 240 + rnd.Next(120); if (Free() && !bubble.Active(t) && !voice.Out.Playing) bubble.Say("Zzz…", t, 2.5, false); }
         }
         FetchStep(t, dt);
