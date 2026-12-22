@@ -76,6 +76,7 @@ partial class Pet
         string foe = Pals(false).FirstOrDefault(), pal = Pals(true).FirstOrDefault(); if (foe != null) add("仇", "说一句" + foe + "的坏话，要有来由：" + Ledger(bonds.Get(foe))); if (pal != null) add("友", "念叨一句" + pal + "，想它了，或者吹一吹你俩的交情");
         if (Wearing != null) add("行头", "你头上戴着「" + Wearing + "」，得意或者嫌弃一句"); string day = diary.Tell(Now); if (day != "") add("日记", "从今天的经历里挑一件说：" + day);
         int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger > 60) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
+        add("吹", "吹嘘一件你的本事，一听就是假的那种，吹到一半自己圆不回来"); add("歪理", "拿眼前一件小事讲个歪理，讲得一本正经"); add("考", "出一道歪题考主人，一句话问完，别给答案");
         if (k.Count == 0) { topicWas = null; return Topic1(); }   // 只剩上回那个话头，就再说一遍
         string[] r = k[rnd.Next(k.Count)]; topicWas = r[0]; return r[1];
     }

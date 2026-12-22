@@ -166,7 +166,7 @@ partial class Pet
     }
 
     // 上回干到一半关了、或者电脑重启了：还没到点就问一声接不接着干，过了点就算了
-    double resumeAt = 6;
+    double resumeAt = 6; public void TestResume(double min) { memo["开着工"] = Stamp(Today().AddMinutes(min)) + " 60"; resumeAt = Now; }   // 测试用
     void ResumeWork(double t)
     {
         if (resumeAt < 0 || t < resumeAt) return; string[] v = (memo["开着工"] ?? "").Split(' '); if (Working || v.Length != 2) { resumeAt = -1; return; }

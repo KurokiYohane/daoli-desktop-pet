@@ -1699,7 +1699,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;

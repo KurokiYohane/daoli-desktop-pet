@@ -76,11 +76,11 @@ partial class Pet
     string Encore() { Show1 r = Running(); if (r == null) return "现在没有在演的戏"; if (Today() >= r.At) return "下一集本来就要开演了"; string no = Tied(); if (no != null) return no; Air(r.S, r.E.Id, Today(), r.Who); return ComeSaga() ? null : "这会儿叫不来，等一下"; }
     string Tea() { if (Fat == 0 && Fullness == 0) return "它现在不胖"; Fat = Fullness = 0; return null; }
 
-    Hat hat;
+    Hat hat; public Layered HatWindow { get { return hat; } } public Layered AskWindow { get { return askCard; } } public System.Windows.Forms.Form PadWindow { get { return pad; } }   // 测试用
     void HatStep(double t)
     {
         string w = Wearing; bool show = w != null && !Leaving && !Out && !Sulking && alpha > 200 && !poses.ContainsKey("皇冠") && !poses.ContainsKey("打码"); if (!show) { if (hat != null && hat.Visible) hat.Hide(); return; }
-        if (hat == null) hat = new Hat { Owner = this }; hat.TopMost = set.Top; double a = shownTilt * Math.PI / 180, up = shownHigh * .47, cx = lookX, cy = lookY - shownHigh * .5;   // 绕着身子中间转
-        hat.Put(w, new PointF((float)(cx + Math.Sin(a) * up), (float)(cy - Math.Cos(a) * up)), (float)(BaseW * FatScale), shownTilt, Scr.Bounds);
+        if (hat == null) hat = new Hat { Owner = this }; hat.TopMost = set.Top; double a = shownTilt * Math.PI / 180, up = shownHigh * .455, cx = lookX, cy = lookY - shownHigh * .5;   // 绕着身子中间转
+        hat.Put(w, new PointF((float)(cx + Math.Sin(a) * up), (float)(cy - Math.Cos(a) * up)), (float)(BaseW * FatScale * .58), shownTilt, Scr.Bounds);
     }
 }

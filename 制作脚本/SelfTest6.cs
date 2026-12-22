@@ -1,6 +1,7 @@
 // 自测：街坊那一摊。words 本地聊天　town 街坊事　quest 每种委托走一遍　saga 每出戏演到完　shop 杂货铺　week 快进几天　mind 记性和 AI 办事（假接口）
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,7 +11,7 @@ static partial class SelfTest
 {
     static void Run6(Pet p, double sec, Func<bool> stop) { double end = p.Now + sec; for (int i = 0; p.Now < end && !stop(); i++) { p.Skip(Step6); if (i % 40 == 0) Application.DoEvents(); } }
     static double Step6 = .05; static int bad6; static void Must(bool ok, string s) { if (!ok) bad6++; Log((ok ? "对  " : "错  ") + s); }
-    static bool Later6(string part, Pet p, Settings set)
+    static bool Later6(string part, string into, Pet p, Settings set)
     {
         bad6 = 0; double t0 = p.Now; DateTime from = new DateTime(2026, 3, 11, 14, 0, 0); double skew = 0; if (new[] { "words", "town", "quest", "saga", "shop", "mind" }.Contains(part)) p.Today = () => from.AddSeconds(p.Now - t0 + skew);
         if (part == "words")
@@ -19,6 +20,8 @@ static partial class SelfTest
             say("20分钟后提醒我喝水", "14:2\\d.*喝水|喝水"); say("明天早上8点叫我", "8:00|08:00"); say("晚上10点半提醒我吃药", "22:30.*吃药"); say("每天22点提醒我睡觉", "每天 22:00.*睡觉"); say("半小时后叫我", "14:3\\d"); Log("定了 " + set.Alarms.Count + " 个：" + string.Join("，", set.Alarms.Select(a => a.ToString("MM-dd HH:mm")).ToArray()));
             say("有什么提醒", "喝水"); say("取消晚上10点半的提醒", "22:30 的取消"); int left = set.Alarms.Count; Must(left == 3, "只取消了那一个，还剩 " + left); say("取消提醒", null); Must(set.Alarms.Count == 0, "都取消了");
             say("音量30", "30"); Must(set.Volume == 30, "音量真的是 " + set.Volume); say("记住：我喜欢吃辣", null); say("你记得我什么", "吃辣"); say("忘掉吃辣", "忘了 1"); foreach (string s in new[] { "你好", "在吗", "今天几号", "现在几点", "12*8等于几", "吃火锅还是烧烤", "讲个笑话", "你真可爱", "你好丑", "谢谢", "我好累", "我失恋了", "你是谁", "你叫什么", "饿不饿", "晚安", "为什么天是蓝的", "有多少钱", "炫狗怎么样", "明天天气怎么样", "哈哈哈哈", "帮我写作业", "asdfgh", "。。。", "你喜欢谁", "今天过得怎么样", "街坊有什么新鲜事", "对不起", "再见", "你会什么", "帮助" }) say(s, null);
+            if (p.Working) p.HurryWork(0); Run6(p, 40, () => !p.Working && !p.Blowing); p.TestResume(20); p.ForceAnswer = 0; Run6(p, 60, () => p.Working); Must(p.Working && p.WorkLeft > 17 * 60 && p.WorkLeft <= 20 * 60, "重启以后接着干，还剩 " + (int)(p.WorkLeft / 60) + " 分"); p.HurryWork(0); Run6(p, 40, () => !p.Working && !p.Blowing);
+            p.TestResume(-5); Run6(p, 8, () => false); Must(!p.Working && !p.Asking, "过了点的不再问"); p.ForceAnswer = null;
             string w0 = null; int same = 0; for (int i = 0; i < 6; i++) { p.Ask("嗯嗯今天路上看见一只猫" + i, null, true); if (p.LocalSaid == w0) same++; w0 = p.LocalSaid; Run6(p, 9, () => false); } Must(same == 0, "连说六句没有重样的回话"); p.Ask("安静10分钟", null, true); Must(p.HushNow, "安静了"); Run6(p, 660, () => false); Must(!p.HushNow, "十分钟后又能说了"); p.Ask("开工25分钟", null, true); Run6(p, 6, () => false); Must(p.Working, "开工了"); Log("错了 " + bad6 + " 处"); return true;
         }
         if (part == "town")
@@ -55,6 +58,17 @@ static partial class SelfTest
         {
             set.Drop = set.Gods = true; set.Fuss = false; Must(p.Shop("香炉") != null, "没钱买不了：" + p.Shop(Pet.Goods[0].Name)); foreach (Good g in Pet.Goods) { p.DropAll(); Run6(p, 2, () => false); p.memo["货币 " + Purse.Names[g.Kind]] = "999"; string no = p.Shop(g.Name); int paid = 999 - p.Coffer[g.Kind]; Must(no == null ? paid == g.Cost : paid == 0, g.Name + "：" + (no ?? "买成了") + "，花了 " + paid + (g.Wear ? "，头上 " + p.Wearing : "")); Run6(p, 3, () => false); if (g.Wear) { p.Shop(g.Name); Must(p.Wearing == null && p.Shop(g.Name) == null && p.Coffer[g.Kind] == paid * 0 + 999 - g.Cost, "   摘了再戴不要钱"); } }
             for (int i = 0; i < Pad.Tabs.Length; i++) { List<PadRow> r = p.PadRows(i); Must(r.Count > 0, Pad.Tabs[i] + " " + r.Count + " 行：" + string.Join("｜", r.Take(4).Select(x => x.Title + (x.Right == "" ? "" : " " + x.Right)).ToArray())); } Log("错了 " + bad6 + " 处"); return true;
+        }
+        if (part == "pics")   // 看一眼画面：街坊本五页、每顶帽子、提问牌。只存自己的窗口，不截桌面
+        {
+            set.Fuss = set.Gods = set.Drop = false; Pump(2500, () => false); foreach (string n in Purse.Names) p.memo["货币 " + n] = "300"; p.bubble.Hush(0);
+            for (int i = 0; i < Pad.Tabs.Length; i++) { p.OpenPad(i); Album(p.PadWindow, Path.Combine(into, "pad" + i + ".png")); } p.PadWindow.Close();
+            Good[] hats = Pet.Goods.Where(g => g.Wear).ToArray(); int W = 260, H = 380; using (Bitmap sheet = new Bitmap(W * 7, H * 2)) using (Graphics g = Graphics.FromImage(sheet))
+            {
+                g.Clear(Color.FromArgb(120, 150, 170)); Action<int, Layered[]> put = (i, l) => { Point o = new Point(p.Left + p.Width / 2 - W / 2, p.Bottom - H + 6); g.SetClip(new Rectangle(i % 7 * W, i / 7 * H, W, H)); foreach (Layered x in l) if (x != null && x.Visible) using (Bitmap b = x.Picture()) if (b != null) g.DrawImageUnscaled(b, i % 7 * W + x.Left - o.X, i / 7 * H + x.Top - o.Y); };
+                for (int i = 0; i < hats.Length; i++) { p.Shop(hats[i].Name); Pump(600, () => false); p.bubble.Hush(0); Pump(250, () => false); put(i, new Layered[] { p, p.HatWindow }); } p.Shop(hats[hats.Length - 1].Name); sheet.Save(Path.Combine(into, "hats.png"));
+            }
+            p.Ask("猜拳", null, true); Pump(500, () => p.AskWindow != null); Pump(400, () => false); using (Bitmap b = p.AskWindow.Picture()) b.Save(Path.Combine(into, "ask.png")); Log("画完 " + hats.Length + " 顶"); return true;
         }
         if (part == "week")   // 每天开机几段，数一数这几天都发生了什么。PET_DAYS　PET_SOAK 每段几分钟
         {

@@ -85,6 +85,7 @@ class AskCard : Layered
 partial class Pet
 {
     // ---- 问你一句 ----
+    static string Asks(string k) { switch (k) { case "认识": return "认识满几天"; case "熟人": return "交情过 20 的古神"; case "铁哥们": return "铁哥们"; case "仇人": return "跟你有仇的古神"; case "见过": return "见过的古神"; case "被偷": return "盒子被偷过"; case "点它": return "戳过道理"; case "看完一出": return "看完的大戏"; default: return k; } }
     AskCard askCard; Action<int> askDone; int askQuiet; public int? ForceAnswer; public int Asked;   // ForceAnswer：测试用，马上替你选
     public bool Asking { get { return askCard != null; } }
     void AskYou(string ask, string[] opts, int quiet, Action<int> done) { DropAsk(); Asked++; askQuiet = quiet; askDone = done; askCard = new AskCard(ask, opts, Now, 40) { Owner = this, TopMost = set.Top }; }   // 四十秒没理它就按 quiet 算
