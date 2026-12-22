@@ -173,18 +173,21 @@ static class Skill
     public static bool Ready { get { return File.Exists(At("SKILL.md")); } }
 
     // 主文件里「按稿件取材料」那节是教人翻文件的，它翻不了，去掉；要用的直接附在后面
-    static string Core() { string s = Read("SKILL.md"), cut = Part(s, "按稿件取材料"); return cut == "" ? s : s.Replace(cut, "").Replace("\n\n\n", "\n\n"); }
+    static string Core() { string s = Read("SKILL.md"), cut = Part(s, "按稿件取材料"); if (cut != "") s = s.Replace(cut, ""); return Regex.Replace(Regex.Replace(s, @"[^。\n]*\]\(references/[^。\n]*。", ""), "\n{3,}", "\n\n"); }   // 「动笔前读某某」也去掉
+    static string Bare(string s) { return Regex.Replace(s, @"\[([^\]\n]*)\]\(https?://[^)\s]*\)", "$1"); }   // 网址它点不开，只占字数
+    const string Sound = "歌|曲|音|唱|鼓|伴奏|混响|人力|鬼畜|MAD|remix|瑞平|锐评|长评|复盘|感想";
     const string Note = "\n\n以上只学写法。里面举的作品、作者、数字是别处的例子，这次没提到就别搬过来，也别编没有的事。";
     static string Pack(IEnumerable<string> parts) { return "# 写法\n\n" + string.Join("\n\n", parts.Where(x => x != "").ToArray()) + Note + "\n\n# 你是谁，这次怎么交\n\n"; }
 
-    // 平时一句话的锐评：主文件 + 怎么损人 + 评论区怎么接话
-    public static string Short() { return Ready ? Pack(new[] { Core(), Read("references/voice.md"), Read("references/comments.md") }) : ""; }
+    // 平时一句话的锐评：主文件（里面有最小词表）+ 怎么损人 + 评论区怎么接话 + 楼里怎么开口；聊到声音再带上听感词
+    public static string Short(string s) { return Ready ? Pack(new[] { Core(), Read("references/voice.md"), Read("references/comments.md"), Part(Read("references/comment-diction.md"), "怎么说才像在楼里"), Regex.IsMatch(s ?? "", Sound, RegexOptions.IgnoreCase) ? Part(Read("references/otomad-lexicon.md"), "听一段，挑对一个词") : "" }) : ""; }
 
     // 主人要的是成稿（瑞平、感想、复盘、漫才、标题、简介……）吗
     public static bool Wants(string s, bool again) { return Ready && (Regex.IsMatch(s, @"(写|来|出|起|想|整|搞|给我|帮我|改)[^，。！？\n]{0,16}(瑞平|锐评|长评|短评|神评|感想|复盘|漫才|台本|滚字|标题|封面|简介|文案)|\d{2,4}\s*字") || again && Regex.IsMatch(s, @"^(改|再|换|不够|太|短|长)")); }
     public static string Long(string s)
     {
-        List<string> p = new List<string> { Core(), Read("references/voice.md") }; string a = Read("references/audience.md");
+        List<string> p = new List<string> { Core(), Read("references/voice.md"), Bare(Read("references/comment-diction.md")), Read("references/otto-lexicon.md") }; string a = Read("references/audience.md");
+        if (Regex.IsMatch(s, Sound, RegexOptions.IgnoreCase)) p.Add(Read("references/otomad-lexicon.md"));
         if (Regex.IsMatch(s, "漫才|台本|滚字|标题|封面|简介|文案|感想")) p.Add(Read("references/forms.md"));
         if (Regex.IsMatch(s, "短评|神评|评论")) p.Add(Read("references/comments.md")); else if (!Regex.IsMatch(s, "标题|封面|简介")) { p.Add(Read("references/longform.md")); p.Add(Read("references/material.md")); }
         p.Add(Part(a, "怎么选")); p.Add(Part(a, "原创试写"));
@@ -340,7 +343,7 @@ partial class Pet
     // 人设后面接上：它现在怎么样、记得什么、能用哪些记号
     string Brief()
     {
-        DateTime d = Today(); StringBuilder s = new StringBuilder(Skill.Short()).Append(Persona()); string[] memo = Memos(), voices = Voices();
+        DateTime d = Today(); StringBuilder s = new StringBuilder(Skill.Short(about)).Append(Persona()); string[] memo = Memos(), voices = Voices();
         s.Append(Heart()).Append("\n\n你现在的处境（心里有数就行，用得上才提，别报数）：\n现在是").Append("日一二三四五六"[(int)d.DayOfWeek]).Append(" ").Append(d.ToString("HH:mm")).Append("。").Append(Status()).Append("。今天吃了 ").Append(eaten).Append(" 个韭菜盒子，被偷了 ").Append(stolenToday).Append(" 个").Append(lastThief == null ? "" : "，最近一次是" + lastThief + "偷的").Append("。地上还有 ").Append(foods.Count).Append(" 个。");
         string today = diary.Tell(Now); if (today != "") s.Append("\n你的日记（可以拿来翻旧账、算总账，别念流水账）：").Append(today);
         if (Fat > 2) s.Append("你刚吃胖了。"); if (shape != null) s.Append("你正变成「" + shape + "」的样子。");
