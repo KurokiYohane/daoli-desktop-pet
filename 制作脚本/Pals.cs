@@ -190,7 +190,7 @@ partial class Pet
     {
         if (pal == null || palStep != 1) return true;
         face = px > gx ? 1 : -1;
-        if (!didIt) { didIt = true; quarrelN = 0; quarrelNext = t + .2; Quarrels++; }
+        if (!didIt) { didIt = true; Between(god.Name, palGod.Name, -2, null); quarrelN = 0; quarrelNext = t + .2; Quarrels++; }
         if (quarrelN < 3 && t >= quarrelNext)
         {
             string[] l = Quarrel[rnd.Next(Quarrel.Length)]; bool mine = quarrelN % 2 == 0;

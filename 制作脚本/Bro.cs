@@ -219,6 +219,6 @@ partial class Pet
     void MateCatch(double t)
     {
         lastThief = bat.Text; Free1(); batPhase = 3; batAt = t; batDir = bx > qx ? 1 : -1; batVX = batDir * 900 * dpi; batVY = -900 * dpi; if (thief != null) bonds.Get(thief.Name).Flung++;
-        matePhase = 0; mateAt = mateHop = t; MateCaught++; Feel(4, mateName + "抓住小偷"); Past(mateName, "帮道理抓了贼"); bonds.Save(); SayAs("行了拿下", "拿下！", false, mateName);
+        matePhase = 0; mateAt = mateHop = t; MateCaught++; Feel(4, mateName + "抓住小偷"); Past(mateName, "帮道理抓了贼"); if (thief != null) Between(mateName, thief.Name, -4, null); bonds.Save(); SayAs("行了拿下", "拿下！", false, mateName);
     }
 }

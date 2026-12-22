@@ -74,6 +74,8 @@ partial class Pet
         if ((m = Regex.Match(s, @"^(?:你?给我|来个?|你)?(转圈|跳一?下|跳个?舞|变大|变小|飘起来|冲刺|倒下|变身|回城|闪现|墨镜|皇冠|投降|转轮椅)(?:看看|一下|一个|吧)?$")).Success) { string a = m.Groups[1].Value; a = a.StartsWith("跳") ? a.Contains("舞") ? "扭" : "跳" : a == "投降" ? "白旗:投了" : a; Reply1(Turn1("演", "看好了，就一遍", "这个我熟", "行，不收你钱"), null, a); return true; }
         if ((m = Regex.Match(s, @"^(?:记住|记一下|帮我记|你要记得|记着)[：:，, ]*(.{2,40})$")).Success) { Remind(m.Groups[1].Value, Today()); Reply1("记住了", "忘了算我的，反正我没有脑子", "分析"); return true; }
         if ((m = Regex.Match(s, @"^(?:忘掉|忘了|别记|不要记得?)[：:，, ]*(.{1,20})$")).Success) { int n = Forget(m.Groups[1].Value); Reply1(n > 0 ? "忘了 " + n + " 条，什么来着？" : "我本来就没记这个"); return true; }
+        if (Has(s, "^(清空|清掉|忘掉|忘了|删掉)(刚才|刚刚|之前|所有|全部)?(的)?(聊天|对话|聊的)(记录)?$")) { ClearTalk(); Reply1("刚才聊什么来着", "真忘了，你别考我"); return true; }
+        if (Has(s, "^(看看|检查)?(有没有|有)?(新版本?|更新)(没有|吗)?$|^检查更新$")) { LookNew(); LocalSaid = "更新"; return true; }
         if (Has(s, "^(战绩|今天(的)?战绩|看战绩)")) { ShowCard(); LocalSaid = "战绩"; return true; } if (Has(s, "^(打开)?(街坊本|本子|委托)$")) { OpenPad(0); LocalSaid = "本子"; return true; } if (Has(s, "^(打开)?(杂货铺|商店|买东西)$")) { OpenPad(3); LocalSaid = "铺子"; return true; } if (Has(s, "^(打开)?图鉴$")) { OpenDex(); LocalSaid = "图鉴"; return true; }
         if (Has(s, "^(猜拳|石头剪刀布|剪刀石头布)")) { Finger(); return true; }
         return false;

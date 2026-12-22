@@ -165,8 +165,19 @@ partial class Pet
         bubble.Say(workSet > 0 ? (Working ? "改成 " : "开工 ") + workSet + " 分钟" : Working ? "不干了？" : "不开工", t, 2.2, false);
     }
 
+    // 上回干到一半关了、或者电脑重启了：还没到点就问一声接不接着干，过了点就算了
+    double resumeAt = 6;
+    void ResumeWork(double t)
+    {
+        if (resumeAt < 0 || t < resumeAt) return; string[] v = (memo["开着工"] ?? "").Split(' '); if (Working || v.Length != 2) { resumeAt = -1; return; }
+        if (Busy || !Idle || askCard != null) { resumeAt = t + 2; return; } resumeAt = -1; DateTime end; int all; double left = DateTime.TryParseExact(v[0], "yyyyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out end) && int.TryParse(v[1], out all) ? (end - Today()).TotalMinutes : 0;
+        if (left < 2 || left > 180) { memo["开着工"] = null; memo.Save(); return; }
+        AskYou("上回那趟活还剩 " + (int)Math.Ceiling(left) + " 分钟，接着干？", new[] { "接着干", "不干了" }, 1, i => { double now = (end - Today()).TotalMinutes; if (i == 0 && now > 0) { workFrom = Wall; workFor = now * 60; outside.Clear(); if (!Mark("开工", true)) voice.Say("开工", 1); } else { memo["开着工"] = null; memo.Save(); } });
+    }
+
     void WorkStep(double t)
     {
+        ResumeWork(t);
         if (workAt >= 0 && t > workAt + 1.4)
         {
             workAt = -1;

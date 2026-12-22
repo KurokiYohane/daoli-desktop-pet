@@ -48,6 +48,7 @@ partial class Pet
         if (talkRead) return; talkRead = true; if (set.Path == null) return;
         try { if (File.Exists(TalkPath) && DateTime.Now - File.GetLastWriteTime(TalkPath) < TimeSpan.FromDays(3)) { string[] l = File.ReadAllLines(TalkPath); if (l.Length % 2 == 0) talkLog.AddRange(l.Select(s => s.TrimStart('\uFEFF').Replace("\\n", "\n")).Reverse().Take(16).Reverse()); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
+    void ClearTalk() { talkRead = true; talkLog.Clear(); if (set.Path == null) return; Disk.Flush(); foreach (string f in new[] { TalkPath, TalkPath + ".旧" }) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     void SaveTalk() { if (set.Path == null) return; try { Disk.Later(TalkPath, talkLog.Select(s => (s.Length > 600 ? s.Substring(0, 600) + "…" : s).Replace("\r", "").Replace("\n", "\\n")).ToArray(), Encoding.UTF8); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
     // ---- 它听懂了要办事，就照本地那套口令去办（只认主人亲手打的字）----
@@ -75,6 +76,7 @@ partial class Pet
         string foe = Pals(false).FirstOrDefault(), pal = Pals(true).FirstOrDefault(); if (foe != null) add("仇", "说一句" + foe + "的坏话，要有来由：" + Ledger(bonds.Get(foe))); if (pal != null) add("友", "念叨一句" + pal + "，想它了，或者吹一吹你俩的交情");
         if (Wearing != null) add("行头", "你头上戴着「" + Wearing + "」，得意或者嫌弃一句"); string day = diary.Tell(Now); if (day != "") add("日记", "从今天的经历里挑一件说：" + day);
         int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger > 60) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
+        if (k.Count == 0) { topicWas = null; return Topic1(); }   // 只剩上回那个话头，就再说一遍
         string[] r = k[rnd.Next(k.Count)]; topicWas = r[0]; return r[1];
     }
 
