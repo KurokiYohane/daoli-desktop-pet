@@ -8,8 +8,8 @@ using System.Windows.Forms;
 
 static partial class SelfTest
 {
-    static void Run6(Pet p, double sec, Func<bool> stop) { double end = p.Now + sec; for (int i = 0; p.Now < end && !stop(); i++) { p.Skip(.05); if (i % 40 == 0) Application.DoEvents(); } }
-    static int bad6; static void Must(bool ok, string s) { if (!ok) bad6++; Log((ok ? "对  " : "错  ") + s); }
+    static void Run6(Pet p, double sec, Func<bool> stop) { double end = p.Now + sec; for (int i = 0; p.Now < end && !stop(); i++) { p.Skip(Step6); if (i % 40 == 0) Application.DoEvents(); } }
+    static double Step6 = .05; static int bad6; static void Must(bool ok, string s) { if (!ok) bad6++; Log((ok ? "对  " : "错  ") + s); }
     static bool Later6(string part, Pet p, Settings set)
     {
         bad6 = 0; double t0 = p.Now; DateTime from = new DateTime(2026, 3, 11, 14, 0, 0); double skew = 0; if (new[] { "words", "town", "quest", "saga", "shop", "mind" }.Contains(part)) p.Today = () => from.AddSeconds(p.Now - t0 + skew);
@@ -58,7 +58,7 @@ static partial class SelfTest
         }
         if (part == "week")   // 每天开机几段，数一数这几天都发生了什么。PET_DAYS　PET_SOAK 每段几分钟
         {
-            int days = Env("PET_DAYS", 5), soak = Env("PET_SOAK", 25), feed = Env("PET_FEED", 60); set.Drop = set.Fuss = set.Gods = true; set.Every = Env("PET_EVERY", 5); p.ForceStrain = false; p.PalChance = .3; p.ForceAnswer = -1; int[] at = { 9, 14, 21 };
+            int days = Env("PET_DAYS", 5), soak = Env("PET_SOAK", 25), feed = Env("PET_FEED", 60); set.Drop = set.Fuss = set.Gods = true; set.Every = Env("PET_EVERY", 5); p.ForceStrain = false; p.PalChance = .3; p.ForceAnswer = -1; Step6 = .1; int[] at = { 9, 14, 21 };
             for (int d = 0; d < days; d++)
             {
                 int a0 = p.Asked, n0 = p.NewsMade; string done0 = p.diary.Total("办成委托") + "/" + p.diary.Total("接了委托"); int m0 = p.Medals, c0 = p.Coffer.Sum(); List<string> why = new List<string>(); string g0 = null;

@@ -135,6 +135,7 @@ partial class Pet
     bool SagaDue()
     {
         if (!set.Gods || Sagas.Count == 0) return false; Show1 r = Running(); DateTime now = Today(); if (r != null) return now >= r.At; DateTime rest; if (memo["歇场"] != null && DateTime.TryParseExact(memo["歇场"], "yyyyMMddHHmm", null, System.Globalization.DateTimeStyles.None, out rest) && now < rest && (rest - now).TotalDays < 2) return false;
+        if (bonds.All.Count(k => k.Value.Met > 0) < 3) return false;   // 刚装上，街坊还没认全，先别开戏
         Saga[] can = Sagas.Where(s => s.Need.All(n => Seen1(n[0]) >= int.Parse(n[1]))).ToArray(); if (can.Length == 0) return false; int least = can.Min(s => Times(s)); can = can.Where(s => Times(s) == least).ToArray(); return StartSaga(can[rnd.Next(can.Length)].Name);   // 没看过的先演，都看过了再重播（换一批演员）
     }
     int Times(Saga s) { int n; return int.TryParse(memo["看完 " + s.Name] ?? "0", out n) ? n : 0; }

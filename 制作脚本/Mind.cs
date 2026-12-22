@@ -13,7 +13,7 @@ class Memory1
 {
     public string Day = "", Text; public static Memory1 Read(string s) { Match m = Regex.Match(s, @"^\uFEFF?(\d{4}-\d\d-\d\d)[｜|](.+)$"); return m.Success ? new Memory1 { Day = m.Groups[1].Value, Text = m.Groups[2].Value.Trim() } : new Memory1 { Text = s.Trim('\uFEFF', ' ') }; }
     public override string ToString() { return (Day == "" ? "" : Day + "｜") + Text; }
-    static HashSet<string> Pairs(string s) { s = Regex.Replace(s, @"[\s，。！？、,.!?「」：:]|主人", ""); HashSet<string> h = new HashSet<string>(); for (int i = 0; i + 1 < s.Length; i++) h.Add(s.Substring(i, 2)); return h; }
+    static HashSet<string> Pairs(string s) { s = Regex.Replace(s, @"[\s，。！？、,.!?「」：:\d一二两三四五六七八九十]|主人", ""); HashSet<string> h = new HashSet<string>(); for (int i = 0; i + 1 < s.Length; i++) h.Add(s.Substring(i, 2)); return h; }
     // 两句话有多像：共同的两字词占短的那句几成
     public static double Like(string a, string b) { HashSet<string> x = Pairs(a), y = Pairs(b); int least = Math.Min(x.Count, y.Count); return least == 0 ? 0 : (double)x.Count(y.Contains) / least; }
     public static int Shared(string a, string b) { HashSet<string> y = Pairs(b); return Pairs(a).Count(y.Contains); }
@@ -74,7 +74,7 @@ partial class Pet
         string saga = SagaBrief(true); if (saga != "") add("大戏", "聊聊连载的大戏，猜猜后面怎么演。" + saga.Trim());
         string foe = Pals(false).FirstOrDefault(), pal = Pals(true).FirstOrDefault(); if (foe != null) add("仇", "说一句" + foe + "的坏话，要有来由：" + Ledger(bonds.Get(foe))); if (pal != null) add("友", "念叨一句" + pal + "，想它了，或者吹一吹你俩的交情");
         if (Wearing != null) add("行头", "你头上戴着「" + Wearing + "」，得意或者嫌弃一句"); string day = diary.Tell(Now); if (day != "") add("日记", "从今天的经历里挑一件说：" + day);
-        int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger < 40) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
+        int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger > 60) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
         string[] r = k[rnd.Next(k.Count)]; topicWas = r[0]; return r[1];
     }
 

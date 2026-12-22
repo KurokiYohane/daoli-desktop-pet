@@ -1682,7 +1682,7 @@ static partial class SelfTest
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         set.Height = 275; set.X = wa.Left + 40 + Array.IndexOf(parts, part) % 8 * (wa.Width - 360) / 7; set.Y = wa.Bottom - 275;
         Layered.Blind = Environment.GetEnvironmentVariable("PET_BLIND") == "1"; Pet p = null; if (Layered.Blind) Speaker.Fake = () => p == null ? 0 : p.Wall;
-        p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "day" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
+        p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "day" || part == "soak" || part == "week"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
         List<string> said = new List<string>(); Action<Clip> old = p.voice.Said;
         p.voice.Said = delegate(Clip c) { said.Add((c.File.Contains("\\急眼\\") ? "[急]" : "") + Voice.Words(c.File)); old(c); };
         Func<string> lines = () => string.Join(" / ", said.ToArray());
