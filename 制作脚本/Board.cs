@@ -243,7 +243,6 @@ partial class Pet
             Push1("武器说的道理", "看战绩", "现在就看今天的战绩", ShowCard),
             Push1("说的真理", "街坊本", "委托、街坊的事、大戏、杂货铺、奖状", () => OpenPad(0)),
             Push1("曼波道理", "说句话", "打字跟它聊，也能让它办事", OpenAsk),
-            Push1("虫∽刺", "看看新版", "问一下 GitHub 有没有新版，只在你点的时候联网", LookNew),
             Push1("草莓", "你的生日", "告诉它是哪天，只记在这台电脑上", AskBirthday) };
         Tile[] talk = {
             Push1("说的道锂电池", "接 AI", "选哪家、填自己的钥匙，按住它就锐评", AiSetup),
@@ -260,6 +259,7 @@ partial class Pet
             Flip("弥勒佛", "总在最前", "不让别的窗口盖住它", () => set.Top, delegate { OnTop(!set.Top); }),
             Flip("电击棍", "开机启动", "开机自己出来", () => AutoRun() != null, ToggleAutoRun),
             new Tile { Sign = "BIG的手", Name = "进出场", Tip = "开场问好，退出时唢呐送走", On = () => set.Greet, Do = delegate { set.Greet = !set.Greet; } },
+            Push1("虫∽刺", "看看新版", "问一下 GitHub 有没有新版，只在你点的时候联网", LookNew),
             Push1("鸡蛋", "恢复大小", "变回默认大小，胖的也瘦回来", delegate { Fat = Fullness = 0; SetHeight(DefaultHeight); }),
             Push1("不列颠尼克号", "退出", "唢呐送走", SeeOff) };
         return new[] {
