@@ -1686,6 +1686,7 @@ static partial class SelfTest
 
     static void Toy(string part, string dir)
     {
+        WindowsFormsSynchronizationContext.AutoInstall = false; SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());   // 自测靠 DoEvents 转，不钉住的话回调会跑到别的线程去
         string[] parts = { "heat", "feed", "throw", "bye", "nuke", "slot", "flee", "auto", "hands", "keys", "stage", "midi", "show", "touch", "book", "skits", "skits2", "brain", "acts", "hover", "guest", "ways", "turn", "steal", "bug", "choir", "auto2", "ai", "load", "lite", "hold", "alarm", "menu", "chase", "chase2", "chase3", "doors", "doors2", "plan", "plan2", "fate", "gift", "gift2", "coin", "coin2", "heist", "heist2", "tease", "wild", "wild2", "soak", "ai2", "pals", "guard" }; parts = parts.Concat(More).Concat(new[] { "visits", "day", "mend" }).ToArray();
         Settings set = new Settings(null); set.Volume = 0; set.Hinted = true; set.Light = part != "lite" && Environment.GetEnvironmentVariable("PET_LIGHT") != "0"; set.Greet = part == "bye" || part == "hands"; set.Drop = part == "feed" || part == "steal"; set.Fuss = part == "steal" || part == "auto" || part == "keys" || part == "brain" || part == "hover";
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
