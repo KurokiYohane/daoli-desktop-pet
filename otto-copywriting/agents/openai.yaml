@@ -1,0 +1,4 @@
+interface:
+  display_name: "电棍文案生成器"
+  short_description: "从鬼畜原片和制作细节写出有电棍味的戏谑感想、毒舌瑞平和双人漫才"
+  default_prompt: "用 $otto-copywriting 写一篇有戏的电棍瑞平，从作品里的具体细节起笔，让 AI 越辩解越露馅，最后把开头的包袱翻回来。"

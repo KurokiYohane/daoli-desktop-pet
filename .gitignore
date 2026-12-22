@@ -1,0 +1,16 @@
+# 图片、动画、语音在 Release 里，不放仓库
+*.exe
+*.pet
+*.px
+*.mp3
+*.wav
+*.mid
+*.zip
+*.ini
+__pycache__/
+desktop.ini
+# 桌宠自己写的
+道理日记.txt
+道理记得的事.txt
+古神关系.txt
+AI记忆.txt
