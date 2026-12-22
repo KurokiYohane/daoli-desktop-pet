@@ -113,10 +113,24 @@ static class Decoder
 
     public static Clip Load(string file)
     {
+        if (Layered.Blind) return Guess(file);
         Clip c = new Clip { File = file };
         try { c.Pcm = Trim(Decode(file), out c.LeadMs); if (c.Pcm.Length == 0) c.Error = "没有声音"; }
         catch (Exception e) { c.Error = e.Message; }
         return c;
+    }
+
+    // 盲跑：不解码，按文件头的码率估个长度，读过的记着
+    static readonly Dictionary<string, Clip> guessed = new Dictionary<string, Clip>(); static readonly int[] Kbps = { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 128 }, Kbps2 = { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 64 };
+    static Clip Guess(string file)
+    {
+        lock (guessed)
+        {
+            Clip c; if (guessed.TryGetValue(file, out c)) return c; c = new Clip { File = file }; if (!File.Exists(file)) { c.Error = "没有这个文件"; return c; }
+            byte[] b = File.ReadAllBytes(file); double rate = 88200; int i = 0; if (b.Length > 10 && b[0] == 'I' && b[1] == 'D') i = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]);
+            if (!file.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) { while (i < b.Length - 4 && !(b[i] == 255 && (b[i + 1] & 0xE0) == 0xE0)) i++; if (i < b.Length - 4) rate = Math.Max(8, ((b[i + 1] >> 3 & 3) == 3 ? Kbps : Kbps2)[b[i + 2] >> 4]) * 125; }
+            c.Pcm = new short[(int)(Math.Min(60, (b.Length - Math.Min(i, b.Length)) / rate) * 44100) + 1]; return guessed[file] = c;
+        }
     }
 
     static short[] Decode(string file)
@@ -535,6 +549,10 @@ class Layered : Form
     // 轻量模式：换小图、少画几次。MovedAt：上次有东西在动的时间，没东西动时主循环就放慢
     // Blind：盲跑（自测用）。分层窗口没交过图系统就不显示，所以不交图、不解码、不开声卡，玩法照跑，屏幕上什么都没有
     public static bool Blind; public static bool Lite; public static int MovedAt = Environment.TickCount;
+    bool ghost; protected virtual bool Real { get { return false; } }   // 盲跑时除了道理自己，别的窗口只记着「开没开」，不真建
+    public new bool Visible { get { return Blind && !Real ? ghost : base.Visible; } set { base.Visible = value; } }
+    protected override void SetVisibleCore(bool on) { if (Blind && !Real) ghost = on; else base.SetVisibleCore(on); }
+    public new void Close() { if (!Blind || Real || IsHandleCreated) { base.Close(); return; } if (IsDisposed) return; ghost = false; OnFormClosed(new FormClosedEventArgs(CloseReason.UserClosing)); Dispose(); }
     protected static double Step(double angle) { return Lite ? Math.Round(angle / 4) * 4 : Math.Round(angle * 2) / 2; }   // 转不到半度就不重画，轻量时 4 度一格
     protected static void Moved() { MovedAt = Environment.TickCount; }
     protected override void OnMove(EventArgs e) { Moved(); base.OnMove(e); }
@@ -544,6 +562,7 @@ class Layered : Form
     bool pushed, drawing;
     protected override void SetBoundsCore(int x, int y, int w, int h, BoundsSpecified s)
     {
+        if (Blind && !Real) { UpdateBounds(x, y, w, h); return; }
         if (!pushed || !IsHandleCreated || !drawing && (w != Width || h != Height)) { base.SetBoundsCore(x, y, w, h, s); return; }
         UpdateBounds(x, y, w, h); if (drawing || Blind) return;
         Point p = new Point(x, y); UpdateLayered(Handle, IntPtr.Zero, ref p, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero, 0);
@@ -1010,6 +1029,7 @@ partial class Pet : Layered
     public bool Sooty { get { return Now < sootUntil; } }
     bool Idle { get { return !Leaving && !Out && suona == null && !Flying && !down && !Fleeing && slot == null && bomb == null && boom == null && !Playing && !Fetching && !Scared && heist == 0 && furyUntil < 0 && !Merged && !Dizzy && thinking == null && answer == null && script.Count == 0; } }
 
+    protected override bool Real { get { return true; } }
     public Pet(Settings s)
     {
         set = s; home = ani; Lite = s.Light; Manners(s.Light);
@@ -1549,6 +1569,14 @@ static partial class SelfTest
     static string report; public static void Died(Exception e) { Log("!! 中途出错 " + e); }
     static void Log(string s) { File.AppendAllText(report, s + "\r\n", Encoding.UTF8); }
 
+    // PET_SPY=秒：每隔几秒把主线程正停在哪儿写进报告，查卡在哪里
+#pragma warning disable 618
+    static void Spy()
+    {
+        int sec = Env("PET_SPY", 0); if (sec <= 0) return; Thread main = Thread.CurrentThread;
+        new Thread(() => { while (true) { Thread.Sleep(sec * 1000); main.Suspend(); StackTrace s; try { s = new StackTrace(main, false); } finally { main.Resume(); } Log("-- " + string.Join(" < ", s.GetFrames().Take(14).Select(f => f.GetMethod().Name).ToArray())); } }) { IsBackground = true }.Start();
+    }
+#pragma warning restore 618
     static void Pump(int ms, Func<bool> done)
     {
         Stopwatch w = Stopwatch.StartNew();
@@ -1558,7 +1586,7 @@ static partial class SelfTest
     public static void Run(string dir, string part)
     {
         report = Path.Combine(dir, part.Replace('/', '_') + ".txt");
-        File.Delete(report);
+        File.Delete(report); Spy();
         Picker pk = new Picker(Path.Combine(Program.Dir, "语音"));
         Stopwatch all = Stopwatch.StartNew();
         try
