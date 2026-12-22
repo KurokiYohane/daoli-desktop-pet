@@ -617,8 +617,14 @@ class Layered : Form
     void FreeCanvas() { if (mem == IntPtr.Zero) return; SelectObject(mem, old); DeleteObject(dib); DeleteDC(mem); mem = dib = IntPtr.Zero; cw = ch = 0; }
     protected override void Dispose(bool all) { FreeCanvas(); base.Dispose(all); }
 
-    protected void Flush(int w, int h, int alpha, int sx = 0, int sy = 0)   // sx sy：从画布的哪儿开始取，挪一下就能抖，不用重画
+    int lastW, lastH, lastAt;
+    public unsafe Bitmap Picture()   // 自测截图用：现在画着的样子
     {
+        if (mem == IntPtr.Zero || lastW < 1 || lastH < 1) return null; Bitmap b = new Bitmap(lastW, lastH, PixelFormat.Format32bppPArgb); BitmapData d = b.LockBits(new Rectangle(0, 0, lastW, lastH), ImageLockMode.WriteOnly, b.PixelFormat);
+        for (int y = 0; y < lastH; y++) for (int x = 0; x < lastW; x++) ((int*)((byte*)d.Scan0 + y * d.Stride))[x] = ((int*)bits)[lastAt + y * cw + x]; b.UnlockBits(d); return b;
+    }
+    protected void Flush(int w, int h, int alpha, int sx = 0, int sy = 0)   // sx sy：从画布的哪儿开始取，挪一下就能抖，不用重画
+    { lastW = w; lastH = h; lastAt = sy * cw + sx;
         Size size = new Size(w, h); Point src = new Point(sx, sy), dst = Location;
         int blend = 0x01000000 | alpha << 16;   // AC_SRC_OVER + AC_SRC_ALPHA，alpha = 整体不透明度
         UpdateLayeredWindow(Handle, IntPtr.Zero, ref dst, ref size, mem, ref src, 0, ref blend, 2); pushed = true;
@@ -992,7 +998,7 @@ partial class Pet : Layered
 
     public string Press { get { return (down ? "按着 " : "") + (dragging ? "拖着 " : "") + (held ? "按满了 " : "") + (Flying ? "飞着 " : "") + (Fleeing ? "躲着 " : "") + (Sulking ? "怄气 " : "") + (Leaving ? "要走 " : "") + (Now - downTime).ToString("0.0") + " 秒前按下"; } }
     // 道理的时间。两拍之间最多走 cap 秒：电脑卡住、睡眠的时候它也停住，醒来接着演，不会一下跳过去
-    double lost, beat, cap = .15; public double Wall { get { return clock.Elapsed.TotalSeconds; } } public double Now { get { return Math.Min(Wall - lost, beat + cap); } } public double Lost { get { return lost; } } public double Worst;   // Worst：最慢的一拍，毫秒
+    double lost, warp, beat, cap = .15; public double Wall { get { return clock.Elapsed.TotalSeconds + warp; } } public double Now { get { return Math.Min(Wall - lost, beat + cap); } } public double Lost { get { return lost; } } public double Worst;   // Worst：最慢的一拍，毫秒
     public double Seconds { get { return Now; } }
     public bool Leaving { get { return byeAt >= 0; } }
     public bool Fleeing { get { return Now < fleeUntil; } }
@@ -1373,9 +1379,8 @@ partial class Pet : Layered
         {
             if (!Seen && Free()) { fussAt = t + 10; return; } fussAt = t + FussWait(); if (!Free() || Busy) return;   // 卡着、人不在：往后推，不白演
             if (set.Fuss && t - lastPoke > 600 && !Sulking && rnd.Next(2) == 0) { soloAt = 0; return; }   // 十分钟没人理：一半时候安静待着，不出声
-            if (!set.Fuss) { int w = rnd.Next(14); if (w >= 9) Whim(w); }   // 只开了古神：和平时一样，三次里大约来一只
-            else if (Sulking) { if (set.Gods) Invite(); }
-            else if (!AiWhim() && (rnd.Next(3) != 0 || !Mark("闲着", true))) Whim(rnd.Next(set.Gods ? 14 : 9));   // 9 以后是叫古神来
+            if (!set.Fuss || Sulking) return;   // 串门的有自己的钟，在 CallStep
+            if (!AiWhim() && (rnd.Next(3) != 0 || !Mark("闲着", true))) { int w = rnd.Next(set.Gods ? 14 : 9); if (w < 9) Whim(w); else soloAt = 0; }
         }
     }
 
@@ -1433,7 +1438,7 @@ partial class Pet : Layered
         {
             if (fleeUntil > 0 && !down) { if (Fleeing) Run(t, dt); else { fleeUntil = -1; rubOk = t + 4; Launch(0, 0); } }
             if (Flying) Fly(dt);
-            NukeStep(t, dt); SlotStep(t, dt); Fuss(t); HoverStep(t); PerformStep(t); BrainStep(t, dt); GuestStep(t, dt); AiStep(t); MoreStep(t, dt); WorkStep(t); GuardStep(t); TellStep(t); PerchStep(t, dt); MemoryStep(t); GiftStep(t, dt); ScriptStep(t);
+            NukeStep(t, dt); SlotStep(t, dt); Fuss(t); CallStep(t); HoverStep(t); PerformStep(t); BrainStep(t, dt); GuestStep(t, dt); AiStep(t); MoreStep(t, dt); WorkStep(t); GuardStep(t); TellStep(t); PerchStep(t, dt); MemoryStep(t); GiftStep(t, dt); ScriptStep(t);
             TossStep(t); SoloStep(t);
             foreach (Food f in foods.ToArray())
             {
@@ -1620,18 +1625,18 @@ static partial class SelfTest
         Rectangle r = f.Bounds; r = new Rectangle(r.X - 120, r.Y - 230, r.Width + 240, r.Height + 250);
         using (Bitmap b = new Bitmap(r.Width, r.Height))
         {
-            using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+            using (Graphics g = Graphics.FromImage(b)) Grab(g, r);
             b.Save(file);
         }
     }
 
     static void Toy(string part, string dir)
     {
-        string[] parts = { "heat", "feed", "throw", "bye", "nuke", "slot", "flee", "auto", "hands", "keys", "stage", "midi", "show", "touch", "book", "skits", "skits2", "brain", "acts", "hover", "guest", "ways", "turn", "steal", "bug", "choir", "auto2", "ai", "load", "lite", "hold", "alarm", "menu", "chase", "chase2", "chase3", "doors", "doors2", "plan", "plan2", "fate", "gift", "gift2", "coin", "coin2", "heist", "heist2", "tease", "wild", "soak", "ai2", "pals", "guard" }; parts = parts.Concat(More).ToArray();
+        string[] parts = { "heat", "feed", "throw", "bye", "nuke", "slot", "flee", "auto", "hands", "keys", "stage", "midi", "show", "touch", "book", "skits", "skits2", "brain", "acts", "hover", "guest", "ways", "turn", "steal", "bug", "choir", "auto2", "ai", "load", "lite", "hold", "alarm", "menu", "chase", "chase2", "chase3", "doors", "doors2", "plan", "plan2", "fate", "gift", "gift2", "coin", "coin2", "heist", "heist2", "tease", "wild", "soak", "ai2", "pals", "guard" }; parts = parts.Concat(More).Concat(new[] { "visits" }).ToArray();
         Settings set = new Settings(null); set.Volume = 0; set.Hinted = true; set.Light = Environment.GetEnvironmentVariable("PET_LIGHT") == "1"; set.Greet = part == "bye" || part == "hands"; set.Drop = part == "feed" || part == "steal"; set.Fuss = part == "steal" || part == "auto" || part == "keys" || part == "brain" || part == "hover";
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         set.Height = 275; set.X = wa.Left + 40 + Array.IndexOf(parts, part) % 8 * (wa.Width - 360) / 7; set.Y = wa.Bottom - 275;
-        Pet p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
+        Pet p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
         List<string> said = new List<string>(); Action<Clip> old = p.voice.Said;
         p.voice.Said = delegate(Clip c) { said.Add((c.File.Contains("\\急眼\\") ? "[急]" : "") + Voice.Words(c.File)); old(c); };
         Func<string> lines = () => string.Join(" / ", said.ToArray());
@@ -1639,7 +1644,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;
@@ -1825,7 +1830,7 @@ static partial class SelfTest
         }
         else if (part == "steal")
         {
-            p.Stale = 1;
+            p.Stale = 1; p.CalmUntil = 0;   // 刚启动的一分半本来不来贼
             for (int round = 0; round < 3; round++)
             {
                 said.Clear(); foreach (Food k in p.foods.ToArray()) k.Close(); p.Hunger = 0; p.DropFood(); Pump(5000, () => p.foods[0].Landed); if (round > 0) Pump(60000, () => { p.Steal(); return p.BatPhase >= 0; });
@@ -2106,9 +2111,15 @@ static partial class SelfTest
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr w, int m, IntPtr a, IntPtr b);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);
 
+    // 截屏。在看不见的桌面上跑自测时截不了，就把几个窗口的画布叠起来
+    static void Grab(Graphics g, Rectangle r)
+    {
+        try { g.CopyFromScreen(r.Location, Point.Empty, r.Size); }
+        catch (System.ComponentModel.Win32Exception) { g.Clear(Color.SteelBlue); foreach (Layered w in Application.OpenForms.OfType<Layered>().Where(x => x.Visible).ToArray()) using (Bitmap b = w.Picture()) if (b != null) g.DrawImage(b, w.Left - r.X, w.Top - r.Y, b.Width, b.Height); }
+    }
     static void Wide(Form f, string file)
     {
         Rectangle r = new Rectangle(f.Left + f.Width / 2 - 420, f.Bottom - 560, 840, 620);
-        using (Bitmap b = new Bitmap(r.Width, r.Height)) { using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size); b.Save(file); }
+        using (Bitmap b = new Bitmap(r.Width, r.Height)) { using (Graphics g = Graphics.FromImage(b)) Grab(g, r); b.Save(file); }
     }
 }

@@ -133,7 +133,7 @@ partial class Pet
         if (Leaving || Busy || Scared || table.Gods.Count == 0) return false;
         God[] pool = table.Gods.Where(g => g.Name != Resident && (name == null ? !lately.Contains(g.Name) : g.Name == name)).ToArray(); if (pool.Length == 0) return false;
         god = pool[rnd.Next(pool.Length)]; Lately(god.Name);
-        guest = new Creature(god.Name, Math.Min(baseH * 1.05 * god.Size, 620 * dpi), GuestClick, 0, set.Top); { string who = god.Name; guest.MouseMove += delegate { Stroke(who, Cursor.Position.X); }; } greet = Creature.Line(god.Name); lastGuest = god.Name; Company.Add(god.Name); Tie.Met++; diary.Add("见古神", Now);
+        guest = new Creature(god.Name, Math.Min(baseH * 1.05 * god.Size, 620 * dpi), GuestClick, 0, set.Top); { string who = god.Name; guest.MouseMove += delegate { Stroke(who, Cursor.Position.X); }; } greet = Creature.Line(god.Name); lastGuest = god.Name; Company.Add(god.Name); guests++; Tie.Met++; diary.Add("见古神", Now);
         Rectangle a = Scr.WorkingArea; double r = a.Right - fx - Half, l = fx - Half - a.Left, need = guest.W + 20 * dpi;
         side = r > need && l > need ? rnd.Next(2) * 2 - 1 : r > l ? 1 : -1; door = side;
         string[] doors = Doors(god.Way); how = doors[rnd.Next(doors.Length)]; if (how == "背后") BringToFront();
@@ -164,7 +164,7 @@ partial class Pet
     }
     void EndVisit(double t)
     {
-        DropCarry(); DropSnack(); covering = false; Regret(god.Name, fate); guest.Close(); guest = null; cause = null; Rest(rnd.Next(150, 300)); guestNext = t + 6; doing = null; if (talk != null && talker == god.Name) talk.Hush(t); bonds.Save();
+        DropCarry(); DropSnack(); covering = false; Regret(god.Name, fate); guest.Close(); guest = null; cause = null; Rest(rnd.Next(30, 60)); callAt = t + CallWait(); guestNext = t + 6; doing = null; if (talk != null && talker == god.Name) talk.Hush(t); bonds.Save();
         string e = leftHow; leftHow = null; if (e != null) Note(e);   // 被弹飞、被请走、自己走，道理说的不一样；不闲着也记进日记
     }
 
@@ -274,7 +274,7 @@ partial class Pet
     readonly Queue<string> plan = new Queue<string>(); string doing; double doAt, doX; bool going, didIt; public readonly List<string> Did = new List<string>(); public Queue<string> Plan { get { return plan; } }
     static readonly Dictionary<string, string> Likes = new Dictionary<string, string> {   // 性格 → 爱做的事，写得多的几率大
         { "粘人", "绕 跳舞 跟着鼠标 送礼 送礼 躲猫猫 跳舞" }, { "暴躁", "逛 撞一下 撞一下 捡吃的 跟着鼠标 逛" }, { "胆小", "躲猫猫 躲猫猫 瞌睡 逛 送礼" },
-        { "贪吃", "捡吃的 捡吃的 捡吃的 瞌睡 逛" }, { "神经", "瞬移 瞬移 绕 跳舞 撞一下 躲猫猫" }, { "稳重", "瞌睡 逛 逛 跳舞 跳舞 送礼 跟着鼠标" } };
+        { "贪吃", "捡吃的 躲猫猫 跳舞 瞌睡 逛" }, { "神经", "瞬移 瞬移 绕 跳舞 撞一下 躲猫猫" }, { "稳重", "瞌睡 逛 逛 跳舞 跳舞 送礼 跟着鼠标" } };
     Food Loose() { return foods.FirstOrDefault(f => f.Landed && !f.Held && !f.Taken && f != goal && f != loot); }
     double napSaid;
     void MakePlan()
@@ -550,11 +550,12 @@ partial class Pet
     {
         if (bat == null)
         {
-            // 地上有放着不管的，平均四十来秒来一个贼；掉新的平均要一分钟，所以不管就会越来越少
+            // 地上有放着不管的才招贼。大约每来两到四只串门的，才来一个贼
             if (!foods.Any(f => f != goal && !f.Held && f.RestTime(t) > Stale)) { if (foods.Count == 0) stealAt = -1; return; }
             if (stealAt < 0) stealAt = t + rnd.Next(20, 80); if (stealAt > t + 20 && foods.Any(f => f.Special && f.Landed)) stealAt = t + rnd.Next(8, 20);   // 发光的更招贼（以前每帧都重抽一次，总是 8 秒）
             if (!set.Gods || t < stealAt || t < calmUntil && !foods.Any(f => f.Special && f.Landed) || Crowded || !Idle || asleep || Joyful || MenuOpen || Working) return;
-            if (!Seen) { stealAt = t + 10; return; } stealAt = t + rnd.Next(90, 200); Steal();
+            bool coin = foods.Any(f => f.Special && f.Landed); if (!coin && (guests < stealGap || stealPair && guest == null)) return;   // 先让串门的来过几只；发光的谁都等不及
+            if (!Seen) { stealAt = t + 10; return; } stealAt = t + rnd.Next(90, 200); Steal(); if (bat == null) stealPair = false; else ThiefCame();   // 和客人都不认识：下回自己来
             return;
         }
         Rectangle a = Scr.WorkingArea; double p = t - batAt, angle = OnFeet ? Math.Sin(t * 15) * 5 : Math.Sin(t * 6) * 8, soot = 0, clip = batWay == "冒" && batPhase < 3 ? a.Bottom : 1e6, quick = batMood == "暴躁" ? 1.35 : batMood == "胆小" ? .85 : 1; int alpha = 255;
@@ -607,5 +608,5 @@ partial class Pet
     }
     public void DropThief() { if (bat != null) { Free1(); CloseBat(); } }
     public string TalkWords { get { return talk == null ? "" : talk.Words; } }
-    void CloseBat() { bat.Close(); bat = null; Rest(rnd.Next(100, 200)); if (talk != null) talk.Hush(Now); }
+    void CloseBat() { bat.Close(); bat = null; Rest(rnd.Next(20, 40)); callAt = Math.Min(callAt, calmUntil + rnd.Next(5, 30)); if (talk != null) talk.Hush(Now); }
 }

@@ -156,12 +156,11 @@ partial class Pet
     public static readonly string[] Human = { "安慰", "还赃", "赖账", "讨吃的", "分一半", "显摆", "嘲笑", "和好" };
     string PickHuman()
     {
-        if (rnd.Next(100) >= (Math.Abs(Tie.Love) >= 20 ? 75 : 60)) return null;
         List<string> h = new List<string>(); int love = Tie.Love; bool low = Mood < 40, soft = Temper == "胆小" || Temper == "稳重" || Temper == "粘人";
         if (Plain(Tie))   // 不好不坏：好的坏的各一半
         {
             h.AddRange(low ? new[] { "安慰", "嘲笑" } : new[] { "分一半", "显摆" }); if (rnd.Next(3) == 0 || Temper == "贪吃") h.Add("讨吃的"); if (Tie.Stole > 0) h.Add(rnd.Next(2) == 0 ? "还赃" : "赖账");
-            PickDeeds(h, love); return h.Count == 0 ? null : h[rnd.Next(h.Count)];
+            PickDeeds(h, love); return Fresh(h);
         }
         if (low && love >= 0 && Temper != "暴躁") h.AddRange(new[] { "安慰", "安慰", "安慰" }); if (low && love < 0) h.AddRange(new[] { "嘲笑", "嘲笑" });
         if (Tie.Stole > 0) h.AddRange(Enumerable.Repeat(soft || love > 20 ? "还赃" : "赖账", 2));
@@ -169,7 +168,14 @@ partial class Pet
         if (love >= 20) h.Add("分一半"); if (love < 0 || Temper == "暴躁" || Temper == "神经") h.Add("显摆");
         if (love <= -20 && Mood > 65) h.AddRange(new[] { "和好", "和好" });
         PickDeeds(h, love);
-        return h.Count == 0 ? null : h[rnd.Next(h.Count)];
+        return Fresh(h);
+    }
+    // 每次来都和道理做一样有来有往的事，尽量不和最近几次重样
+    readonly List<string> recent = new List<string>();
+    string Fresh(List<string> h)
+    {
+        if (h.Count == 0) return null; string[] left = h.Where(x => !recent.Contains(x)).ToArray(); if (left.Length == 0) left = h.ToArray();
+        string k = left[rnd.Next(left.Length)]; recent.Remove(k); recent.Add(k); if (recent.Count > 5) recent.RemoveAt(0); return k;
     }
     double GodSay(string clip, string words, bool angry) { hopAt = Now; return SayAs(clip, words, angry); }
     // 道理回一句。心情差的时候顶回去，好的时候好好说

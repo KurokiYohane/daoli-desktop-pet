@@ -7,9 +7,21 @@ class Cause { public string Who, Kind, Words, Clip; public double W; public bool
 
 partial class Pet
 {
-    Cause cause; bool causeSaid; double calmUntil = 90, chaseRest; public string ForceCause; public string WhyCome { get { return cause == null ? null : cause.Kind + "：" + cause.Words; } }
+    Cause cause; string lastKind; bool causeSaid; double calmUntil = 90, chaseRest; public string ForceCause; public string WhyCome { get { return cause == null ? null : cause.Kind + "：" + cause.Words; } }
     public double CalmUntil { set { calmUntil = value; } }
     void Rest(double sec) { calmUntil = Math.Max(calmUntil, Now + sec); }   // 刚走一只，过一阵再来下一只
+    // ---- 什么时候来：串门有自己的钟，不靠「自己闹」抽签，也不会被小偷顶掉。两个小偷之间至少来过 stealGap 只串门的 ----
+    public bool Calls = true;   // 测试用：别的项目不要自己来客人
+    double callAt = 45; int guests = 2, stealGap = 2; bool stealPair;   // guests：上个小偷走了以后来过几只　stealPair：下个小偷专挑有客人在的时候来
+    double CallWait() { return (70 + set.Every * 35) * (.75 + .5 * rnd.NextDouble()); }   // 闹间隔 1 分钟：约一分三刻一只；5 分钟：约四分钟一只
+    void ThiefCame() { guests = 0; stealGap = rnd.Next(2, 5); stealPair = rnd.Next(2) == 0; }
+    void CallStep(double t)
+    {
+        if (!Calls || !set.Gods || t < callAt || t < calmUntil) return;
+        if (Busy || !Idle || asleep || Joyful || MenuOpen || Working || Posing || voice.Out.Playing) { callAt = Math.Max(callAt, t + 1); return; }   // 正忙着：等它忙完马上来
+        if (!Seen) { callAt = t + 10; return; }   // 你看不到的时候不来，回来了再来
+        callAt = t + (Invite() ? CallWait() : 20);
+    }
     static string Any(Random r, params string[] s) { return s[r.Next(s.Length)]; }
 
     // 把每只古神和道理的旧账、眼下的情形过一遍，挑一只最有理由来的
@@ -27,7 +39,7 @@ partial class Pet
             if (Mood < 40 && b.Met > 0 && Plain(b)) { if (rnd.Next(2) == 0) add(3, g, "安慰", "兄弟", Any(rnd, "听说你今天不顺，来看看你", "你那边动静不对，我过来看看")); else add(3, g, "看笑话", "", "听说你盒子没了？特地来看看"); }   // 不好不坏的：来安慰还是来看笑话，一半一半
             else if (Mood < 40 && b.Love >= 10 && temper != "暴躁") add(8, g, "安慰", "兄弟", Any(rnd, "听说你今天不顺，来看看你", "你那边动静不对，我过来看看"));
             if (Mood < 40 && b.Love <= -20) add(3, g, "看笑话", "", "听说你盒子没了？特地来看看");
-            if (food && temper == "贪吃") add(4 * seen, g, "馋了", "我们吃什么", Any(rnd, "隔着两条街就闻见韭菜味了", "地上那个，有主吗"));
+            if (food && temper == "贪吃") add(seen, g, "馋了", "我们吃什么", Any(rnd, "隔着两条街就闻见韭菜味了", "地上那个，有主吗"));
             if (meal && b.Met > 0 && b.Love >= 0) add(2 * seen, g, "蹭饭", "你饿不饿，你要饿就你吃", Any(rnd, "到饭点了，你这儿开饭没", "正好饭点，路过"));
             if (late && b.Met > 0 && b.Love >= 0) add(1.5 * seen, g, "睡不着", "", Any(rnd, "睡不着，看你这儿灯还亮着", "这个点还不睡，我也不睡"));
             if (b.Met >= 2 && b.Love >= 15) add(2 * seen, g, "串门", "兄弟", b.Last == "" ? Any(rnd, "没事，就来坐会儿", "路过，看看你在干嘛") : "上回" + b.Last.Replace("主人", "你家主人").Replace("道理", "你") + "，今天再来坐会儿");
@@ -41,11 +53,12 @@ partial class Pet
     {
         if (!wild && Now < calmUntil) return false; List<Cause> all = Causes(); if (ForceCause != null) all.RemoveAll(c => c.Kind != ForceCause); if (all.Count == 0) return false;
         // 先挑来由再挑谁，不然古神越多，「头回」越占便宜
+        foreach (Cause c in all) if (c.Kind == lastKind) c.W *= .2;   // 同一种来由别连着来
         IGrouping<string, Cause>[] kinds = all.GroupBy(c => c.Kind).ToArray(); double r = rnd.NextDouble() * kinds.Sum(k => k.Max(c => c.W)); int i = 0; while (i < kinds.Length - 1 && (r -= kinds[i].Max(c => c.W)) > 0) i++;
         Cause[] some = kinds[i].ToArray(); r = rnd.NextDouble() * some.Sum(c => c.W); int j = 0; while (j < some.Length - 1 && (r -= some[j].W) > 0) j++;
         return Come(some[j]);
     }
-    bool Come(Cause c) { if (!Summon(c.Who, c.Hunt)) return false; cause = c; causeSaid = false; return true; }
+    bool Come(Cause c) { if (!Summon(c.Who, c.Hunt)) return false; cause = c; lastKind = c.Kind; causeSaid = false; return true; }
     // 道理说到它，它就过来问一句
     void Called(string who, bool hunt)
     {
@@ -67,7 +80,8 @@ partial class Pet
     {
         if (cause == null) return null; string k = cause.Kind;
         if (k == "送铜钱") return set.Drop ? k : null; if (k == "还情") { Tie.Favor = 0; return "送礼"; } if (k == "还赃" || k == "安慰") return set.Drop ? k : null;
-        return k == "看笑话" ? "嘲笑" : k == "馋了" ? (Loose() != null ? "捡吃的" : "讨吃的") : k == "蹭饭" && set.Drop ? "讨吃的" : k == "睡不着" ? "瞌睡" : null;
+        return k == "看笑话" ? "嘲笑" : k == "馋了" ? "讨吃的" :   // 先开口跟道理讨，不然看着跟来偷的一样
+             k == "蹭饭" && set.Drop ? "讨吃的" : null;   // 睡不着的来找它做伴，照样和它玩一样
     }
     // 道理怎么回，先看它来干嘛、交情怎么样；没过节的不会吵到追人
     string Decide()

@@ -81,10 +81,10 @@ class Trick : Layered
             case "问号":   // 像队友一直点问号
                 for (int i = 0; i < 3; i++)
                 {
-                    float k = a - i * .28f, x = new[] { -.62f, .72f, .1f }[i] * u, y = new[] { -.85f, -.95f, -1.28f }[i] * u, r = u * .15f * Pop(k), ring = k / .7f; if (k <= 0) continue;
-                    if (ring < 1) using (Pen e = new Pen(C(1 - ring, 255, 205, 40), u * .02f)) g.DrawEllipse(e, x - u * .3f * ring, y - u * .3f * ring, u * .6f * ring, u * .6f * ring);
+                    float k = a - i * .28f, x = new[] { -.62f, .72f, .1f }[i] * u, y = new[] { -.85f, -.95f, -1.28f }[i] * u, r = u * .15f * Pop(k), ring = k / .7f; if (k <= 0) continue;   // 圈小到看不见的时候别画：GDI+ 会报内存不足
+                    if (ring < 1 && u * .6f * ring >= 1) using (Pen e = new Pen(C(1 - ring, 255, 205, 40), u * .02f)) g.DrawEllipse(e, x - u * .3f * ring, y - u * .3f * ring, u * .6f * ring, u * .6f * ring);
                     using (Brush b = new SolidBrush(C(hold, 70, 50, 0))) g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
-                    using (Pen e = new Pen(C(hold, 255, 205, 40), u * .016f)) g.DrawEllipse(e, x - r, y - r, r * 2, r * 2);
+                    if (r >= 1) using (Pen e = new Pen(C(hold, 255, 205, 40), u * .016f)) g.DrawEllipse(e, x - r, y - r, r * 2, r * 2);
                     if (r > 2) Word(g, "?", r * 1.6f, x, y, C(hold, 255, 215, 60), Color.Black, 0);
                 }
                 break;
