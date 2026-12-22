@@ -262,7 +262,7 @@ partial class Pet
             new Leaf { Sign = "栗子", Name = "声音", Tiles = () => sound, Knobs = new[] {
                 new Knob { Name = "音量", Tip = "拖着调，滚轮也行", Stops = vol, Get = () => set.Volume, Put = v => { set.Volume = v; voice.ApplyVolume(); }, Show = v => v == 0 ? "静音" : v + "%" },
                 new Knob { Name = "鬼叫比例", Tip = "点它的时候，多少是鬼叫、多少是人话", Stops = vol, Get = () => set.Ghost, Put = v => { set.Ghost = v; voice.GhostChanged(); }, Show = v => v + "%" } } },
-            new Leaf { Sign = "韭菜盒子", Name = "玩法", Tiles = () => play, Knobs = new[] { new Knob { Name = "多久没理它就找事", Tip = "越长越安静，古神也来得少", Stops = new[] { 1, 2, 3, 5, 10, 20, 30, 60 }, Get = () => set.Every, Put = v => { set.Every = v; fussAt = Now + FussWait(); }, Show = v => v + " 分钟" } } },
+            new Leaf { Sign = "韭菜盒子", Name = "玩法", Tiles = () => play, Knobs = new[] { new Knob { Name = "多久自己找点事", Tip = "越长越安静，古神也来得少", Stops = new[] { 1, 2, 3, 5, 10, 20, 30, 60 }, Get = () => set.Every, Put = v => { set.Every = v; fussAt = Now + FussWait(); }, Show = v => v + " 分钟" } } },
             new Leaf { Sign = "说的道莉", Name = "陪你", Tiles = () => with },
             new Leaf { Sign = "炫狗", Name = "台词", Tiles = () => talk },
             new Leaf { Sign = "蒸汽机器人", Name = "设置", Tiles = () => sys },

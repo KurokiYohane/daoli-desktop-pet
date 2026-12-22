@@ -54,7 +54,7 @@ class Settings
 
     public Settings(string p)
     {
-        path = p;
+        path = p; Disk.Mend(p);
         if (p == null || !File.Exists(p)) return;
         foreach (string line in File.ReadAllLines(p))
         {
@@ -1120,7 +1120,7 @@ partial class Pet : Layered
         bool caught = Fleeing, grabbed = Flying; script.Clear(); StopSolo();
         down = true; dragging = held = false; Flying = false; downTime = Now;   // 飞着的时候按住就是接住
         downAt = Cursor.Position; grabX = fx - downAt.X; grabY = fy - downAt.Y;
-        trail.Clear(); turns.Clear(); sways.Clear(); swayX = int.MinValue; fussAt = Now + FussWait();
+        trail.Clear(); turns.Clear(); sways.Clear(); swayX = int.MinValue; Wait();
         if (caught) { fleeUntil = -1; rubOk = Now + 4; held = true; Squash(.3); if (!Mark("抓到", true)) voice.Say("抓到", 1); }
         else if (!grabbed || !Mark("接住", true)) Poke();
     }
@@ -1184,7 +1184,7 @@ partial class Pet : Layered
         if (Leaving) return;
         double t = Now; if (Sulking) { Snub(); return; } if (Shush()) return;
         performing = asleep = false; band.Stop(); willDo = null; script.Clear(); StopSolo(); foreach (string s in poses.Keys.Where(k => Trick.Names.Contains(k)).ToArray()) poses.Remove(s);   // 新的一句演新的
-        Heat = Math.Min(100, Heat + 9); lastPoke = t; fussAt = t + FussWait();
+        Heat = Math.Min(100, Heat + 9); lastPoke = t; Wait();
         if (Heat >= 100)
         {
             Feel(-8, "被戳急眼");  Heat = 55; rageUntil = t + 1.6; voice.PlayAngry(1.5); Shake(); Mark("气急败坏", false);
@@ -1228,8 +1228,8 @@ partial class Pet : Layered
         bool fed = f.Held || down || Flying; f.Close(); Hunger = Math.Max(0, Hunger - 25);   // 自己捡来吃的不算你喂的
         Feel(6, "吃韭菜盒子"); Calm(); eaten++; sulkUntil = blameAt = -1; bool show = fed && (ForceShow ?? rnd.NextDouble() < ShowChance);   // 你喂的四成表演，六成抽奖；自己捡来吃的只抽奖
         if (!show) { draws = Math.Min(12, draws + (f.Special ? 5 : 1)); if (f.Special) burst = draws; } else Show(f.Special ? 20 : 7, true);
-        if (f.Special) { digestAt = slimAt = Now; chewUntil = Now + 1.7; fussAt = Now + FussWait(); Puff(); Mark("铜钱盒子", false); return; }
-        Fullness++; digestAt = slimAt = Now; chewUntil = Now + .9; fussAt = Now + FussWait();
+        if (f.Special) { digestAt = slimAt = Now; chewUntil = Now + 1.7; Wait(); Puff(); Mark("铜钱盒子", false); return; }
+        Fullness++; digestAt = slimAt = Now; chewUntil = Now + .9; Wait();
         if (Fullness > 4)
         {
             if (Fat < 5) Fat++;
@@ -1295,7 +1295,7 @@ partial class Pet : Layered
     }
 
     // ---- 原子弹：只有按住 Shift 点它，或者打字叫它扔，才会来 ----
-    public bool ShiftNuke() { if (!Idle) return false; willDo = null; StopSolo(); fussAt = Now + FussWait(); Nuke(); return true; }
+    public bool ShiftNuke() { if (!Idle) return false; willDo = null; StopSolo(); Wait(); Nuke(); return true; }
     public void Nuke() { Nuke(false); }
     void Nuke(bool quiet)
     {
@@ -1377,15 +1377,21 @@ partial class Pet : Layered
         if (when == "") chimed = "";
         if (t > fussAt)
         {
-            if (!Seen && Free()) { fussAt = t + 10; return; } fussAt = t + FussWait(); if (!Free() || Busy) return;   // 卡着、人不在：往后推，不白演
+            if (!Seen && Free()) { fussAt = t + 10; return; }   // 卡着、人不在：往后推，不白演
+            if (Free() && (Busy || Posing || voice.Out.Playing)) { fussAt = t + 5; return; }   // 有客人、正说着：等它完了接着来，不作废
+            fussAt = t + FussWait(); if (!Free()) return;
             if (set.Fuss && t - lastPoke > 600 && !Sulking && rnd.Next(2) == 0) { soloAt = 0; return; }   // 十分钟没人理：一半时候安静待着，不出声
             if (!set.Fuss || Sulking) return;   // 串门的有自己的钟，在 CallStep
-            if (!AiWhim() && (rnd.Next(3) != 0 || !Mark("闲着", true))) { int w = rnd.Next(set.Gods ? 14 : 9); if (w < 9) Whim(w); else soloAt = 0; }
+            if (!AiWhim() && (rnd.Next(3) != 0 || !Mark("闲着", true))) Whim(NextWhim());
         }
     }
 
+    public readonly List<int> Whims = new List<int>();   // 自检数次数用
+    // 自己找什么事做：安静待着有 SoloStep 管，串门有 CallStep 管，这里只抽真会动的，不和上一样重复。蚊子天黑才有
+    int NextWhim() { int h = Today().Hour; List<int> can = new List<int> { 0, 1, 3, 4, 5, 6, 7 }; if (h >= 19 || h < 6) can.Add(8); int was = Whims.Count == 0 ? -1 : Whims[Whims.Count - 1]; can.RemoveAll(w => w == was || was % 4 == 0 && was < 8 && w % 4 == 0 && w < 8); return can[rnd.Next(can.Count)]; }
     public void Whim(int which)
     {
+        Whims.Add(which);
         if (which == 0 || which == 4) voice.Say("念叨", 1);
         else if (which == 1) { voice.Play(); Squash(.35); }
         else if (which == 2) soloAt = 0;   // 以前会自己甩出去满屏撞，太闹，改成安静待着
@@ -1528,7 +1534,8 @@ static void Manners(bool light) { try { using (Process me = Process.GetCurrentPr
 //   hands 出场和欧内的手　keys 演奏　brain 反应表　hover 鼠标放上去　acts 每个动作
 //   heat 急眼　feed 掉落和喂食　throw 扔　bye 送走　nuke 原子弹　slot 转盘　flee 别追啦　auto 自己闹（这些会在屏幕上演一遍）
 //   ai ai2 锐评（端口在 PET_AI_PORT）　hold 长按　alarm 闹铃　menu 菜单　chase chase2 追人　doors doors2 来法　plan plan2 串门做什么　fate 几率　gift gift2 喂古神　coin 铜钱　heist heist2 追小偷　tease 逗和摇　wild 三连偷　soak 放着不管（PET_SOAK 分钟）
-//   load 占用　lite 切换画质。环境变量 PET_LIGHT=1：在轻量模式下跑
+//   load 占用　lite 切换画质。自检一律用轻量模式跑（lite 要试切换，从正常画质开始）；真要看正常画质才设 PET_LIGHT=0
+//   visits 串门和小偷的比例　day 快进一天，数每种事几次（PET_EVERY PET_POKE PET_FEED PET_HOUR PET_SOAK）　mend 存档坏了用上一次的顶上　wild2 铜钱被偷
 static partial class SelfTest
 {
     static string report;
@@ -1602,7 +1609,7 @@ static partial class SelfTest
 
     static void Click(Picker pk)
     {
-        Settings set = new Settings(null); set.Volume = 0;
+        Settings set = new Settings(null); set.Volume = 0; set.Light = true;
         Voice v = new Voice(pk, set); v.WakeUp(); Pump(800, () => false);
         foreach (int gap in new[] { 500, 90 })
         {
@@ -1632,11 +1639,11 @@ static partial class SelfTest
 
     static void Toy(string part, string dir)
     {
-        string[] parts = { "heat", "feed", "throw", "bye", "nuke", "slot", "flee", "auto", "hands", "keys", "stage", "midi", "show", "touch", "book", "skits", "skits2", "brain", "acts", "hover", "guest", "ways", "turn", "steal", "bug", "choir", "auto2", "ai", "load", "lite", "hold", "alarm", "menu", "chase", "chase2", "chase3", "doors", "doors2", "plan", "plan2", "fate", "gift", "gift2", "coin", "coin2", "heist", "heist2", "tease", "wild", "soak", "ai2", "pals", "guard" }; parts = parts.Concat(More).Concat(new[] { "visits" }).ToArray();
-        Settings set = new Settings(null); set.Volume = 0; set.Hinted = true; set.Light = Environment.GetEnvironmentVariable("PET_LIGHT") == "1"; set.Greet = part == "bye" || part == "hands"; set.Drop = part == "feed" || part == "steal"; set.Fuss = part == "steal" || part == "auto" || part == "keys" || part == "brain" || part == "hover";
+        string[] parts = { "heat", "feed", "throw", "bye", "nuke", "slot", "flee", "auto", "hands", "keys", "stage", "midi", "show", "touch", "book", "skits", "skits2", "brain", "acts", "hover", "guest", "ways", "turn", "steal", "bug", "choir", "auto2", "ai", "load", "lite", "hold", "alarm", "menu", "chase", "chase2", "chase3", "doors", "doors2", "plan", "plan2", "fate", "gift", "gift2", "coin", "coin2", "heist", "heist2", "tease", "wild", "wild2", "soak", "ai2", "pals", "guard" }; parts = parts.Concat(More).Concat(new[] { "visits", "day", "mend" }).ToArray();
+        Settings set = new Settings(null); set.Volume = 0; set.Hinted = true; set.Light = part != "lite" && Environment.GetEnvironmentVariable("PET_LIGHT") != "0"; set.Greet = part == "bye" || part == "hands"; set.Drop = part == "feed" || part == "steal"; set.Fuss = part == "steal" || part == "auto" || part == "keys" || part == "brain" || part == "hover";
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         set.Height = 275; set.X = wa.Left + 40 + Array.IndexOf(parts, part) % 8 * (wa.Width - 360) / 7; set.Y = wa.Bottom - 275;
-        Pet p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
+        Pet p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "day" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
         List<string> said = new List<string>(); Action<Clip> old = p.voice.Said;
         p.voice.Said = delegate(Clip c) { said.Add((c.File.Contains("\\急眼\\") ? "[急]" : "") + Voice.Words(c.File)); old(c); };
         Func<string> lines = () => string.Join(" / ", said.ToArray());
@@ -2057,11 +2064,11 @@ static partial class SelfTest
             p.DropFood(); Food f = p.foods[0]; f.Held = true; Stopwatch w = Stopwatch.StartNew(); Pump(9000, () => { f.X = p.Mouth.X + 210 + Math.Sin(w.ElapsedMilliseconds / 300.0) * 40; f.Y = p.Mouth.Y - 130; if (w.ElapsedMilliseconds > 1400 && w.ElapsedMilliseconds < 1420) Wide(p, png); return f.IsDisposed; }); Log("逗了 " + (w.ElapsedMilliseconds / 1000.0).ToString("0.0") + " 秒，扑上来抢走了 " + f.IsDisposed + "：" + lines()); int n = 0; Pump(16000, () => { if (p.slot != null && n == 0) n = 1; return n == 1 && p.slot == null; }); Log("吃完自己抽奖 " + (n == 1) + "，还剩 " + p.Draws + " 次");
             said.Clear(); Pump(9000, () => !p.voice.Out.Playing && !p.Posing && !p.Joyful); for (int i = 0; i < 10; i++) { p.Sway(i % 2 * 200); Pump(110, () => false); } Pump(500, () => false); Wide(p, Path.Combine(dir, "dizzy.png")); Log("摇晕了 " + p.Dizzy + "：" + lines()); Pump(8000, () => !p.Dizzy); Log("自己缓过来 " + !p.Dizzy);
         }
-        else if (part == "wild")   // 普通的连着被偷四个不发疯；铜钱被偷又没拦下来才彻底急眼
+        else if (part == "wild" || part == "wild2")   // 普通的连着被偷四个不发疯；wild2：铜钱落地 25 秒以后才招贼，被偷又没拦下来才彻底急眼
         {
-            for (int i = 0; i < 5; i++)
+            for (int i = part == "wild" ? 0 : 4; i < (part == "wild" ? 4 : 5); i++)
             {
-                bool coin = i == 4; p.ForceHeist = -1; p.NextIsCoin(coin); p.DropFood(); Food f = p.foods[p.foods.Count - 1]; Pump(5000, () => f.Landed); Pump(20000, () => { p.Steal(); return p.Thief != null; }); string who = p.Thief; int n = p.StolenToday; double x = p.Left; Pump(20000, () => p.StolenToday > n); Pump(700, () => false);
+                bool coin = i == 4; p.ForceHeist = -1; p.NextIsCoin(coin); p.DropFood(); Food f = p.foods[p.foods.Count - 1]; Pump(5000, () => f.Landed); Stopwatch lay = Stopwatch.StartNew(); Pump(coin ? 40000 : 20000, () => { p.Steal(); return p.Thief != null; }); if (coin) Log("铜钱落地 " + (lay.ElapsedMilliseconds / 1000.0).ToString("0") + " 秒才来贼"); string who = p.Thief; int n = p.StolenToday; double x = p.Left; Pump(20000, () => p.StolenToday > n); Pump(700, () => false);
                 Log((coin ? "铜钱" : "普通第 " + (i + 1) + " 个") + "被 " + who + " 偷走，彻底急眼 " + p.Wild + "，热度 " + p.Heat.ToString("0") + "，心情 " + p.Mood.ToString("0") + "，红字 " + p.tag.Words.Replace("\n", " / ") + "：" + lines()); said.Clear(); if (coin) break;
                 bool fly = false; Pump(5000, () => { fly |= p.Flying; return false; }); Log("  之后五秒自己乱飞 " + fly);
             }

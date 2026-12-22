@@ -35,7 +35,7 @@ partial class Pet
             if (b.Favor > 0 && set.Drop) add(9, g, "还情", "我们肯定是好兄弟啊", Any(rnd, "上回吃了你的，这个给你带的", "欠你一个盒子，今天还上"));
             if (b.Love >= Bro && set.Drop && CoinDue(g.Name)) add(1, g, "送铜钱", "我们肯定是好兄弟啊", Any(rnd, "铜钱的，专门给你留的", "好东西，别人我都没告诉"));
             if (b.Grudge > 0 && Now > chaseRest && b.Love < 40) add(6, g, "算账", "咱今天就把这事说清楚", Any(rnd, "上回你把我弹飞，这事没完", "可算逮着你了，上回那笔账算算"));
-            if (b.Stole > 0 && b.Love >= 0 && set.Drop) add(4, g, "还赃", "", Any(rnd, "我来……认个错", "上回那事，我睡不着"));
+            if (b.Stole > 0 && b.Love > -20 && set.Drop) add(4, g, "还赃", "", Any(rnd, "我来……认个错", "上回那事，我睡不着"));
             if (Mood < 40 && b.Met > 0 && Plain(b)) { if (rnd.Next(2) == 0) add(3, g, "安慰", "兄弟", Any(rnd, "听说你今天不顺，来看看你", "你那边动静不对，我过来看看")); else add(3, g, "看笑话", "", "听说你盒子没了？特地来看看"); }   // 不好不坏的：来安慰还是来看笑话，一半一半
             else if (Mood < 40 && b.Love >= 10 && temper != "暴躁") add(8, g, "安慰", "兄弟", Any(rnd, "听说你今天不顺，来看看你", "你那边动静不对，我过来看看"));
             if (Mood < 40 && b.Love <= -20) add(3, g, "看笑话", "", "听说你盒子没了？特地来看看");

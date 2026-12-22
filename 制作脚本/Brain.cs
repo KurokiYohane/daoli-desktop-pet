@@ -407,7 +407,7 @@ partial class Pet
         if (t - lastNote > 2.5) played = 0;
         lastNote = t; if (byYou) { played++; Serenade(t); } ChoirNote(octave, key);
         NoteLog.Add("低 高"[octave] + "" + (key + 1) + (sharp > 0 ? "#" : ""));
-        asleep = false; fussAt = t + FussWait();
+        asleep = false; Wait();
         keys.Light(key, octave, t); Squash(.2 - (key + (octave - 1) * 7) * .035);   // 低音压扁，高音拉长
         KeysStep(t);
     }
@@ -633,7 +633,7 @@ partial class Pet
             case "你走开了": case "你回来了": return 0;
             case "弹完一曲": return .5;
             case "盯着它看": return 5;
-            case "饿了": return 8;
+            case "饿了": return 25;
             case "心情很好": case "心情很差": return 15;
             case "电脑很卡": return 30;
             case "周五晚上": case "凌晨还在": return 60;
@@ -668,7 +668,7 @@ partial class Pet
         {
             lookAt = t + 1;
             if (Watch) foreach (string e in senses.Look(t, table, Today())) if (e != "你走开了" || !WantOut()) Happen(e);
-            if (Hunger > 70 && foods.Count == 0) Happen("饿了");
+            if (Hunger > 50 && (foods.Count == 0 || Hunger < 55)) Happen("饿了");   // 先喊一声饿，等不到你喂，到 55 才自己去捡（FetchStep）
             if (Mood > 85) Happen("心情很好"); else if (Mood < 22) Happen("心情很差");
         }
         if (played >= 8 && t - lastNote > 2.1) { played = 0; Feel(8, "弹了一曲"); Happen("弹完一曲"); }

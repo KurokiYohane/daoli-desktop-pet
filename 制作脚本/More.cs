@@ -137,6 +137,7 @@ partial class Pet
     }
 
     // ---- 自己闹的间隔 ----
+    void Wait() { fussAt = Math.Max(fussAt, Now + 25); }   // 你刚碰过它：缓半分钟再自己找事
     double FussWait() { return set.Every * 60 * (.75 + .5 * rnd.NextDouble()); }
 
     // ---- 吃完抽奖 ----

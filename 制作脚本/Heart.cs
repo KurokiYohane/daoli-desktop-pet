@@ -95,16 +95,17 @@ partial class Pet
     void MoodStep(double t, double dt, bool say)
     {
         int at = Mood > 65 ? 1 : Mood < 40 ? -1 : 0; double keep = Math.Exp(-dt / 10800); for (int i = 0; i < 3; i++) been[i] *= keep; been[at + 1] += dt;
-        if (skyAt < 0) skyAt = t; Mood += (52 + sky * 27 - Mood) * (1 - Math.Exp(-dt / 150)); if (t - skyAt < skyLen) return;
+        if (skyAt < 0) skyAt = t; Mood += (52 + sky * 27 - Mood) * (1 - Math.Exp(-dt / (at != 0 && Lack(at) < -.04 ? 45 : 150)));   // 这种心情已经待多了：来得照样猛，退得快一点
+        if (t - skyAt < skyLen) return;
         if (Lack(sky) > .02 && rnd.Next(4) > 0) { skyAt = t; skyLen = 100 + rnd.Next(140); return; }   // 这种心情还欠着，再待一会儿
         int was = sky, next = was != 0 ? 0 : Lack(1) + rnd.NextDouble() * .06 > Lack(-1) + rnd.NextDouble() * .06 ? 1 : -1; if (say && !Idle) return; Turn(next); double d = next == 0 ? 0 : next * (5 + rnd.Next(5));
         if (d != 0) { double m = Mood; int s = sky; Feel(d, say ? Reason(next) : null); sky = s; } else if (say) Feel(was < 0 ? 4 : -3, was < 0 ? "气消了" : "玩累了");
     }
     string Reason(int s)   // 总得有个由头
     {
-        List<string> w = new List<string>(); int h = DateTime.Now.Hour;
+        List<string> w = new List<string>(); int h = Today().Hour;
         if (s > 0) { w.Add("想起赢的那把"); w.Add("哼起歌了"); if (Hunger < 30) { w.Add("吃饱了"); w.Add("吃饱了"); } if (h >= 6 && h < 11) w.Add("睡醒了"); if (bonds.All.Any(b => b.Value.Love >= 40)) w.Add("想起好哥们"); }
-        else { w.Add("想起输的那把"); w.Add("想起队友"); if (Hunger > 60) { w.Add("饿了"); w.Add("饿了"); w.Add("饿了"); } if (stolenToday > 0) { w.Add("想起被偷的盒子"); w.Add("想起被偷的盒子"); } if (h < 6) w.Add("困了"); if (bonds.All.Any(b => b.Value.Grudge > 0)) w.Add("想起旧账"); }
+        else { w.Add("想起输的那把"); w.Add("想起队友"); if (Hunger > 60) { w.Add("饿了"); w.Add("饿了"); w.Add("饿了"); } if (diary.Today("被偷") > 0) { w.Add("想起被偷的盒子"); w.Add("想起被偷的盒子"); } if (h < 6) w.Add("困了"); if (bonds.All.Any(b => b.Value.Grudge > 0)) w.Add("想起旧账"); }
         return w[rnd.Next(w.Count)];
     }
     public string MoodLevel { get { return Mood > 65 ? "好" : Mood < 40 ? "差" : "一般"; } }

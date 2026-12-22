@@ -151,7 +151,7 @@ static class Setup
             string f = Inside(Dir, k.Key); if (!File.Exists(f) || !all && Yours(k.Key) && HashOf(f) != k.Value) continue;
             for (int i = 0; ; i++) try { File.Delete(f); break; } catch (UnauthorizedAccessException) { if (i > 15) break; Thread.Sleep(200); } catch (IOException) { if (i > 15) break; Thread.Sleep(200); }
         }
-        if (all) foreach (string d in Diary) File.Delete(Path.Combine(Dir, d)); File.Delete(Path.Combine(Dir, Record)); File.Delete(Path.Combine(Dir, App + "（旧版）.exe"));
+        if (all) foreach (string d in Diary) { File.Delete(Path.Combine(Dir, d)); File.Delete(Path.Combine(Dir, d + ".旧")); } File.Delete(Path.Combine(Dir, Record)); File.Delete(Path.Combine(Dir, App + "（旧版）.exe"));
         foreach (string d in Directory.GetDirectories(Dir, "*", SearchOption.AllDirectories).OrderByDescending(x => x.Length).Concat(new[] { Dir })) if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d);
         foreach (string l in Links(true)) if (File.Exists(l) && Link.Target(l).StartsWith(Dir, StringComparison.OrdinalIgnoreCase)) File.Delete(l);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, true)) { string v = k == null ? null : k.GetValue(key) as string; if (v != null && v.IndexOf(Dir + "\\", StringComparison.OrdinalIgnoreCase) >= 0) k.DeleteValue(key); }

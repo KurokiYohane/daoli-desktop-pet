@@ -16,7 +16,7 @@ class Bonds
     readonly string path; readonly Dictionary<string, Bond> all = new Dictionary<string, Bond>();
     public Bonds(string path)
     {
-        this.path = path; Disk.Flush(); if (path == null || !File.Exists(path)) return;
+        this.path = path; Disk.Flush(); Disk.Mend(path); if (path == null || !File.Exists(path)) return;
         foreach (string s in File.ReadAllLines(path))
         {
             Match m = Regex.Match(s, @"^(.+?) = 好感 (-?\d+)，来过 (\d+)，被喂 (\d+)，被弹飞 (\d+)，偷过 (\d+)，追过 (\d+)(?:，要算的账 (\d+)，欠的人情 (\d+)(?<saw>，照过面)?(?:，上回 (\S+) (.+))?)?"); if (!m.Success) continue;
@@ -510,13 +510,14 @@ partial class Pet
     public int BatPhase { get { return bat == null ? -1 : batPhase; } }
     public string Thief { get { return bat == null ? null : bat.Text; } }
     public Creature ThiefWindow { get { return bat; } }
-    public double Stale = 45; public int StolenToday { get { return stolenToday; } } int stolenToday; string lastThief;
+    public double Stale = 45; bool CoinRipe(double t) { return foods.Any(f => f.Special && f != goal && !f.Held && f.RestTime(t) > Math.Min(Stale, 25)); }   // 发光的落地 25 秒以后才招贼，让你来得及捡
+     public int StolenToday { get { return stolenToday; } } int stolenToday; string lastThief;
     bool OnFeet { get { return batWay == "走" || batWay == "爬"; } }
 
     public void Steal() { Steal(null); }
     public void Steal(string who)
     {
-        Food pick = foods.Where(f => f.Landed && !f.Held && !f.Taken && f != goal).OrderByDescending(f => f.RestTime(Now) + (f.Special ? 1e6 : 0)).FirstOrDefault(); if (pick == null || Crowded || Leaving || Scared) return;
+        Food pick = foods.Where(f => f.Landed && !f.Held && !f.Taken && f != goal && (!f.Special || who != null || f.RestTime(Now) > Math.Min(Stale, 25))).OrderByDescending(f => f.RestTime(Now) + (f.Special ? 1e6 : 0)).FirstOrDefault(); if (pick == null || Crowded || Leaving || Scared) return;
         string host = guest == null ? null : god.Name, mate = pal == null ? null : palGod.Name; if (who != null && (who == host || who == mate)) return;   // 正在串门的不会自己来偷
         loot = pick; thief = who != null ? table.Gods.FirstOrDefault(g => g.Name == who) : null;
         God[] could = table.Gods.Where(g => !Thankful.Contains(g.Name) && g.Name != Resident && g.Name != host && g.Name != mate && (who != null || host == null || Link(host, g.Name) != null)).ToArray(); bool puff = !Thankful.Contains("Puff脯蝠") && host == null; if (who == null && could.Length == 0 && !puff) { loot = null; return; }
@@ -552,9 +553,9 @@ partial class Pet
         {
             // 地上有放着不管的才招贼。大约每来两到四只串门的，才来一个贼
             if (!foods.Any(f => f != goal && !f.Held && f.RestTime(t) > Stale)) { if (foods.Count == 0) stealAt = -1; return; }
-            if (stealAt < 0) stealAt = t + rnd.Next(20, 80); if (stealAt > t + 20 && foods.Any(f => f.Special && f.Landed)) stealAt = t + rnd.Next(8, 20);   // 发光的更招贼（以前每帧都重抽一次，总是 8 秒）
-            if (!set.Gods || t < stealAt || t < calmUntil && !foods.Any(f => f.Special && f.Landed) || Crowded || !Idle || asleep || Joyful || MenuOpen || Working) return;
-            bool coin = foods.Any(f => f.Special && f.Landed); if (!coin && (guests < stealGap || stealPair && guest == null)) return;   // 先让串门的来过几只；发光的谁都等不及
+            if (stealAt < 0) stealAt = t + rnd.Next(20, 80); bool coin = CoinRipe(t); if (coin && stealAt > t + 20) stealAt = t + rnd.Next(8, 20);   // 发光的更招贼（以前每帧都重抽一次，总是 8 秒）
+            if (!set.Gods || t < stealAt || t < calmUntil && !coin || Crowded || !Idle || asleep || Joyful || MenuOpen || Working) return;
+            if (!coin && (guests < stealGap || stealPair && guest == null)) return;   // 先让串门的来过几只；发光的谁都等不及
             if (!Seen) { stealAt = t + 10; return; } stealAt = t + rnd.Next(90, 200); Steal(); if (bat == null) stealPair = false; else ThiefCame();   // 和客人都不认识：下回自己来
             return;
         }

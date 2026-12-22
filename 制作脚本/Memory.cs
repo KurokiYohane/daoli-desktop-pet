@@ -16,7 +16,7 @@ class Memo
     readonly string path; readonly SortedDictionary<string, string> all = new SortedDictionary<string, string>(StringComparer.Ordinal); bool dirty;
     public Memo(string path)
     {
-        this.path = path; Disk.Flush(); if (path == null || !File.Exists(path)) return;
+        this.path = path; Disk.Flush(); Disk.Mend(path); if (path == null || !File.Exists(path)) return;
         try { foreach (string s in File.ReadAllLines(path)) { int i = s.IndexOf(" = "); if (i > 0 && s.TrimStart('\uFEFF')[0] != '#') all[s.Substring(0, i).Trim('\uFEFF', ' ')] = s.Substring(i + 3).Trim(); } }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

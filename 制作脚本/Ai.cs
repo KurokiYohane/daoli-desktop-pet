@@ -43,7 +43,7 @@ class AiConfig
     readonly string path; public bool Tell = true, Self; public string Now = AiSite.All[0].Name; readonly Dictionary<string, AiPick> picks = new Dictionary<string, AiPick>();
     public AiConfig(string path)
     {
-        this.path = path; if (!File.Exists(path)) return;
+        this.path = path; Disk.Mend(path); if (!File.Exists(path)) return;
         foreach (string line in File.ReadAllLines(path))
         {
             string[] p = line.Split('|');
@@ -379,7 +379,7 @@ partial class Pet
         if (typed && !Leaving && HeardBirthday(words)) return;   // 告诉它生日：记在本地，不发给 AI
         if (Leaving || thinking != null || !HasAi()) return;
         if (Sulking) { Snub(); return; }
-        asleep = false; StopShow(); willDo = null; fussAt = Now + FussWait(); Send(words, pics, typed, false);
+        asleep = false; StopShow(); willDo = null; Wait(); Send(words, pics, typed, false);
         voice.Stop(); bubble.Say(essayNow ? "别催，在写了…" : pics != null && pics.Count > 0 ? "让我瞅瞅…" : "我看看…", Now, essayNow ? 500 : 70, false); Act("扭", true);
     }
     void Send(string words, List<byte[]> pics, bool typed, bool self)

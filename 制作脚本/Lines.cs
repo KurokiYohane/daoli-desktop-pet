@@ -24,7 +24,7 @@ class Diary
 
     public Diary(string path)
     {
-        this.path = path; Disk.Flush(); if (path == null || !File.Exists(path)) return;
+        this.path = path; Disk.Flush(); Disk.Mend(path); if (path == null || !File.Exists(path)) return;
         try
         {
             foreach (string s in File.ReadAllLines(path))
