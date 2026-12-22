@@ -25,7 +25,7 @@ partial class Pet
     static string Call(string link) { return link == "一家" ? "家里人" : link == "好友" ? "兄弟" : link == "头" ? "老大" : link == "跟班" ? "小弟" : "朋友"; }
 
     // 说话的是谁：对话框跟着它走（客人、同伴、小偷可能同时在）
-    string talker;
+    string talker; public string Talker { get { return talker; } }
 
     // 出了一件事：道理闲着就按台词本说，不闲着也记进日记
     void Note(string e) { if (Idle && !voice.Out.Playing) Mark(e, true); else diary.Add(e, Now); }

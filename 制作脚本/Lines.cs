@@ -129,9 +129,11 @@ partial class Pet
     public int TrickFrames { get { return trick == null ? 0 : trick.Frames; } }
 
     // 出了一件事：记进日记，再看台词本里有没有合适的话。now = 马上说；不然等这会儿的话说完再接
+    static readonly string[] GodNews = { "古神抓贼", "古神递吃的", "弹飞古神", "帮忙赶走" };
     public bool Mark(string e, bool now)
     {
         double t = Now; bool near = diary.Ago(e, t) < 180; if (e != "闲着" && e != "出场") diary.Add(e, t);
+        if (GodNews.Contains(e) && !Leaving && AiEvent(e)) return true;   // 古神的大事让 AI 说一句，没开或者还在冷却就照台词本来
         return !Leaving && !Sulking && thinking == null && Tell(Fitting(e, Choose(e, null, near)), now);
     }
     // 台词本里没有合适的，或者抽中三成五，就从「语音用法」里挑一条写着这个场合的原声

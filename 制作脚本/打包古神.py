@@ -8,7 +8,7 @@ from PIL import Image
 from scipy import ndimage
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ROOT = os.path.dirname(HERE); OUT = os.path.join(HERE, '古神')
-FF = os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe'); FPS = 24; BOX = 340
+FF = os.environ.get('FFMPEG') or os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe'); FPS = 24; BOX = 340   # FFMPEG：不在 otto-toolbox 里时用环境变量指定 ffmpeg
 # 名字 | 视频号 | 画面从几秒 到几秒 | 裁剪框 左 上 右 下（占画面的比例）| 语音从几秒 到几秒（没有就写 - -）
 # 用户点名删过的，别再加回来：触手 说的道瑞 仿身泪滴 蛋神 屎蛋 说德道理 拉塔恩 雕伥 查的道理 达尔文事变 干的真棒 斐济悲 斯潘棍 特效水果
 LIST = '''
@@ -116,10 +116,22 @@ BIG的手    BV1mr4y1379t 0 3    .36 .17 .63 .80   .5 2.25
 鼠标       BV1h24y1y7tA 0 5    .16 .24 .84 .74   .2 4.3
 穆罗梅茨   BV1MB4y1k7Wz 0 5    .02 .26 .98 .74   .6 3.97
 唢呐电棍   BV1eQ4y1Y7mB 0 3.6  .20 .25 .56 .81   .7 3.6
+道莉卡     BV1ND4y1C7r1 0 3.5  .30 .05 .72 .98   .45 2.7
+说的牢理   BV16XgveDEFp 7 9.8  .18 .20 .78 1     .1 3.2
+双费       BV1HA411R7nd 0 4.5  .20 .18 1 1      .2 2.1
+初音瑞来   BV1Supde9ErL 19.2 22.5 .22 .05 .72 1  .7 3.25
+战损的首里 BV1re4y1o7Le 3 6    .03 .20 .86 1     .6 3.5
+镁塔顿   BV15U4y1q761 0 3.4    .24 .04 .74 .99   .5 3.4
+米浴     BV1fY4y1g7BC 14 16.8 .28 .28 .70 .66   .55 2.4
+小土豆   BV1LQ4y157r4 0 4.2  .28 .06 .70 .93   - -
+飞舞     BV1WD4y11782 19.6 23.4 .13 0 .90 1     .6 3.2
+好汗     BV1pB4y1i7aj 0 3.8  .36 .10 .66 .88   .3 2.2
+憋锤     BV12Y411c7WT 0 4.8  .34 .03 .64 1     .5 2.9
+开大啊   BV1vXpEefEYP 0 4.8  .24 .13 .70 .90   .5 2.75
 '''
 WHOLE = ['七巧板', '武器说的道理']   # 自己身上就有绿的，不抠，整块留下
 ROUND = ['武器说的道理']   # 整块里只留裁剪框内切的圆
-SPECK = '流浪猫 弥勒佛 鼠的道理 残暴的兽蝇 洋葱头 曼波道理 兮夜侍者 蒸汽机器人'.split()
+SPECK = '流浪猫 弥勒佛 鼠的道理 残暴的兽蝇 洋葱头 曼波道理 兮夜侍者 蒸汽机器人 飞舞'.split()
 def run(*a, **k): return subprocess.run([FF, '-v', 'error', '-y', *a], check=True, capture_output=True, **k).stdout
 
 def soft(d, lo, hi): return np.clip((d - lo) / (hi - lo), 0, 1)

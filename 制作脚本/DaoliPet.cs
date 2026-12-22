@@ -25,8 +25,8 @@ static class Program
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        if (args.Length == 3 && args[0] == "--selftest") { SelfTest.Run(args[1], args[2]); return; }
-        bool first;
+        if (args.Length == 3 && args[0] == "--selftest") { Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException); Application.ThreadException += (o, e) => { SelfTest.Died(e.Exception); Environment.Exit(3); }; SelfTest.Run(args[1], args[2]); return; }
+        bool first; Fault.Watch();
         using (new Mutex(true, "DaoliDesktopPet", out first))
         {
             if (!first) return;
@@ -34,13 +34,13 @@ static class Program
             try { foreach (string f in Directory.GetFiles(Path.Combine(Dir, "压缩图"), "*.pet")) if (File.Exists(Path.ChangeExtension(f, ".px"))) File.Delete(f); } catch (Exception) { }   // 旧格式的小图，新版不用了
             try
             {
-                Pet p = new Pet(new Settings(Path.Combine(Dir, "设置.ini"))); IntPtr h = p.Handle;
+                Pet p = Fault.Pet = new Pet(new Settings(Path.Combine(Dir, "设置.ini"))); IntPtr h = p.Handle;
                 using (EventWaitHandle quit = new EventWaitHandle(false, EventResetMode.AutoReset, "DaoliDesktopPetQuit"))   // 安装包升级、卸载时用它叫道理先下班
                 {
                     ThreadPool.RegisterWaitForSingleObject(quit, delegate { try { p.BeginInvoke((Action)p.Close); } catch (InvalidOperationException) { } }, null, -1, true); Application.Run(p);
                 }
             }
-            catch (Exception e) { MessageBox.Show(e.Message, "说的道理桌宠"); }
+            catch (Exception e) { Fault.Note(e, false); MessageBox.Show(e.Message + "\n\n详细的记在旁边的「出错记录.txt」里。", "说的道理桌宠"); }
         }
     }
 }
@@ -224,9 +224,10 @@ class Speaker
     readonly object gate = new object(); bool opening, drop, waiting; double waitVol;
     IntPtr dev, hdr, mem; short[] pcm = new short[0]; int from;
 
+    public static Func<double> Fake; double fakeTo, fakeFrom;   // 盲跑：不开声卡，按模拟的时间算有没有放完
     public void Ready()
     {
-        lock (gate) { if (opening) { drop = false; return; } if (dev != IntPtr.Zero) return; opening = true; drop = false; }
+        if (Fake != null) return; lock (gate) { if (opening) { drop = false; return; } if (dev != IntPtr.Zero) return; opening = true; drop = false; }
         System.Threading.Tasks.Task.Run(() =>
         {
             IntPtr h; byte[] f = new byte[18];   // WAVEFORMATEX：PCM 单声道 44100 16 位
@@ -250,6 +251,7 @@ class Speaker
 
     void Start(short[] data, int at, double volume)
     {
+        if (Fake != null) { pcm = data; vol = volume; fakeFrom = Fake() - at / 44100.0; fakeTo = fakeFrom + data.Length / 44100.0; return; }
         double from0 = was == 1 && Duck < 1 && at == 0 ? Duck : was; vol = volume; bool slide = at > 0 && from0 != Duck; was = Duck; Stop();
         if (dev == IntPtr.Zero) { pcm = data; from = 0; waitVol = volume; waiting = true; Ready(); return; }
         pcm = data; from = at;
@@ -264,16 +266,16 @@ class Speaker
 
     public int Position   // 已经放出去的采样数
     {
-        get { lock (gate) { if (dev == IntPtr.Zero || hdr == IntPtr.Zero) return 0; int[] t = { 2, 0, 0 }; waveOutGetPosition(dev, t, 12); return t[0] == 2 ? t[1] : t[1] / 2; } }
+        get { if (Fake != null) return (int)(Math.Max(0, Math.Min(fakeTo, Fake()) - fakeFrom) * 44100); lock (gate) { if (dev == IntPtr.Zero || hdr == IntPtr.Zero) return 0; int[] t = { 2, 0, 0 }; waveOutGetPosition(dev, t, 12); return t[0] == 2 ? t[1] : t[1] / 2; } }
     }
-    public bool Playing { get { lock (gate) return waiting || hdr != IntPtr.Zero && (Marshal.ReadInt32(hdr, 24) & 1) == 0; } }
+    public bool Playing { get { if (Fake != null) return Fake() < fakeTo; lock (gate) return waiting || hdr != IntPtr.Zero && (Marshal.ReadInt32(hdr, 24) & 1) == 0; } }
     public bool Open { get { lock (gate) return dev != IntPtr.Zero || opening && !drop; } }
 
-    public void SetVolume(double v) { lock (gate) { if (waiting) { waitVol = vol = v; return; } if (Playing) { int at = Math.Min(pcm.Length, from + Position); Start(pcm, at, v); } } }
+    public void SetVolume(double v) { if (Fake != null) { vol = v; return; } lock (gate) { if (waiting) { waitVol = vol = v; return; } if (Playing) { int at = Math.Min(pcm.Length, from + Position); Start(pcm, at, v); } } }
 
     public void Stop()
     {
-        lock (gate)
+        fakeTo = 0; lock (gate)
         {
             waiting = false; lock (live) live.Remove(this); if (hdr == IntPtr.Zero) return;
             waveOutReset(dev); waveOutUnprepareHeader(dev, hdr, 48);
@@ -531,7 +533,8 @@ class Layered : Form
     }
 
     // 轻量模式：换小图、少画几次。MovedAt：上次有东西在动的时间，没东西动时主循环就放慢
-    public static bool Lite; public static int MovedAt = Environment.TickCount;
+    // Blind：盲跑（自测用）。分层窗口没交过图系统就不显示，所以不交图、不解码、不开声卡，玩法照跑，屏幕上什么都没有
+    public static bool Blind; public static bool Lite; public static int MovedAt = Environment.TickCount;
     protected static double Step(double angle) { return Lite ? Math.Round(angle / 4) * 4 : Math.Round(angle * 2) / 2; }   // 转不到半度就不重画，轻量时 4 度一格
     protected static void Moved() { MovedAt = Environment.TickCount; }
     protected override void OnMove(EventArgs e) { Moved(); base.OnMove(e); }
@@ -542,7 +545,7 @@ class Layered : Form
     protected override void SetBoundsCore(int x, int y, int w, int h, BoundsSpecified s)
     {
         if (!pushed || !IsHandleCreated || !drawing && (w != Width || h != Height)) { base.SetBoundsCore(x, y, w, h, s); return; }
-        UpdateBounds(x, y, w, h); if (drawing) return;
+        UpdateBounds(x, y, w, h); if (drawing || Blind) return;
         Point p = new Point(x, y); UpdateLayered(Handle, IntPtr.Zero, ref p, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero, 0);
     }
     protected void Go(int x, int y, int w, int h, bool draw)   // draw：紧接着就要画，位置跟图一起交
@@ -624,7 +627,7 @@ class Layered : Form
         for (int y = 0; y < lastH; y++) for (int x = 0; x < lastW; x++) ((int*)((byte*)d.Scan0 + y * d.Stride))[x] = ((int*)bits)[lastAt + y * cw + x]; b.UnlockBits(d); return b;
     }
     protected void Flush(int w, int h, int alpha, int sx = 0, int sy = 0)   // sx sy：从画布的哪儿开始取，挪一下就能抖，不用重画
-    { lastW = w; lastH = h; lastAt = sy * cw + sx;
+    { lastW = w; lastH = h; lastAt = sy * cw + sx; if (Blind) { pushed = true; return; }
         Size size = new Size(w, h); Point src = new Point(sx, sy), dst = Location;
         int blend = 0x01000000 | alpha << 16;   // AC_SRC_OVER + AC_SRC_ALPHA，alpha = 整体不透明度
         UpdateLayeredWindow(Handle, IntPtr.Zero, ref dst, ref size, mem, ref src, 0, ref blend, 2); pushed = true;
@@ -640,7 +643,7 @@ class Layered : Form
     }
     protected unsafe void Push(Bitmap b, int alpha)
     {
-        int w = b.Width, h = b.Height; int* to = Canvas(w, h);
+        int w = b.Width, h = b.Height; if (Blind) { Flush(w, h, alpha); return; } int* to = Canvas(w, h);
         Copy(b, to); Flush(w, h, alpha);
     }
     protected unsafe void Copy(Bitmap b, int* to)
@@ -1041,7 +1044,7 @@ partial class Pet : Layered
         CheckMissed();
         tray.Text = "说的道理桌宠";
         tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        tray.Visible = true;
+        tray.Visible = !Blind;
         tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Poke(); else if (e.Button == MouseButtons.Right) { if (MenuOpen) ShutMenu(); else OpenMenu(true); } };
         timer.Interval = 15;
         timer.Tick += delegate { Step(); };
@@ -1100,6 +1103,11 @@ partial class Pet : Layered
         foods.Clear(); rain.Clear(); rainLeft = 0; bomb = null; boom = null; slot = null;
     }
 
+    // 平时也存：以前心情、饿不饿、站哪儿只在退出时存，断电、被系统杀掉就回到上次开机的样子
+    double keepAt = 120;
+    void KeepStep(double t) { if (t < keepAt) return; keepAt = t + 300; if (!down && !Flying && !Out && !Merged) Remember(); bonds.Save(); memo.Save(); diary.Save(); }
+    public void SaveAll() { if (!Leaving && !Out) Remember(); bonds.Save(); memo.Save(); diary.Save(); Disk.Flush(); }
+    public void Halt() { timer.Stop(); tray.Visible = false; }
     void Remember()
     {
         set.Hunger = (int)Hunger; set.Mood = (int)Mood;
@@ -1445,7 +1453,7 @@ partial class Pet : Layered
             if (fleeUntil > 0 && !down) { if (Fleeing) Run(t, dt); else { fleeUntil = -1; rubOk = t + 4; Launch(0, 0); } }
             if (Flying) Fly(dt);
             NukeStep(t, dt); SlotStep(t, dt); Fuss(t); CallStep(t); HoverStep(t); PerformStep(t); BrainStep(t, dt); GuestStep(t, dt); AiStep(t); MoreStep(t, dt); WorkStep(t); GuardStep(t); TellStep(t); PerchStep(t, dt); MemoryStep(t); GiftStep(t, dt); ScriptStep(t);
-            TossStep(t); SoloStep(t);
+            TossStep(t); SoloStep(t); KeepStep(t);
             foreach (Food f in foods.ToArray())
             {
                 f.Fall(dt, t, ScreenAt(f.Center).WorkingArea.Bottom - (int)f.Sink, 1500); f.Glow(t); if (Catch(f)) continue;
@@ -1480,7 +1488,7 @@ partial class Pet : Layered
         Size body = new Size(w, h), box = Turned(body, k.Angle); w = box.Width; h = box.Height;
         int x = (int)Math.Round(lookX - w / 2.0 + (rnd.NextDouble() * 2 - 1) * shake), y = (int)Math.Round(lookY) - h + (int)((rnd.NextDouble() * 2 - 1) * shake * .5);
 
-        string i = ani.Seek(aniTime, baseH * bodyK);
+        string i = Blind ? "" : ani.Seek(aniTime, baseH * bodyK);
         string key = i + "," + w + "," + h + "," + hot + "," + alpha + "," + soot + "," + k.Angle.ToString("0.0") + "," + k.Grey.ToString("0.00") + "," + k.Ice.ToString("0.00") + "," + k.Purple.ToString("0.00") + "," + k.Gold.ToString("0.00") + k.Mosaic + Sulking;
         Go(x, y, w, h, key != drawn);
         if (key != drawn)
@@ -1500,7 +1508,7 @@ partial class Pet : Layered
         bubble.Follow(t, new Point((int)(lookX + BaseW * .1), (int)(lookY - h - 2 * dpi) - (slot != null ? slot.Height + (int)(10 * dpi) : 0)), area);
     }
 
-    unsafe void Blit(int w, int h, Size body, double angle, float[] tint, bool mosaic) { ani.Now.Draw(Canvas(w, h), Stride, w, h, w / 2.0, h / 2.0, body.Width, body.Height, angle, Sulking, tint); if (mosaic) Blur(Canvas(w, h), Stride, w, h, Math.Max(6, h / 13)); Flush(w, h, alpha); }   // 怄气时背过身去
+    unsafe void Blit(int w, int h, Size body, double angle, float[] tint, bool mosaic) { if (Blind) { Flush(w, h, alpha); return; } ani.Now.Draw(Canvas(w, h), Stride, w, h, w / 2.0, h / 2.0, body.Width, body.Height, angle, Sulking, tint); if (mosaic) Blur(Canvas(w, h), Stride, w, h, Math.Max(6, h / 13)); Flush(w, h, alpha); }   // 怄气时背过身去
 
     public int BaseHeight { get { return baseH; } } public bool Greeting { get { return set.Greet; } } public int Volume { get { return set.Volume; } set { set.Volume = value; } }   // 测试用
     public void SetLight(bool on) { set.Light = on; Lite = on || strained; drawn = null; Manners(set.Light); }
@@ -1538,7 +1546,7 @@ static void Manners(bool light) { try { using (Process me = Process.GetCurrentPr
 //   visits 串门和小偷的比例　day 快进一天，数每种事几次（PET_EVERY PET_POKE PET_FEED PET_HOUR PET_SOAK）　mend 存档坏了用上一次的顶上　wild2 铜钱被偷
 static partial class SelfTest
 {
-    static string report;
+    static string report; public static void Died(Exception e) { Log("!! 中途出错 " + e); }
     static void Log(string s) { File.AppendAllText(report, s + "\r\n", Encoding.UTF8); }
 
     static void Pump(int ms, Func<bool> done)
@@ -1643,7 +1651,8 @@ static partial class SelfTest
         Settings set = new Settings(null); set.Volume = 0; set.Hinted = true; set.Light = part != "lite" && Environment.GetEnvironmentVariable("PET_LIGHT") != "0"; set.Greet = part == "bye" || part == "hands"; set.Drop = part == "feed" || part == "steal"; set.Fuss = part == "steal" || part == "auto" || part == "keys" || part == "brain" || part == "hover";
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         set.Height = 275; set.X = wa.Left + 40 + Array.IndexOf(parts, part) % 8 * (wa.Width - 360) / 7; set.Y = wa.Bottom - 275;
-        Pet p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "day" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
+        Layered.Blind = Environment.GetEnvironmentVariable("PET_BLIND") == "1"; Pet p = null; if (Layered.Blind) Speaker.Fake = () => p == null ? 0 : p.Wall;
+        p = new Pet(set) { ai = new AiConfig(Path.Combine(dir, "no_ai.ini")) }; Pet.MemoPath = Path.Combine(dir, part + "_memo.txt"); File.Delete(Pet.MemoPath); p.Free = () => true; p.Watch = false; p.Calls = part == "visits" || part == "day" || part == "soak"; p.Today = () => new DateTime(2026, 1, 1, 15, 0, 0);
         List<string> said = new List<string>(); Action<Clip> old = p.voice.Said;
         p.voice.Said = delegate(Clip c) { said.Add((c.File.Contains("\\急眼\\") ? "[急]" : "") + Voice.Words(c.File)); old(c); };
         Func<string> lines = () => string.Join(" / ", said.ToArray());

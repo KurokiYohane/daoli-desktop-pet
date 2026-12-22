@@ -5,7 +5,7 @@ import os, sys, glob, subprocess, wave
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ROOT = os.path.dirname(HERE)
-FF = os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')
+FF = os.environ.get('FFMPEG') or os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')   # 不在 otto-toolbox 里时，用环境变量 FFMPEG 指定
 def ff(*a): return subprocess.run([FF, '-v', 'error', '-y', *a], check=True, capture_output=True).stdout
 def pcm(f, *a): return np.frombuffer(ff('-i', f, '-vn', *a, '-ac', '1', '-ar', '44100', '-f', 's16le', '-'), np.int16) / 32768
 

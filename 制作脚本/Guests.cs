@@ -43,7 +43,7 @@ class Creature : Layered
         Size body = new Size(Math.Max(1, (int)(W * sx)), Math.Max(1, (int)(H * sy))), box = Pet.Turned(body, angle);
         int x = (int)Math.Round(cx - box.Width / 2.0), y = (int)Math.Round(foot - body.Height / 2.0 - box.Height / 2.0), h = (int)Math.Min(box.Height, floor - y);
         if (h < 2 || alpha <= 0 || sx < .02 || sy < .02) { if (Visible) Hide(); return; }
-        string i = ani.Seek(t, H);
+        string i = Blind ? "" : ani.Seek(t, H);
         string key = i + "," + body.Width + "," + body.Height + "," + h + "," + angle.ToString("0.0") + "," + flip + "," + soot.ToString("0.0") + "," + alpha + "," + Red;
         Go(x, y, box.Width, h, key != drawn);
         if (key != drawn)
@@ -55,7 +55,7 @@ class Creature : Layered
     protected override void OnFormClosed(FormClosedEventArgs e) { ani.Close(); base.OnFormClosed(e); }
     unsafe void Blit(Size box, int h, Size body, double angle, bool flip, double soot, int alpha)
     {
-        int* to = Canvas(box.Width, h); float k = (float)(1 - .85 * soot), red = (float)Red;
+        if (Blind) { Flush(box.Width, h, alpha); return; } int* to = Canvas(box.Width, h); float k = (float)(1 - .85 * soot), red = (float)Red;
         ani.Now.Draw(to, Stride, box.Width, h, box.Width / 2.0, box.Height / 2.0, body.Width, body.Height, angle, flip, soot > 0 || red > 0 ? new[] { k * (1 + .15f * red), 0, 0, 0, k * (1 - .5f * red), 0, 0, 0, k * (1 - .55f * red) } : null);
         if (pad > 0) for (int y = 0; y < h; y++) for (int x = 0; x < box.Width; x++) { double dx = x - box.Width / 2.0, dy = y - box.Height / 2.0; if (to[y * Stride + x] == 0 && dx * dx + dy * dy < pad * pad) to[y * Stride + x] = 0x01000000; }
         Flush(box.Width, h, alpha);

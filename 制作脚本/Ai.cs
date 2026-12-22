@@ -347,11 +347,33 @@ partial class Pet
         s.Append(Heart()).Append("\n\n你现在的处境（心里有数就行，用得上才提，别报数）：\n现在是").Append("日一二三四五六"[(int)d.DayOfWeek]).Append(" ").Append(d.ToString("HH:mm")).Append("。").Append(Status()).Append("。今天吃了 ").Append(eaten).Append(" 个韭菜盒子，被偷了 ").Append(stolenToday).Append(" 个").Append(lastThief == null ? "" : "，最近一次是" + lastThief + "偷的").Append("。地上还有 ").Append(foods.Count).Append(" 个。");
         string today = diary.Tell(Now); if (today != "") s.Append("\n你的日记（可以拿来翻旧账、算总账，别念流水账）：").Append(today);
         if (Fat > 2) s.Append("你刚吃胖了。"); if (shape != null) s.Append("你正变成「" + shape + "」的样子。");
-        if (guest != null) s.Append("旁边站着古神「" + god.Name + "」，性格" + Temper + "，和你的好感 " + Tie.Love + "（负一百到一百）。" + (cause == null ? "" : "它来是因为" + cause.Kind + "，说的是「" + cause.Words + "」。") + (Tie.Last == "" ? "" : "上回它" + Tie.Last + "。"));
+        if (guest != null) s.Append("旁边站着古神「" + god.Name + "」，性格" + Temper + "，和你的好感 " + Tie.Love + "（负一百到一百）。" + (cause == null ? "" : "它来是因为" + cause.Kind + "，说的是「" + cause.Words + "」。") + (Tie.Last == "" ? "" : "上回它" + Tie.Last + "。") + Ledger(Tie));
+        if (guest != null && pal != null && palStep < 2) s.Append("它还带着「" + palGod.Name + "」" + (palLink == "冤家" ? "，俩是冤家，凑一块准要吵" : "，是它的" + Call(palLink)) + "。");
+        if (bat != null && batPhase < 2) s.Append("「" + bat.Text + "」正在打你韭菜盒子的主意。");
+        s.Append(Circle());
         if (memo.Length > 0) s.Append("\n你记得主人的这些事：").Append(string.Join("；", memo)).Append("。");
-        s.Append("\n\n除了要说的那句话，你可以在最前面加记号，主人看不见，程序会照着演。没必要就不加：\n【动作:X】从这些里选一两个：").Append(string.Join(" ", AiReply.Allowed.Where(x => x != "原子弹" || bombOk).ToArray())).Append("。「白旗」可以带五个字以内，比如 【动作:白旗:投了】\n【停】把话断成两拍，前一拍铺垫，后一拍抖包袱，每拍十五字左右，后一拍也可以带自己的【动作】。有包袱才用\n【召唤:X】叫一只古神过来：").Append(string.Join(" ", table.Gods.OrderBy(x => rnd.Next()).Take(24).Select(g => g.Name).ToArray()))
+        s.Append("\n\n除了要说的那句话，你可以在最前面加记号，主人看不见，程序会照着演。没必要就不加：\n【动作:X】从这些里选一两个：").Append(string.Join(" ", AiReply.Allowed.Where(x => x != "原子弹" || bombOk).ToArray())).Append("。「白旗」可以带五个字以内，比如 【动作:白旗:投了】\n【停】把话断成两拍，前一拍铺垫，后一拍抖包袱，每拍十五字左右，后一拍也可以带自己的【动作】。有包袱才用\n【召唤:X】叫一只古神过来：").Append(string.Join(" ", Known().Concat(table.Gods.OrderBy(x => rnd.Next()).Select(g => g.Name)).Distinct().Take(24).ToArray()))   // 熟的、有仇的排前面，聊到它们才叫得来
             .Append("\n【心情:+3 被夸了】主人这句话让你心情变好还是变坏，负十到十，后面写六字以内的原因，会用红字标在你头上\n【记住:X】只有主人亲口说了值得长期记住的事（怎么称呼、喜欢什么、在忙什么）才写，十五字以内\n【原声:X】先放一句电棍原声再说你的话，必须从下面原样抄一句（有括号的，括号里是意思，别抄），意思接得上才用，接不上就不放：").Append(string.Join("｜", voices));
         return LastSystem = s.ToString();
+    }
+
+    public string TestBrief() { return Brief(); }   // 测试用
+    // 这只古神和道理的旧账，有才说
+    static string Ledger(Bond b)
+    {
+        List<string> k = new List<string>();
+        if (b.Stole > 0) k.Add("偷过你 " + b.Stole + " 个盒子"); if (b.Fed > 0) k.Add("被主人喂过 " + b.Fed + " 次"); if (b.Chased > 0) k.Add("追着你跑过 " + b.Chased + " 回"); if (b.Flung > 0) k.Add("被主人弹飞过 " + b.Flung + " 次");
+        if (b.Met <= 1) k.Add("头一回来"); else if (b.Met >= 8) k.Add("来过 " + b.Met + " 次，是常客");
+        return k.Count == 0 ? "" : "旧账：" + string.Join("，", k.ToArray()) + "。";
+    }
+    // 和道理处得好的、有仇的，闲聊和说坏话时有个准
+    string[] Pals(bool fond) { return bonds.All.Where(k => table.Gods.Any(g => g.Name == k.Key) && (fond ? k.Value.Love >= 30 : k.Value.Love <= -20 || k.Value.Stole >= 2)).OrderBy(k => fond ? -k.Value.Love : k.Value.Love - k.Value.Stole * 10).Take(3).Select(k => k.Key).ToArray(); }
+    IEnumerable<string> Known() { return Pals(true).Concat(Pals(false)); }
+    string Circle()
+    {
+        string[] good = Pals(true), bad = Pals(false); if (good.Length + bad.Length == 0) return "";
+        return "\n古神里" + (good.Length > 0 ? "跟你处得好的有" + string.Join("、", good.Select(n => n + (bonds.Get(n).Love >= 70 ? "（铁哥们）" : "")).ToArray()) : "") + (good.Length > 0 && bad.Length > 0 ? "，" : "")
+            + (bad.Length > 0 ? "跟你有过节的有" + string.Join("、", bad.Select(n => { Bond b = bonds.Get(n); return n + (b.Stole > 0 ? "（偷过你 " + b.Stole + " 个盒子）" : ""); }).ToArray()) : "") + "。";
     }
 
     void AiSetup() { using (AiForm f = new AiForm(ai)) f.ShowDialog(); }
@@ -400,9 +422,10 @@ partial class Pet
     static AiReply Voiced(AiReply r) { if (r.Paper == null) { r.Pcm = Print.Make(r.Text); foreach (Seg g in r.Rest) if (g.Say == null && g.Text != null) g.Pcm = Print.Make(g.Text); } return r; }   // 在后台先拼好
 
     // 自己找话说：没人理的时候，或者出了什么事
-    static readonly Dictionary<string, string> Happened = new Dictionary<string, string> { { "你回来了", "主人离开了一阵，刚回来" }, { "坐太久了", "主人连着用了一个半小时电脑没歇过" }, { "打开游戏", "主人刚打开游戏" }, { "打开剪辑", "主人刚打开剪辑软件" }, { "打开B站", "主人刚打开视频网站" }, { "凌晨还在", "凌晨三四点了主人还没睡" }, { "周五晚上", "周五晚上了" }, { "拔掉电源", "主人的电脑拔掉电源了" }, { "饿了", "你自己饿得不行，地上又没有韭菜盒子" } };
+    static readonly Dictionary<string, string> Happened = new Dictionary<string, string> { { "你回来了", "主人离开了一阵，刚回来" }, { "坐太久了", "主人连着用了一个半小时电脑没歇过" }, { "打开游戏", "主人刚打开游戏" }, { "打开剪辑", "主人刚打开剪辑软件" }, { "打开B站", "主人刚打开视频网站" }, { "凌晨还在", "凌晨三四点了主人还没睡" }, { "周五晚上", "周五晚上了" }, { "拔掉电源", "主人的电脑拔掉电源了" }, { "饿了", "你自己饿得不行，地上又没有韭菜盒子" },
+        { "古神抓贼", "{小偷}来偷你的韭菜盒子，来串门的{客人}当场把它抓住了" }, { "古神递吃的", "来串门的{客人}把捡到的韭菜盒子递给你，你刚吃完" }, { "弹飞古神", "主人把来串门的{客人}一下弹飞了" }, { "帮忙赶走", "{客人}追着你跑，主人把它弹飞，替你解了围" } };
     bool SelfReady { get { return ai.Self && ai.Current.Ready && thinking == null && Now - selfAt > 600; } }
-    bool AiEvent(string e) { string s; if (!SelfReady || Sulking || !Happened.TryGetValue(e, out s)) return false; selfAt = Now; Send("（主人没说话。" + s + "。你自己开口说一句。）", null, false, true); return true; }
+    bool AiEvent(string e) { string s; if (!SelfReady || Sulking || !Happened.TryGetValue(e, out s)) return false; selfAt = Now; Send("（主人没说话。" + Fill(s) + "。你自己开口说一句。）", null, false, true); return true; }
     public bool AiWhim() { if (!SelfReady || Sulking || rnd.Next(2) == 0) return false; selfAt = Now; Send("（主人有一阵没理你了，你闲得慌。想到什么说什么：可以是你今天的经历、哪只古神的坏话、对主人的埋怨，说一句。）", null, false, true); return true; }
 
     void AiStep(double t)

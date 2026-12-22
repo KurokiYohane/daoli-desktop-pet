@@ -6,6 +6,7 @@ using System.Windows.Forms;
 
 static partial class SelfTest
 {
+    static string Pick(string s, string from) { int i = s.IndexOf(from); return i < 0 ? "（没有「" + from + "」）" : s.Substring(i, Math.Min(160, s.Length - i)).Replace("\n", " / "); }
     static int Env(string k, int d) { int v; return int.TryParse(Environment.GetEnvironmentVariable(k), out v) ? v : d; }
     static string Tally(IEnumerable<string> w) { return string.Join(" ", w.GroupBy(k => k).OrderByDescending(k => k.Count()).Select(k => k.Key + k.Count()).ToArray()); }
     // day：快进几小时，数每一样自己会发生的事。PET_FEED 每隔多少秒喂它一口（0 不喂）　PET_HOUR 从几点开始
@@ -31,6 +32,32 @@ static partial class SelfTest
             wipe(); Disk.Write(f, new[] { "货币 冰块 = 30" }, u); wipe(); Log("坏着又存过 " + new Memo(f)["货币 冰块"] + "（该是 10）"); System.IO.File.Delete(f); Log("文件没了 " + new Memo(f)["货币 冰块"] + "（该是 10）"); System.IO.File.Delete(f); System.IO.File.Delete(f + ".旧"); Log("两份都没有 " + (new Memo(f)["货币 冰块"] ?? "空") + "（该是 空）"); return true;
         }
         if (part == "day") { Day(p, set); return true; }
+        if (part == "look")   // 把 PET_WHO 里的古神（逗号隔开）一只只叫来拍照，加了新古神用它看一眼
+        {
+            string dir = System.IO.Path.GetDirectoryName(report); p.PalChance = 0;
+            foreach (string name in (Environment.GetEnvironmentVariable("PET_WHO") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                p.DropAll(); bool came = p.Summon(name); Pump(9000, () => p.Visit == 2); Pump(500, () => false);
+                Wide(p, System.IO.Path.Combine(dir, "look_" + name + ".png")); Log(name + " 来了 " + came + "，站住了 " + (p.Visit > 0) + "，说「" + p.TalkWords.Replace("\n", "") + "」");
+            }
+            p.DropAll(); return true;
+        }
+        if (part == "trio")   // 带着同伴来的时候三方拌嘴；不带就两个人（假接口，端口在 PET_AI_PORT）
+        {
+            string f = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(report), "trio.ini"); System.IO.File.Delete(f); p.ai = new AiConfig(f); p.ai.Self = true; p.ai.Save(new AiPick { Site = "DeepSeek", Url = "http://127.0.0.1:" + Environment.GetEnvironmentVariable("PET_AI_PORT") + "/v1", Model = "a-model", Key = "k" });
+            p.ForcePal = "奶龙"; Log("来了 " + p.Summon("炫狗") + "，带着 " + p.Pal); p.ForcePal = null; List<string> spoke = new List<string>(); string w0 = "", w1 = "";
+            Pump(15000, () => p.Visit == 9); Pump(25000, () => { if (p.TalkWords != w0) { w0 = p.TalkWords; spoke.Add(p.Talker + "：" + w0.Replace("\n", "")); } if (p.bubble.Words != w1) { w1 = p.bubble.Words; spoke.Add("道理：" + w1); } return p.Visit != 9; });
+            Log("拌嘴 " + p.Skits + " 段：" + string.Join("｜", spoke.ToArray())); Log("聊完接着 " + p.Visit);
+            Pump(8000, () => !p.voice.Out.Playing); Log("弹飞古神，AI 接了 " + p.Mark("弹飞古神", true) + "，问的是：" + p.LastAsk); Pump(8000, () => !p.Thinking); string asked1 = p.LastAsk; p.Mark("古神抓贼", true); Log("十分钟内第二件事不再问 " + (p.LastAsk == asked1 && !p.Thinking)); return true;
+        }
+        if (part == "brief")   // 给 AI 的处境里有没有古神的交情、旧账、同伴和小偷（不联网）
+        {
+            p.bonds.Get("炫狗").Love = 70; p.bonds.Get("说的道莉").Love = 55; p.bonds.Get("鱼大嘴").Love = -40; p.bonds.Get("鱼大嘴").Stole = 3; p.bonds.Get("奶龙").Stole = 2;
+            string s0 = p.TestBrief(); Log("没客人：" + Pick(s0, "古神里")); Log("关系没到的不提 " + !s0.Contains("跟你处得好的有哈比虾"));
+            p.ForcePal = "奶龙"; p.Summon("炫狗"); p.ForcePal = null; p.bonds.Get("炫狗").Fed = 4; p.bonds.Get("炫狗").Met = 9; string s1 = p.TestBrief(); Log("有客人：" + Pick(s1, "旁边站着"));
+            Log("召唤名单前几个：" + Pick(s1, "【召唤:X】"));
+            return true;
+        }
         if (!part.StartsWith("visits")) return false;
         set.Drop = set.Fuss = set.Gods = true; set.Every = Env("PET_EVERY", 5); p.PalChance = .3; p.ForceStrain = false; int mins = Env("PET_SOAK", 60), poke = Env("PET_POKE", 0), visits = 0, thieves = 0, both = 0, empty = 0; double end = p.Now + mins * 60, next = p.Now + poke, from = 0, stay = 0, last = p.Now, gap = 0;
         string g0 = null, b0 = null, d0 = null; bool act = false, met = false; Dictionary<string, int> deeds = new Dictionary<string, int>(), why = new Dictionary<string, int>(); List<string> order = new List<string>(); HashSet<string> who = new HashSet<string>(); string[] with = Pet.Human.Concat(Pet.Deeds3).Concat(new[] { "合体", "送礼", "送铜钱", "撞一下", "跳舞", "躲猫猫", "递吃的", "绕" }).ToArray();

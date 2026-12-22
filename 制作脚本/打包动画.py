@@ -3,7 +3,7 @@
 import os, subprocess, struct, tempfile, glob, sys
 import numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ROOT = os.path.dirname(HERE)
-FF = os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')
+FF = os.environ.get('FFMPEG') or os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')   # 不在 otto-toolbox 里时，用环境变量 FFMPEG 指定
 SRC = os.path.join(ROOT, '视频素材', '1321861288-1-192.mp4')
 def ff(*a, **k): return subprocess.run([FF, '-v', 'error', '-y', *a], check=True, **k)
 raw = ff('-i', SRC, '-an', '-vf', 'crop=584:720:358:0', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-', capture_output=True).stdout

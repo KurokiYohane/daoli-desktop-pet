@@ -483,9 +483,9 @@ partial class Pet
     void AskSkit()
     {
         double t = Now; if (fate != null || !ai.Self || !ai.Current.Ready || asleep || t < skitCool) return;
-        skitCool = t + 360; fate = Decide(); AiPick k = ai.Current; Bond b = Tie; string who = Persona();
+        skitCool = t + 360; fate = Decide(); bool trio = pal != null && palStep < 2; AiPick k = ai.Current; Bond b = Tie; string who = Persona();
         string end = fate == "互相喜欢" ? "道理嘴硬但是喜欢它，它也喜欢道理" : fate == "喜欢" ? "道理说喜欢它，它没接话" : fate == "急眼" ? "道理阴阳怪气，把它惹急了" : "道理阴阳怪气，它没当回事";
-        string ask = "现在有一个叫「" + god.Name + "」的古神来串门。它性格" + Temper + "，和道理的好感是 " + b.Love + "（负一百到一百），来过 " + b.Met + " 次，偷过韭菜盒子 " + b.Stole + " 次。" + (b.Last == "" ? "" : "上回它" + b.Last + "。") + (cause == null ? "" : "它这次来是因为：" + cause.Kind + "，进门说的是「" + cause.Words + "」。") + "道理现在心情" + MoodLevel + "。\n写四句对话，一人一句，古神先说。每句十五字以内，口语，要好笑，用上它的名字、性格或者以前的过节。走向：" + end + "。\n只写四行，格式是「古神：……」「道理：……」。最后另起一行写「记：……」，十二字以内，说清这回发生了什么，以后它俩见面会拿出来说。别写别的。";
+        string ask = "现在有一个叫「" + god.Name + "」的古神来串门。它性格" + Temper + "，和道理的好感是 " + b.Love + "（负一百到一百），来过 " + b.Met + " 次，偷过韭菜盒子 " + b.Stole + " 次。" + (b.Last == "" ? "" : "上回它" + b.Last + "。") + (cause == null ? "" : "它这次来是因为：" + cause.Kind + "，进门说的是「" + cause.Words + "」。") + "道理现在心情" + MoodLevel + "。" + (trio ? "它还带来了「" + palGod.Name + "」，性格" + TemperOf(palGod) + "，" + (palLink == "冤家" ? "它俩是冤家，见面就吵" : "是它的" + Call(palLink)) + "。" : "") + "\n写" + (trio ? "六句对话，古神先说，道理和同伴都要开口，同伴按它和古神的关系插嘴" : "四句对话，一人一句，古神先说") + "。每句十五字以内，口语，要好笑，用上它的名字、性格或者以前的过节。走向：" + end + "。\n只写" + (trio ? "六行，格式是「古神：……」「同伴：……」「道理：……」" : "四行，格式是「古神：……」「道理：……」") + "。最后另起一行写「记：……」，十二字以内，说清这回发生了什么，以后它俩见面会拿出来说。别写别的。";
         skitAsk = Task.Run(() => AiClient.Say(k, who, new[] { ask }, null));
     }
     void SkitStep(double t)
@@ -494,14 +494,15 @@ partial class Pet
         {
             if (!skitAsk.IsCompleted) { if (t - visitAt > 14) EndSkit(t); return; }
             Task<string> done = skitAsk; skitAsk = null; if (done.IsFaulted) { Exception seen = done.Exception; EndSkit(t); return; }   // 连不上就照常演
-            string[] lines = done.Result.Split('\n').Select(s => s.Trim(' ', '\r', '「', '」')).Where(s => Regex.IsMatch(s, "^(古神|道理)[：:].")).Take(6).ToArray();
+            string[] lines = done.Result.Split('\n').Select(s => s.Trim(' ', '\r', '「', '」')).Where(s => Regex.IsMatch(s, "^(古神|道理|同伴)[：:].")).Take(8).ToArray();
             skit = new Queue<string>(lines); Match memo1 = Regex.Match(done.Result, @"(?m)^\s*记[：:](.{2,16})"); if (memo1.Success) Past(god.Name, AiReply.Clean(memo1.Groups[1].Value).TrimEnd('。')); skitNext = t; if (lines.Length > 0) Skits++;
         }
         if (skit == null) { EndSkit(t); return; }
         if (t < skitNext) return;
         if (skit.Count == 0 || down) { EndSkit(t); return; }
         string line = skit.Dequeue(), words = AiReply.Clean(line.Substring(3)); double sec = 1.1 + words.Length * .15; skitNext = t + sec + .15;
-        if (line[0] == '古') { hopAt = t; Utter(words, null, sec, false); } else { bubble.Say(words, t, sec, false); Act(rnd.Next(2) == 0 ? "扭" : "抖", true); }
+        if (line[0] == '同') { if (pal == null || palStep != 1) { skitNext = t; return; } palHop = t; Utter(words, null, sec, false, palGod.Name); }   // 同伴走了就跳过它那句
+        else if (line[0] == '古') { hopAt = t; Utter(words, null, sec, false); } else { bubble.Say(words, t, sec, false); Act(rnd.Next(2) == 0 ? "扭" : "抖", true); }
     }
     void EndSkit(double t) { skit = null; skitAsk = null; Respond(t); }
 

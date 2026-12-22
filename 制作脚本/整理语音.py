@@ -4,7 +4,7 @@ warnings.simplefilter('ignore')
 import audioop
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ROOT = os.path.dirname(HERE)
-FF = os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')
+FF = os.environ.get('FFMPEG') or os.path.join(ROOT, '音MAD PV 制作器', 'bin', 'ffmpeg.exe')   # 不在 otto-toolbox 里时，用环境变量 FFMPEG 指定
 OUT = os.path.join(HERE, '语音')
 SKIP = {'20250402-201315.wav',      # 200 秒的长录音，不是单条语音
         '群星 - 婚礼曲.mp3'}          # 歌曲
