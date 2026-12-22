@@ -54,7 +54,7 @@ partial class Pet
         {
             int d = k == "粘人" ? 10 : k == "稳重" ? 7 : k == "暴躁" ? 4 : 6; d = n == 0 ? d : n == 1 ? d / 2 : n == 2 ? 1 : 0;
             if (d == 0) { sec = Utter("够了够了，秃了", null, 1.6, false, who); }
-            else { Love(who, d); jump(); sec = n == 0 ? k == "暴躁" ? SayAs("打人家一套跟挠痒痒一样", "就这力气？挠痒痒呢", false, who) : SayAs("aiyao舒服", Any(rnd, "哎哟，舒服", "往左一点，对对对", "嘿嘿嘿"), false, who) : 0; Past(who, "被主人摸了头"); }
+            else { Love(who, d); jump(); sec = n == 0 ? k == "暴躁" ? SayAs("打人家一套跟挠痒痒一样", "就这力气？挠痒痒呢", false, who) : SayAs("aiyao舒服", Any(rnd, "哎哟，舒服", "往左一点，对对对", "嘿嘿嘿"), false, who) : 0; Past(who, "被主人摸了头"); Counted("摸:" + who, 1); }
         }
         if (isGuest && visit == 2) talkEnd = Math.Max(talkEnd, Now + sec + .2);
     }
@@ -84,7 +84,7 @@ partial class Pet
     public string Send(string who)
     {
         int k = Fav(who), gain = GiftGain(who), n = Sent(who); if (gain == 0) return "今天送得够多了，明天再送"; if (bonds.Peek(who).Love >= 100) return "已经好到头了，留着自己花"; if (!Pay(k, GiftCost)) return Purse.Names[k] + "不够，抽奖抽中就有";
-        Bond b = bonds.Get(who); bool foe = b.Love <= -20; memo["送礼 " + who] = Memo.Day(Today()) + " " + (n + 1); if (n == 0 && who != "Puff脯蝠") b.Favor++; b.Grudge = 0; Past(who, foe ? "收了主人赔的礼" : "收了主人送的" + Purse.Names[k]); Love(who, gain);
+        Bond b = bonds.Get(who); bool foe = b.Love <= -20; memo["送礼 " + who] = Memo.Day(Today()) + " " + (n + 1); if (n == 0 && who != "Puff脯蝠") b.Favor++; b.Grudge = 0; Past(who, foe ? "收了主人赔的礼" : "收了主人送的" + Purse.Names[k]); Love(who, gain); Counted("送礼:" + who, 1);
         if (Spot(who) != null) { if (Guest == who) hopAt = Now; else if (mateName == who) mateHop = Now; else palHop = Now; double s = SayAs("好的", foe ? "行，这事翻篇" : "给我的？好的，收下了", false, who); if (Guest == who && visit == 2) talkEnd = Math.Max(talkEnd, Now + s + .2); }
         memo.Save(); bonds.Save(); return null;
     }
@@ -180,7 +180,7 @@ partial class Pet
     bool FeedMate(Food f)
     {
         if (mate == null || matePhase == 2 || !mate.Bounds.Contains(f.Center)) return false; bool coin = f.Special; Bond b = bonds.Get(mateName); b.Fed++; Past(mateName, "吃了主人给的盒子"); f.Close(); Love(mateName, coin ? 35 : 15); mateHop = Now; string[] w = Thanks[rnd.Next(Thanks.Length)]; SayAs(w[0], w[1], false, mateName);
-        if (coin) { Feel(-8, "铜钱给了" + mateName); bubble.Say("铜钱的给它，我呢？", Now, 3, true); } diary.Add("喂古神", Now); bonds.Save(); return true;
+        if (coin) { Feel(-8, "铜钱给了" + mateName); bubble.Say("铜钱的给它，我呢？", Now, 3, true); } diary.Add("喂古神", Now); Counted("喂:" + mateName, 1); bonds.Save(); return true;
     }
     void MateStep(double t, double dt)
     {

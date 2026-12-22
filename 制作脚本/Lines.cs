@@ -12,7 +12,7 @@ class Diary
 {
     readonly string path; readonly SortedDictionary<string, Dictionary<string, int>> days = new SortedDictionary<string, Dictionary<string, int>>(StringComparer.Ordinal); bool dirty;
     readonly Dictionary<string, int> run = new Dictionary<string, int>(); readonly Dictionary<string, double> at = new Dictionary<string, double>(); readonly List<KeyValuePair<double, string>> log = new List<KeyValuePair<double, string>>();
-    public Func<DateTime> Clock = () => DateTime.Now;
+    public Func<DateTime> Clock = () => DateTime.Now; public Action<string, int> Heard; readonly Dictionary<string, int> past = new Dictionary<string, int>();   // Heard：记一笔就喊一声（委托、奖状靠它）　past：九十天以前的合计
     static readonly string[][] Undo = { new[] { "中奖", "没中" }, new[] { "被偷", "打跑小偷" }, new[] { "扔它", "接住" } };
     // 说给 AI 听的说法
     public static readonly Dictionary<string, string> Told = new Dictionary<string, string> {
@@ -29,8 +29,8 @@ class Diary
         {
             foreach (string s in File.ReadAllLines(path))
             {
-                Match m = Regex.Match(s, @"^\uFEFF?(\d{4}-\d\d-\d\d)：(.*)$"); if (!m.Success) continue;
-                Dictionary<string, int> d = Day(m.Groups[1].Value); foreach (Match k in Regex.Matches(m.Groups[2].Value, @"([^，\s]+) (\d{1,7})")) d[k.Groups[1].Value] = int.Parse(k.Groups[2].Value);
+                Match m = Regex.Match(s, @"^\uFEFF?(\d{4}-\d\d-\d\d|以前)：(.*)$"); if (!m.Success) continue;
+                Dictionary<string, int> d = m.Groups[1].Value == "以前" ? past : Day(m.Groups[1].Value); foreach (Match k in Regex.Matches(m.Groups[2].Value, @"([^，\s]+) (\d{1,7})")) d[k.Groups[1].Value] = int.Parse(k.Groups[2].Value);
             }
         }
         catch (IOException) { }
@@ -41,7 +41,7 @@ class Diary
     int Of(DateTime d, string e) { Dictionary<string, int> k; int n; return days.TryGetValue(Key(d), out k) && k.TryGetValue(e, out n) ? n : 0; }
     public int Today(string e) { return Of(Clock(), e); }
     public int Yesterday(string e) { return Of(Clock().AddDays(-1), e); }
-    public int Total(string e) { return days.Values.Sum(d => { int n; return d.TryGetValue(e, out n) ? n : 0; }); }
+    public int Total(string e) { int o; return (past.TryGetValue(e, out o) ? o : 0) + days.Values.Sum(d => { int n; return d.TryGetValue(e, out n) ? n : 0; }); }
     public int Run(string e) { int n; return run.TryGetValue(e, out n) ? n : 0; }
     public double Ago(string e, double t) { double a; return at.TryGetValue(e, out a) ? t - a : 1e9; }
 
@@ -53,12 +53,13 @@ class Diary
     {
         run[e] = Ago(e, t) < 120 ? Run(e) + 1 : 1; at[e] = t; dirty = true;
         foreach (string[] k in Undo) for (int i = 0; i < 2; i++) if (k[i] == e) run[k[1 - i]] = 0;   // 中一次，连着没中就从头数
-        int n = Today(e); Day(Key(Clock()))[e] = n + many; log.Add(new KeyValuePair<double, string>(t, e)); if (log.Count > 60) log.RemoveAt(0);
+        int n = Today(e); Day(Key(Clock()))[e] = n + many; log.Add(new KeyValuePair<double, string>(t, e)); if (log.Count > 60) log.RemoveAt(0); if (Heard != null) Heard(e, many);
     }
     public void Save()
     {
         if (path == null || !dirty) return;
-        try { Disk.Later(path, days.Where(d => d.Value.Count > 0).Reverse().Take(90).Reverse().Select(d => d.Key + "：" + string.Join("，", d.Value.Select(k => k.Key + " " + k.Value).ToArray())).ToArray(), Encoding.UTF8); dirty = false; }
+        foreach (string k in days.Where(d => d.Value.Count > 0).Reverse().Skip(90).Select(d => d.Key).ToArray()) { foreach (KeyValuePair<string, int> v in days[k]) { int o; past.TryGetValue(v.Key, out o); past[v.Key] = o + v.Value; } days.Remove(k); }   // 太久的并成一行，「一共」才不会越用越少
+        try { Disk.Later(path, (past.Count == 0 ? new string[0] : new[] { "以前：" + string.Join("，", past.Select(k => k.Key + " " + k.Value).ToArray()) }).Concat(days.Where(d => d.Value.Count > 0).Select(d => d.Key + "：" + string.Join("，", d.Value.Select(k => k.Key + " " + k.Value).ToArray()))).ToArray(), Encoding.UTF8); dirty = false; }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }

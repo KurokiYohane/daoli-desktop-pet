@@ -10,18 +10,18 @@ static class Purse
 {
     public static readonly string[] Names = { "轮椅", "韭菜盒子", "道理头", "冰块" };
     public static int Of(int prize) { return prize == 4 ? 3 : prize; }   // 转盘上第 3 格是「寄」，抽不中
-    static Dictionary<string, int[]> prices;
+    static Dictionary<string, int[]> prices; static DateTime stamp; static int looked;
     // 古神价钱.txt：名字 = 货币 数量 + 货币 数量。返回四种各要多少；写错的那行按没写算
     public static int[] Price(string god)
     {
-        if (prices == null)
+        if (prices == null || Math.Abs(Environment.TickCount - looked) > 5000)
         {
-            prices = new Dictionary<string, int[]>(); string f = Path.Combine(Program.Dir, "古神价钱.txt");
+            string f = Path.Combine(Program.Dir, "古神价钱.txt"); looked = Environment.TickCount; DateTime now = File.GetLastWriteTimeUtc(f); if (prices != null && now == stamp) goto known; stamp = now; prices = new Dictionary<string, int[]>();
             try { if (File.Exists(f)) foreach (string s in File.ReadAllLines(f)) { int i = s.IndexOf('='); int[] p = i < 1 || s[0] == '#' ? null : Parse(s.Substring(i + 1)); if (p != null) prices[s.Substring(0, i).Trim()] = p; } }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        int[] v; return prices.TryGetValue(god, out v) ? v : new[] { 0, 0, 70, 0 };
+        known: int[] v; return prices.TryGetValue(god, out v) ? v : new[] { 0, 0, 70, 0 };
     }
     public static int[] Parse(string s)
     {

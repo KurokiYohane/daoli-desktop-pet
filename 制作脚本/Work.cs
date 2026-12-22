@@ -171,20 +171,20 @@ partial class Pet
         {
             workAt = -1;
             if (workSet == 0) { if (Working) GiveUp(); }
-            else if (Working) workFor = Wall - workFrom + workSet * 60;
-            else { workFrom = Wall; workFor = workSet * 60; outside.Clear(); foreach (string s in poses.Keys.ToArray()) poses.Remove(s); if (guest != null && visit != 4 && visit != 5) Bye(); if (!Mark("开工", true)) voice.Say("开工", 1); }
+            else if (Working) { workFor = Wall - workFrom + workSet * 60; memo["开着工"] = Stamp(Today().AddMinutes(workSet)) + " " + (int)(workFor / 60); }
+            else { workFrom = Wall; workFor = workSet * 60; memo["开着工"] = Stamp(Today().AddMinutes(workSet)) + " " + workSet; memo.Save(); outside.Clear(); foreach (string s in poses.Keys.ToArray()) poses.Remove(s); if (guest != null && visit != 4 && visit != 5) Bye(); if (!Mark("开工", true)) voice.Say("开工", 1); }
         }
         if (Working && WorkLeft <= 0) WorkDone(t);
         SuonaStep(t);
         if (inviteAt > 0 && t > inviteAt && !Busy && suona == null && script.Count == 0 && !voice.Out.Playing) { inviteAt = -1; if (outside.Count > 0) { Come(new Cause { Who = outside[0], Kind = "等着", Clip = "", Words = "你可算忙完了，我在外头等半天了" }); outside.Clear(); } }
     }
 
-    void GiveUp() { int done = (int)((Wall - workFrom) / 60); workFrom = double.NaN; outside.Clear(); if (done > 0) diary.Add("干活分钟", Now, done); Mark("撂挑子", true); }
+    void GiveUp() { memo["开着工"] = null; int done = (int)((Wall - workFrom) / 60); workFrom = double.NaN; outside.Clear(); if (done > 0) diary.Add("干活分钟", Now, done); Mark("撂挑子", true); }
 
     double inviteAt = -1; public bool? ForceCoinPay;   // 测试用
     void WorkDone(double t)
     {
-        int min = (int)Math.Round(workFor / 60); workFrom = double.NaN; diary.Add("干活分钟", t, min); Feel(12, "活干完了");
+        memo["开着工"] = null; int min = (int)Math.Round(workFor / 60); workFrom = double.NaN; diary.Add("干活分钟", t, min); Feel(12, "活干完了");
         if (foods.Count < 3) { NextIsCoin(ForceCoinPay ?? rnd.Next(100) < (min >= 45 ? 35 : 15)); DropFood(); }   // 收工发一个，干得久的更容易是铜钱
         Suona(); if (outside.Count > 0) inviteAt = t + 9; Mark("收工", false);
     }

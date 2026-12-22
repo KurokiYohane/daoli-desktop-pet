@@ -127,8 +127,9 @@ partial class Pet
         if (!senses.Away && Idle && !Working && !voice.Out.Playing && Free())
         {
             string birth = memo["生日"], md = now.ToString("MM-dd", CultureInfo.InvariantCulture);
-            if (birth != null && (birth == md || birth == "02-29" && md == "02-28" && !DateTime.IsLeapYear(now.Year)) && memo["生日过了"] != now.Year.ToString()) { memo["生日过了"] = now.Year.ToString(); Party(); }
-            else if (set.Card && memo["战绩"] != Memo.Day(now) && m >= Math.Min(Math.Max(900, bed - 25), 1110) && diary.Today("在电脑前") >= 30) { memo.Mark("战绩", now); ShowCard(); }
+            if (FeteHello()) { }
+            else if (birth != null && (birth == md || birth == "02-29" && md == "02-28" && !DateTime.IsLeapYear(now.Year)) && memo["生日过了"] != now.Year.ToString()) { memo["生日过了"] = now.Year.ToString(); Party(); }
+            else if (set.Card && now.Hour >= 5 && memo["战绩"] != Memo.Day(now) && m >= Math.Min(Math.Max(900, bed - 25), 1110) && diary.Today("在电脑前") >= 30) { memo.Mark("战绩", now); ShowCard(); }
             else if (set.Fuss && memo.Date("上次提起") != null && (now.Date - memo.Date("上次提起").Value).Days >= 3 && rnd.Next(12) == 0) { memo.Mark("上次提起", now); Recall(); }
         }
         memo.Save();
@@ -153,7 +154,7 @@ partial class Pet
         KeyValuePair<string, Bond> fly = bonds.All.OrderByDescending(k => k.Value.Flung).FirstOrDefault(); if (fly.Value != null && fly.Value.Flung >= 3) add("你把" + fly.Key + "弹飞过 " + fly.Value.Flung + " 回", "它现在进门先看你在不在");
         int fed = diary.Total("喂它"); if (fed >= 20) add("你一共喂了我 " + fed + " 个盒子", "瘦是真瘦不下来了"); int poke = diary.Total("点它"); if (poke >= 200) add("你一共戳了我 " + poke + " 下", "我一下都没还手，因为没有手");
         int hungry = diary.Since("喂它"); if (hungry >= 3) add("你有 " + hungry + " 天没喂过我了", "我不饿，我就是算着玩");
-        Match bd = Regex.Match(memo["生日"] ?? "", @"^(\d\d)-(\d\d)$"); if (bd.Success) { int mo = int.Parse(bd.Groups[1].Value), da = Math.Min(int.Parse(bd.Groups[2].Value), DateTime.DaysInMonth(now.Year, mo)); int left = (new DateTime(now.Year, mo, da) - now.Date).Days; if (left > 0 && left <= 4) add("再过 " + left + " 天你生日", "盒子我先替你尝了，没毒"); }
+        Match bd = Regex.Match(memo["生日"] ?? "", @"^(\d\d)-(\d\d)$"); if (bd.Success) { int mo = int.Parse(bd.Groups[1].Value), da = Math.Min(int.Parse(bd.Groups[2].Value), DateTime.DaysInMonth(now.Year, mo)); DateTime next = new DateTime(now.Year, mo, da); if (next < now.Date) next = new DateTime(now.Year + 1, mo, Math.Min(int.Parse(bd.Groups[2].Value), DateTime.DaysInMonth(now.Year + 1, mo))); int left = (next - now.Date).Days; if (left > 0 && left <= 4) add("再过 " + left + " 天你生日", "盒子我先替你尝了，没毒"); }
         return l;
     }
     public bool Recall()

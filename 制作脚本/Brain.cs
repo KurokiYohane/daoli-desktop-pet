@@ -405,7 +405,7 @@ partial class Pet
         if (byYou) { performing = false; if (voice.Out.Playing) { voice.Stop(); bubble.Hush(t); } }
         if (!mute && !band.Play(octave, key, sharp, set.Volume / 100.0)) return;
         if (t - lastNote > 2.5) played = 0;
-        lastNote = t; if (byYou) { played++; Serenade(t); } ChoirNote(octave, key);
+        lastNote = t; if (byYou) { played++; Counted("弹音", 1); Serenade(t); } ChoirNote(octave, key);
         NoteLog.Add("低 高"[octave] + "" + (key + 1) + (sharp > 0 ? "#" : ""));
         asleep = false; Wait();
         keys.Light(key, octave, t); Squash(.2 - (key + (octave - 1) * 7) * .035);   // 低音压扁，高音拉长
@@ -646,7 +646,7 @@ partial class Pet
     {
         double t = Now, last;
         if (e == "你回来了") asleep = false;
-        if (Working && e != "你回来了") return;
+        if (Working && e != "你回来了" || HushNow) return;
         if (!set.Fuss || !table.When.ContainsKey(e) || doneAt.TryGetValue(e, out last) && t - last < Every(e) * 60) return;
         waiting = e; waitTill = t + 15;
     }

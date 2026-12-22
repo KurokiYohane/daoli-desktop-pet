@@ -10,7 +10,8 @@ partial class Pet
 {
     // ---- 关系：同一对写了好几次，以后面的为准 ----
     // a 眼里的 b：一家 好友 冤家 头（b 是 a 跟着的）跟班（b 跟着 a）；没关系是 null
-    public string Link(string a, string b)
+    public string Link(string a, string b) { return town.Link(a, b, FixedLink(a, b)); }   // 出过事的以后来的交情为准
+    string FixedLink(string a, string b)
     {
         if (a == null || b == null || a == b || table.Links == null) return null;
         string r = null;
@@ -52,7 +53,7 @@ partial class Pet
         if (!PalFits(c.W, Scr.WorkingArea)) { c.Close(); return; }   // 贴着屏幕边，站不下两只
         c.MouseMove += delegate { Stroke(g2.Name, Cursor.Position.X); }; pal = c; palGod = g2; palLink = Link(god.Name, g2.Name) ?? "好友"; lastPal = g2.Name; palGreet = Creature.Line(g2.Name);
         palStep = 0; palAt = Now + .7; palSaid = palSawFling = false; palPokes = 0; palDoor = door; palLunge = -1; px = -99999; py = 0;
-        Lately(g2.Name); Company.Add(g2.Name); bonds.Get(g2.Name).Met++;
+        Lately(g2.Name); Company.Add(g2.Name); bonds.Get(g2.Name).Met++; Counted("见:" + g2.Name, 1); if (palLink != "冤家") town.Change(god.Name, g2.Name, 1, FixedLink(god.Name, g2.Name));
     }
     bool PalFits(double w, Rectangle a)
     {
@@ -179,7 +180,7 @@ partial class Pet
     {
         if (pal == null || palStep != 1) return true;
         if (p > .35 && p < 3.4) sy = .93;
-        if (p > .6 && !didIt) { didIt = true; Stacks++; palHop = t; SayAs("我在这里就是天", "叠起来了！", false, palGod.Name); if (Idle) After(.8, () => { if (Idle && !voice.Out.Playing) { Topic("高兴"); Act("跳", true); } }); }
+        if (p > .6 && !didIt) { didIt = true; Stacks++; Between(god.Name, palGod.Name, 4, null); palHop = t; SayAs("我在这里就是天", "叠起来了！", false, palGod.Name); if (Idle) After(.8, () => { if (Idle && !voice.Out.Playing) { Topic("高兴"); Act("跳", true); } }); }
         return p > 3.9;
     }
     static readonly string[][] Quarrel = { new[] { "我一点都不烦 他好烦", "我一点都不烦，你好烦" }, new[] { "这什么玩意", "你这什么玩意" }, new[] { "肯定猛啊闹呢", "闹呢？" }, new[] { "行不行", "行不行啊你" },
@@ -207,7 +208,7 @@ partial class Pet
         bool coin = f.Special; string name = palGod.Name; Bond b = bonds.Get(name); b.Fed++; b.Favor++; b.Grudge = 0; Past(name, "吃了主人给的盒子"); Love(name, coin ? 35 : 15); f.Close();
         int thank = ForceThanks ?? Thank(rnd.NextDouble); double t = Now, sec; Point from = new Point((int)px, (int)(py - pal.H));
         if (thank > 0) { string[] w = Thanks[rnd.Next(Thanks.Length)]; sec = SayAs(w[0], w[1], false, name); } else sec = SpeakAs(name, palGreet);
-        palHop = t; diary.Add("喂古神", t);
+        palHop = t; diary.Add("喂古神", t); Counted("喂:" + name, 1);
         if (guest != null && (visit < 4 || visit == 8 || visit == 9))
         {
             if (palLink == "冤家") After(sec + .2, () => { if (guest == null) return; hopAt = Now; Fond(-4); Utter("凭什么先喂它？", null, 2, true); });
@@ -246,6 +247,7 @@ partial class Pet
         if (thief != null) { bonds.Get(thief.Name).Flung++; }
         Fond(6); hopAt = t; Feel(4, god.Name + "帮忙抓贼"); Caught++; bonds.Save();
         SayAs("行了拿下", "拿下！", false);
+        if (thief != null) Between(god.Name, thief.Name, -12, god.Name + "当场把偷盒子的" + thief.Name + "按住了");
         After(1, () => Note("古神抓贼"));
     }
     bool CoverStep(double t, double p, double dt, ref double angle, ref double lift)

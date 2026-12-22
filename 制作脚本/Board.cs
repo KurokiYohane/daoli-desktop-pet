@@ -241,6 +241,8 @@ partial class Pet
             Flip("边牧", "出门打工", "你走开了，它也出门打工", () => set.Job, delegate { set.Job = !set.Job; }),
             Flip("说的夜鹭", "晚上报数", "你快歇了的时候报一次，一天一次", () => set.Card, delegate { set.Card = !set.Card; }),
             Push1("武器说的道理", "看战绩", "现在就看今天的战绩", ShowCard),
+            Push1("说的真理", "街坊本", "委托、街坊的事、大戏、杂货铺、奖状", () => OpenPad(0)),
+            Push1("曼波道理", "说句话", "打字跟它聊，也能让它办事", OpenAsk),
             Push1("草莓", "你的生日", "告诉它是哪天，只记在这台电脑上", AskBirthday) };
         Tile[] talk = {
             Push1("说的道锂电池", "接 AI", "选哪家、填自己的钥匙，按住它就锐评", AiSetup),
@@ -250,6 +252,7 @@ partial class Pet
             Push1("原子氮", "反应表", "什么时候怎样、说到什么做什么", () => Edit(file("道理的反应.txt"))),
             Push1("棍之花", "语音心情", "哪条语音什么心情才说", () => Edit(file("语音心情.txt"))),
             Push1("花棉袄哇袄", "语音用法", "哪条新语音什么场合说", () => Edit(file("语音用法.txt"))),
+            Push1("猿神", "大戏剧本", "自己写一出，让古神上门来演", () => Edit(file("连续剧.txt"))),
             Push1("穆罗梅茨", "打工见闻", "它出门回来讲的事", () => Edit(file("打工见闻.txt"))) };
         Tile[] sys = {
             Flip("加速度", "轻量模式", "画质压低，老电脑也不卡", () => set.Light, delegate { SetLight(!set.Light); }),

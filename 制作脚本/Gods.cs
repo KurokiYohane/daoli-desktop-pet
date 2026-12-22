@@ -133,7 +133,7 @@ partial class Pet
         if (Leaving || Busy || Scared || table.Gods.Count == 0) return false;
         God[] pool = table.Gods.Where(g => g.Name != Resident && (name == null ? !lately.Contains(g.Name) : g.Name == name)).ToArray(); if (pool.Length == 0) return false;
         god = pool[rnd.Next(pool.Length)]; Lately(god.Name);
-        guest = new Creature(god.Name, Math.Min(baseH * 1.05 * god.Size, 620 * dpi), GuestClick, 0, set.Top); { string who = god.Name; guest.MouseMove += delegate { Stroke(who, Cursor.Position.X); }; } greet = Creature.Line(god.Name); lastGuest = god.Name; Company.Add(god.Name); guests++; Tie.Met++; diary.Add("见古神", Now);
+        guest = new Creature(god.Name, Math.Min(baseH * 1.05 * god.Size, 620 * dpi), GuestClick, 0, set.Top); { string who = god.Name; guest.MouseMove += delegate { Stroke(who, Cursor.Position.X); }; } greet = Creature.Line(god.Name); lastGuest = god.Name; Company.Add(god.Name); guests++; Tie.Met++; diary.Add("见古神", Now); Counted("见:" + god.Name, 1);
         Rectangle a = Scr.WorkingArea; double r = a.Right - fx - Half, l = fx - Half - a.Left, need = guest.W + 20 * dpi;
         side = r > need && l > need ? rnd.Next(2) * 2 - 1 : r > l ? 1 : -1; door = side;
         string[] doors = Doors(god.Way); how = doors[rnd.Next(doors.Length)]; if (how == "背后") BringToFront();
@@ -277,6 +277,7 @@ partial class Pet
         { "贪吃", "捡吃的 躲猫猫 跳舞 瞌睡 逛" }, { "神经", "瞬移 瞬移 绕 跳舞 撞一下 躲猫猫" }, { "稳重", "瞌睡 逛 逛 跳舞 跳舞 送礼 跟着鼠标" } };
     Food Loose() { return foods.FirstOrDefault(f => f.Landed && !f.Held && !f.Taken && f != goal && f != loot); }
     double napSaid;
+    double holdOn;
     void MakePlan()
     {
         List<string> can = Likes[Temper].Split(' ').ToList(), pick = new List<string>(); int love = Tie.Love;
@@ -291,6 +292,7 @@ partial class Pet
         }
         string human = ForceHuman ?? Errand() ?? PickHuman(); if (human != null) pick.Remove(human); if (human != null) pick.Insert(pal != null && palStep == 1 ? 1 : 0, human);
         if (love >= Bro && !Perched && (memo["合体 " + god.Name] == null || rnd.Next(100) < 45)) pick.Insert(pal != null && palStep == 1 ? 1 : 0, "合体");
+        string street = ForceHuman == null ? StreetErrand() : null; if (street != null) { if (street != "谢礼" && pick.Count > 1) pick.RemoveAt(pick.Count - 1); pick.Insert(street == "谢礼" ? 0 : pick.Count, street); }   // 谢礼先给，别的事玩完了再开口
         foreach (string k in pick) plan.Enqueue(k);
     }
     void Do(string what, double t) { if (what != "递吃的") DropCarry(); if (what != "掩护") covering = false; if (doing == "合体") EndMerge(false); DropShow(); doing = what; doAt = t; didIt = guarded1 = false; Did.Add(what); }
@@ -301,7 +303,8 @@ partial class Pet
         Guard(t);   // 有小偷来：打掩护、去抓、或者躲
         if (doing == null)
         {
-            going = false; if (visitAt >= 0) { visitAt = -1; if (plan.Count == 0) MakePlan(); }
+            going = false; if (visitAt >= 0) { visitAt = -1; if (plan.Count == 0) MakePlan(); else if (!plan.Any(Street.Contains)) { string more = StreetErrand(); if (more != null) plan.Enqueue(more); } holdOn = t + 20; }
+            if (plan.Any(Street.Contains) && (down || asleep || Flying) && t < holdOn) { asleep = false; return; }   // 有正事要说：叫醒道理，被你拿在手里就等一会儿，不扭头就走
             if (plan.Count == 0 || down || asleep || Flying) { Bye(); return; }
             Do(plan.Dequeue(), t); doX = Clamp(gx + (rnd.Next(2) * 2 - 1) * rnd.Next(250, 800) * dpi, a.Left + w / 2, a.Right - w / 2);
             if (doing == "跳舞" && Idle) { Topic("高兴"); Act("扭", true); Fond(2); } else if (doing == "瞌睡" && t > napSaid) { napSaid = t + 1200; Utter("Zzz…", null, 3, false); }   // 打瞌睡看样子就懂，二十分钟最多写一次
@@ -400,7 +403,7 @@ partial class Pet
         else if (visit == 6) { visit = 8; visitAt = -1; doing = null; plan.Clear(); plan.Enqueue(coin ? "瞌睡" : "跳舞"); guest.Red = 0; homeward = true; if (!coin) Topic("高兴"); }
         else if (visit == 8) { if (coin) { plan.Clear(); Do("瞌睡", t); } }   // 吃撑了睡一觉，让道理好好吃醋
         else if (visit != 8) { if (visit == 4 || visit == 0) { gx = Clamp(gx, Scr.WorkingArea.Left - guest.W, Scr.WorkingArea.Right + guest.W); } skit = null; skitAsk = null; if (fate == null || fate == "急眼" || fate == "阴阳") fate = "喜欢"; visit = 2; visitAt = t; talkEnd = t + sec + .2; if (coin) { plan.Clear(); plan.Enqueue("瞌睡"); } }
-        hopAt = t; if (!coin && visitor) After(sec + .4, () => Mark("喂古神", false)); else diary.Add("喂古神", t);
+        hopAt = t; if (!coin && visitor) After(sec + .4, () => Mark("喂古神", false)); else diary.Add("喂古神", t); Counted("喂:" + name, 1);
         if (coin) After(sec + .1, () => { Feel(-8, "铜钱给了" + name); if (down || Flying || Sulking) return; voice.Stop(); Topic("阴阳怪气"); bubble.Say("铜钱的给" + name + "，我呢？", Now, 3.5, true); Act("抖", true); });   // 吃醋
         if (thank == 2) After(sec + (coin ? 3.2 : .3), () => Repay(from, name));
         bonds.Save(); return true;
@@ -555,7 +558,7 @@ partial class Pet
             // 地上有放着不管的才招贼。大约每来两到四只串门的，才来一个贼
             if (!foods.Any(f => f != goal && !f.Held && f.RestTime(t) > Stale)) { if (foods.Count == 0) stealAt = -1; return; }
             if (stealAt < 0) stealAt = t + rnd.Next(20, 80); bool coin = CoinRipe(t); if (coin && stealAt > t + 20) stealAt = t + rnd.Next(8, 20);   // 发光的更招贼（以前每帧都重抽一次，总是 8 秒）
-            if (!set.Gods || t < stealAt || t < calmUntil && !coin || Crowded || !Idle || asleep || Joyful || MenuOpen || Working) return;
+            if (!set.Gods || Locked || t < stealAt || t < calmUntil && !coin || Crowded || !Idle || asleep || Joyful || MenuOpen || Working) return;
             if (!coin && (guests < stealGap || stealPair && guest == null)) return;   // 先让串门的来过几只；发光的谁都等不及
             if (!Seen) { stealAt = t + 10; return; } stealAt = t + rnd.Next(90, 200); Steal(); if (bat == null) stealPair = false; else ThiefCame();   // 和客人都不认识：下回自己来
             return;

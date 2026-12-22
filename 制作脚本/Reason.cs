@@ -29,9 +29,12 @@ partial class Pet
     {
         List<Cause> all = new List<Cause>(); int hm = Today().Hour * 100 + Today().Minute; bool meal = hm >= 1130 && hm < 1300 || hm >= 1730 && hm < 1900, late = hm >= 2230 || hm < 400, food = Loose() != null; HashSet<string> just = new HashSet<string>(lately.Skip(Math.Max(0, lately.Count - 4)));
         Action<double, God, string, string, string> add = (w, g, kind, clip, words) => all.Add(new Cause { W = w, Who = g.Name, Kind = kind, Clip = clip, Words = words, Hunt = kind == "算账" });
+        Fete fete = Fete.On(Today()); string today = Memo.Day(Today()); int paid = fete == null ? 0 : memo.With("拜年 ").Count(k => k.Value == today); HashSet<string> owed = new HashSet<string>(quests.Owed.Select(q => q.Who));
         foreach (God g in table.Gods)
         {
+            if (owed.Contains(g.Name) && g.Name != Resident) add(16, g, "道谢", "", Any(rnd, "我托你那事，我都听说了", "办得漂亮，我专程来的"));   // 刚来过也照样再来
             if (just.Contains(g.Name) || g.Name == Resident) continue; Bond b = bonds.Peek(g.Name); string temper = TemperOf(g); double seen = lately.Contains(g.Name) ? .3 : 1;
+            if (fete != null && b.Met > 0 && b.Love > -20 && paid < 5 && memo["拜年 " + g.Name] != today) add(7, g, "拜年", "", fete.Name + "好啊");
             if (b.Favor > 0 && set.Drop) add(9, g, "还情", "我们肯定是好兄弟啊", Any(rnd, "上回吃了你的，这个给你带的", "欠你一个盒子，今天还上"));
             if (b.Love >= Bro && set.Drop && CoinDue(g.Name)) add(1, g, "送铜钱", "我们肯定是好兄弟啊", Any(rnd, "铜钱的，专门给你留的", "好东西，别人我都没告诉"));
             if (b.Grudge > 0 && Now > chaseRest && b.Love < 40) add(6, g, "算账", "咱今天就把这事说清楚", Any(rnd, "上回你把我弹飞，这事没完", "可算逮着你了，上回那笔账算算"));
@@ -51,14 +54,14 @@ partial class Pet
     // 自己来的古神都走这里：先有来由，再有来客
     public bool Invite(bool wild = false)
     {
-        if (!wild && Now < calmUntil) return false; List<Cause> all = Causes(); if (ForceCause != null) all.RemoveAll(c => c.Kind != ForceCause); if (all.Count == 0) return false;
+        if (!wild && Now < calmUntil) return false; if (!wild && ForceCause == null && SagaDue() && ComeSaga()) return true; List<Cause> all = Causes(); if (ForceCause != null) all.RemoveAll(c => c.Kind != ForceCause); if (all.Count == 0) return false;
         // 先挑来由再挑谁，不然古神越多，「头回」越占便宜
         foreach (Cause c in all) if (c.Kind == lastKind) c.W *= .2;   // 同一种来由别连着来
         IGrouping<string, Cause>[] kinds = all.GroupBy(c => c.Kind).ToArray(); double r = rnd.NextDouble() * kinds.Sum(k => k.Max(c => c.W)); int i = 0; while (i < kinds.Length - 1 && (r -= kinds[i].Max(c => c.W)) > 0) i++;
         Cause[] some = kinds[i].ToArray(); r = rnd.NextDouble() * some.Sum(c => c.W); int j = 0; while (j < some.Length - 1 && (r -= some[j].W) > 0) j++;
         return Come(some[j]);
     }
-    bool Come(Cause c) { if (!Summon(c.Who, c.Hunt)) return false; cause = c; lastKind = c.Kind; causeSaid = false; return true; }
+    bool Come(Cause c) { if (!Summon(c.Who, c.Hunt)) return false; if (c.Kind == "拜年") memo.Mark("拜年 " + c.Who, Today()); cause = c; lastKind = c.Kind; causeSaid = false; return true; }
     // 道理说到它，它就过来问一句
     void Called(string who, bool hunt)
     {
@@ -79,7 +82,7 @@ partial class Pet
     string Errand()
     {
         if (cause == null) return null; string k = cause.Kind;
-        if (k == "送铜钱") return set.Drop ? k : null; if (k == "还情") { Tie.Favor = 0; return "送礼"; } if (k == "还赃" || k == "安慰") return set.Drop ? k : null;
+        if (k == "拜年") return k; if (k == "送铜钱") return set.Drop ? k : null; if (k == "还情") { Tie.Favor = 0; return "送礼"; } if (k == "还赃" || k == "安慰") return set.Drop ? k : null;
         return k == "看笑话" ? "嘲笑" : k == "馋了" ? "讨吃的" :   // 先开口跟道理讨，不然看着跟来偷的一样
              k == "蹭饭" && set.Drop ? "讨吃的" : null;   // 睡不着的来找它做伴，照样和它玩一样
     }
@@ -87,7 +90,7 @@ partial class Pet
     string Decide()
     {
         string k = cause == null ? "" : cause.Kind;
-        if (k == "还情" || k == "安慰" || k == "还赃") return rnd.Next(4) == 0 ? "阴阳" : "喜欢"; if (k == "看笑话") return "阴阳";
+        if (k == "道谢" || k == "拜年") return "喜欢"; if (k == "还情" || k == "安慰" || k == "还赃") return rnd.Next(4) == 0 ? "阴阳" : "喜欢"; if (k == "看笑话") return "阴阳";
         if (Plain(Tie)) { string even = Roll(rnd.NextDouble, 0, ""); return even == "急眼" && !Hostile ? "阴阳" : even; }   // 交情在零上下：不看心情也不看性格，喜欢和嫌弃一半一半
         if (Tie.Love >= Bro) return rnd.Next(2) == 0 ? "互相喜欢" : "喜欢"; string f = Roll(rnd.NextDouble, (int)Clamp(Tie.Love + Mood - 55, -100, 100), Temper);
         return f == "急眼" && !Hostile ? "阴阳" : f;

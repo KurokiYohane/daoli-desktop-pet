@@ -1037,6 +1037,7 @@ partial class Pet : Layered
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "轮椅.png"))) wheel = Scale(b, b.Size, 0, 0);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "韭菜盒子.png"))) foodImg = Fit(b, 92);
         coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt"));
+        town = new Town(s.Path == null ? null : Path.Combine(Program.Dir, "街坊.txt"), Path.Combine(Program.Dir, "街坊事.txt")); quests = new Quests(s.Path == null ? null : Path.Combine(Program.Dir, "委托.txt")); diary.Heard = Counted;
         bombImg = DrawBomb(); handImg = new Bitmap(Path.Combine(Program.Dir, "欧内的手.png")); iceImg = new Bitmap(Path.Combine(Program.Dir, "冰.png"));
         keys = new Keys(i => Note(Octave(1), i, true)) { Owner = this }; stage = new Stage(StageClick) { Owner = this };   // 认了主人，点道理的时候才不会被它盖住
         Hunger = set.Hunger; Mood = set.Mood;
@@ -1111,22 +1112,22 @@ partial class Pet : Layered
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         timer.Stop(); if (ears != null) ears.Dispose(); if (board != null) board.Close(); Arm(false); voice.Stop(); voice.Out.Close(); guestOut.Close(); tray.Visible = false; tray.Dispose();
-        if (!Leaving) Remember(); Disk.Flush();
-        memo.Save(); if (dex != null) dex.Close(); dexOut.Close(); diary.Save(); ClearProps(); CloseMore(); band.Close(); keys.Close(); stage.Close();
+        if (!Leaving) Remember();
+        memo.Save(); if (dex != null) dex.Close(); dexOut.Close(); if (pad != null) pad.Close(); diary.Save(); bonds.Save(); town.Save(); quests.Save(); Disk.Flush(); ClearProps(); CloseMore(); band.Close(); keys.Close(); stage.Close();
         base.OnFormClosed(e);
     }
 
     void ClearProps()
     {
-        DropHands(); DropGuests(); DropWork(); LeavePerch(); foreach (Gift g in gifts.ToArray()) g.Close(); if (card != null) { card.Close(); card = null; } band.Stop(); StopShow(); asleep = false; keys.Hide(); stage.Hide(); script.Clear(); if (trick != null) trick.Hide(); poses.Clear(); willDo = null; homeX = double.NaN; goal = null; hop = 0;
+        DropHands(); DropAsk(); if (hat != null) hat.Hide(); DropGuests(); DropWork(); LeavePerch(); foreach (Gift g in gifts.ToArray()) g.Close(); if (card != null) { card.Close(); card = null; } band.Stop(); StopShow(); asleep = false; keys.Hide(); stage.Hide(); script.Clear(); if (trick != null) trick.Hide(); poses.Clear(); willDo = null; homeX = double.NaN; goal = null; hop = 0;
         foreach (Form f in foods.Cast<Form>().Concat(rain.Cast<Form>()).Concat(new Form[] { bomb, boom, slot }).ToArray()) if (f != null) f.Close();
         foods.Clear(); rain.Clear(); rainLeft = 0; bomb = null; boom = null; slot = null;
     }
 
     // 平时也存：以前心情、饿不饿、站哪儿只在退出时存，断电、被系统杀掉就回到上次开机的样子
     double keepAt = 120;
-    void KeepStep(double t) { if (t < keepAt) return; keepAt = t + 300; if (!down && !Flying && !Out && !Merged) Remember(); bonds.Save(); memo.Save(); diary.Save(); }
-    public void SaveAll() { if (!Leaving && !Out) Remember(); bonds.Save(); memo.Save(); diary.Save(); Disk.Flush(); }
+    void KeepStep(double t) { if (t < keepAt) return; keepAt = t + 300; if (!down && !Flying && !Out && !Merged) Remember(); bonds.Save(); memo.Save(); diary.Save(); town.Save(); quests.Save(); }
+    public void SaveAll() { if (!Leaving && !Out) Remember(); bonds.Save(); memo.Save(); diary.Save(); town.Save(); quests.Save(); Disk.Flush(); }
     public void Halt() { timer.Stop(); tray.Visible = false; }
     void Remember()
     {
@@ -1385,7 +1386,7 @@ partial class Pet : Layered
 
     void Fuss(double t)
     {
-        if (!Idle || Heat > 20 || asleep || MenuOpen || Joyful) return;
+        if (!Idle || Heat > 20 || asleep || MenuOpen || Asking || HushNow || Joyful) return;
         if (Working) { nextFood = Math.Max(nextFood, t + 20); if (t > fussAt) { fussAt = t + FussWait(); LineUp(); } return; }   // 陪你干活呢，谁也别来
         if (set.Drop && t > nextFood)
         {
@@ -1395,9 +1396,10 @@ partial class Pet : Layered
         if (!set.Fuss && !set.Gods || t < 5) return;
         DateTime d = Today(); int hm = d.Hour * 100 + d.Minute;
         string when = hm >= 1130 && hm < 1300 ? "午饭" : hm >= 1730 && hm < 1900 ? "晚饭" : (hm >= 2300 || hm < 200) && memo.Usual(true, d) == null ? "深夜" : "";   // 摸清你几点睡以后，按你的作息来劝
+        if (chimed == null) chimed = memo["报过饭点"] == Memo.Day(d) + when ? when : "";
         if (set.Fuss && when != "" && chimed != when && !voice.Out.Playing && Free())
         {
-            chimed = when; fussAt = t + FussWait();
+            chimed = when; memo["报过饭点"] = Memo.Day(d) + when; fussAt = t + FussWait();
             voice.Say(when == "深夜" ? "深夜" : "饭点", 1); Squash(.2);
             if (when != "深夜" && set.Drop) for (int i = 0; i < 3; i++) DropFood();
             return;
@@ -1473,7 +1475,7 @@ partial class Pet : Layered
             if (fleeUntil > 0 && !down) { if (Fleeing) Run(t, dt); else { fleeUntil = -1; rubOk = t + 4; Launch(0, 0); } }
             if (Flying) Fly(dt);
             NukeStep(t, dt); SlotStep(t, dt); Fuss(t); CallStep(t); HoverStep(t); PerformStep(t); BrainStep(t, dt); GuestStep(t, dt); AiStep(t); MoreStep(t, dt); WorkStep(t); GuardStep(t); TellStep(t); PerchStep(t, dt); MemoryStep(t); GiftStep(t, dt); ScriptStep(t);
-            TossStep(t); SoloStep(t); KeepStep(t);
+            TossStep(t); SoloStep(t); AskStep(t); TownStep(t); QuestStep(t); MedalStep(t); DailyStep(t); MindStep(t); KeepStep(t);
             foreach (Food f in foods.ToArray())
             {
                 f.Fall(dt, t, ScreenAt(f.Center).WorkingArea.Bottom - (int)f.Sink, 1500); f.Glow(t); if (Catch(f)) continue;
@@ -1484,7 +1486,7 @@ partial class Pet : Layered
         alpha = Leaving ? FloatAway() : 255;
         voice.Rest(); band.Rest(); spin += dt * (t < spinFast ? 9 : 1);
         if (IsDisposed) return;
-        if (!dark || down || Hovering || Leaving) Render(); TagStep(t); HeartStep(t); TapStep(t); TrickStep(t); HandsStep(t); KeysStep(t); if (!Leaving) HoldStep(t);
+        if (!dark || down || Hovering || Leaving) { Render(); HatStep(t); } TagStep(t); HeartStep(t); TapStep(t); TrickStep(t); HandsStep(t); KeysStep(t); if (!Leaving) HoldStep(t);
         // 有东西在动才跑满，站着笑就跟着视频的帧率走。弹琴的拍子靠这个计时，不能慢
         bool quick = down || !asleep && Environment.TickCount - MovedAt < 250; double spent = (Wall - wall) * 1000; Worst = Math.Max(Worst, spent);
         if (t > calmAt) { calmAt = t + 2; int n; dark = SHQueryUserNotificationState(out n) == 0 && (n == 1 || n == 3 || n == 4) && Watch; calm = dark || senses.Away || Lite && !Free(); }   // 人走开了，或者轻量模式下有全屏的游戏、视频、幻灯片：再慢一档
@@ -1503,7 +1505,7 @@ partial class Pet : Layered
         if (Math.Abs(q) < .004) q = 0;
         Look k = LookNow(t); k.Angle = Step(k.Angle + comboTilt); double sx = FatScale * (1 + q * .7) * k.Size, sy = (1 - q) * k.Size;
         if (t < chewUntil) sy *= 1 - .1 * Math.Abs(Math.Sin((chewUntil - t) * 14));
-        double heat = t < rageUntil ? 1 : Math.Max(0, (Heat - 10) / 90), shake = t < rageUntil ? 12 * dpi : Math.Max(0, (Heat - 32) / 68) * 7 * dpi; shake += k.Shake; lookX = fx + k.X; lookY = fy + k.Y - hop;
+        double heat = t < rageUntil ? 1 : Math.Max(0, (Heat - 10) / 90), shake = t < rageUntil ? 12 * dpi : Math.Max(0, (Heat - 32) / 68) * 7 * dpi; shake += k.Shake; lookX = fx + k.X; lookY = fy + k.Y - hop; shownTilt = k.Angle; shownHigh = baseH * bodyK * sy;
         int w = Math.Max(1, (int)(BaseW * sx)), h = Math.Max(1, (int)(baseH * bodyK * sy)), hot = (int)(heat * 40), soot = (int)(20 * Math.Max(0, Math.Min(1, (sootUntil - t) / 2)));
         Size body = new Size(w, h), box = Turned(body, k.Angle); w = box.Width; h = box.Height;
         int x = (int)Math.Round(lookX - w / 2.0 + (rnd.NextDouble() * 2 - 1) * shake), y = (int)Math.Round(lookY) - h + (int)((rnd.NextDouble() * 2 - 1) * shake * .5);
@@ -1688,7 +1690,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;

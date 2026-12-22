@@ -1,0 +1,81 @@
+// 说的道理桌宠：奖状和过节。奖状是一起干过的事攒出来的，不用刻意去凑
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+class Badge
+{
+    public string Name, How, Event; public int Need; public Func<Pet, int> Count;
+    static Badge B(string name, string how, string e, int n) { return new Badge { Name = name, How = how, Event = e, Need = n }; }
+    static Badge B(string name, string how, Func<Pet, int> count, int n) { return new Badge { Name = name, How = how, Count = count, Need = n }; }
+    public static readonly Badge[] All = {
+        B("手欠", "戳道理 100 下", "点它", 100), B("键盘下岗", "戳道理 3000 下", "点它", 3000), B("手下留情", "戳道理 20000 下，它还在笑", "点它", 20000),
+        B("饲养员", "喂道理 10 个盒子", "喂它", 10), B("食堂大妈", "喂道理 200 个盒子", "喂它", 200), B("撑着了", "把道理喂撑 5 回", "撑了", 5), B("咬着硌牙", "让道理吃到 5 个铜钱盒子", "铜钱盒子", 5),
+        B("手气王", "中奖 10 次", "中奖", 10), B("白给", "没中 30 次，纯白给", "没中", 30),
+        B("飞行员", "扔道理 50 次", "扔它", 50), B("接得住", "半空接住道理 10 次", "接住", 10), B("手快", "抓到躲鼠标的道理 5 次", "抓到", 5), B("核平", "请道理吃 3 颗原子弹", "挨炸", 3),
+        B("保安", "打跑 5 个小偷", "打跑小偷", 5), B("反盗大队长", "打跑 50 个小偷", "打跑小偷", 50), B("破财消灾", "被偷 30 个盒子", "被偷", 30), B("见义勇为", "替道理赶走追它的古神 3 次", "帮忙赶走", 3),
+        B("琴童", "弹 200 个音", "弹音", 200), B("钢琴家", "弹 3000 个音", "弹音", 3000), B("把这曲听完", "弹完 10 曲", "弹完一曲", 10),
+        B("开工大吉", "陪你干满 60 分钟", "干活分钟", 60), B("劳模", "陪你干满 3000 分钟", "干活分钟", 3000), B("监工", "帮你盯完 5 回", "盯完了", 5), B("打工人", "道理出门打工 10 趟", "打工回来", 10), B("登高望远", "坐上窗口 20 次", "坐上窗口", 20),
+        B("跑腿的", "办成 1 件委托", "办成委托", 1), B("街坊热心肠", "办成 15 件委托", "办成委托", 15), B("居委会主任", "办成 60 件委托", "办成委托", 60), B("心想事成", "圆了道理 7 个心愿", "心愿成了", 7), B("戏迷", "看完 3 出大戏", "看完一出", 3), B("老戏骨", "看完 12 出大戏", "看完一出", 12),
+        B("初来乍到", "见过 10 种古神", p => p.Met, 10), B("半条街都熟", "见过 50 种古神", p => p.Met, 50), B("全街通", "见过 100 种古神", p => p.Met, 100), B("有个兄弟", "有 1 个铁哥们", p => p.Bros, 1), B("桃园结义", "有 3 个铁哥们", p => p.Bros, 3), B("人缘", "有 10 个挺熟的", p => p.Friends, 10), B("四面楚歌", "同时有 5 个仇人", p => p.Foes, 5),
+        B("一周", "认识 7 天", p => p.KnownDays, 7), B("百日", "认识 100 天", p => p.KnownDays, 100), B("一整年", "认识 365 天", p => p.KnownDays, 365), B("穿得起", "柜子里有 5 件行头", p => p.Closet, 5),
+        // 下面这些没有数可数，撞上了才有
+        B("街坊神探", "《谁动了铜钱盒子》里人赃俱获", "", 0), B("幕后教练", "街坊杯夺冠", "", 0), B("轮椅认主", "轮椅自己找到了家", "", 0), B("楼长", "定下唢呐的规矩", "", 0), B("月下老人", "说成一门亲", "", 0), B("金牌运营", "把黑粉变成房管", "", 0), B("招安", "让贼当上了保安", "", 0), B("武林大会", "办成一场谁也没赢的比武", "", 0), B("天使投资人", "支持蜜蜂创业", "", 0), B("十年的盒子", "收到一个欠了十年的盒子", "", 0),
+        B("和事佬", "看着两只古神成了好友", "", 0), B("看热闹", "看着两只古神闹翻", "", 0), B("一块过节", "过节那天跟道理在一起", "", 0) };
+}
+
+// 过节：「节日.txt」
+class Fete
+{
+    public string Name, Guest; public string[] Says; public int Gift; string solar; int lm, ld;
+    static List<Fete> all; static readonly ChineseLunisolarCalendar moon = new ChineseLunisolarCalendar();
+    public static List<Fete> All { get { if (all == null) { all = new List<Fete>(); try { string f = Path.Combine(Program.Dir, "节日.txt"); if (File.Exists(f)) all = File.ReadAllLines(f).Select(Parse).Where(x => x != null).ToList(); } catch (IOException) { } } return all; } }
+    public static Fete Parse(string raw)
+    {
+        Match m = Regex.Match(raw.Trim('\uFEFF', ' '), @"^(农)?(\d{1,2})-(\d{1,2}|末)\s+(\S+)\s*=\s*([^|]+)\|([^|]+)\|\s*(\d{1,3})\s*$"); if (!m.Success) return null; int mo = int.Parse(m.Groups[2].Value), da = m.Groups[3].Value == "末" ? 0 : int.Parse(m.Groups[3].Value);
+        Fete f = new Fete { Name = m.Groups[4].Value, Says = Regex.Split(m.Groups[5].Value.Trim(), @"\s+>\s+"), Guest = m.Groups[6].Value.Trim(), Gift = int.Parse(m.Groups[7].Value) }; if (m.Groups[1].Success) { f.lm = mo; f.ld = da; } else f.solar = mo.ToString("00") + "-" + da.ToString("00"); return f;
+    }
+    // 农历几月几号。闰月不算；除夕看第二天是不是初一
+    public static int[] Lunar(DateTime d) { if (d < moon.MinSupportedDateTime || d > moon.MaxSupportedDateTime) return new[] { 0, 0 }; int y = moon.GetYear(d), m = moon.GetMonth(d), leap = moon.GetLeapMonth(y); if (leap > 0 && m == leap) return new[] { 0, 0 }; return new[] { leap > 0 && m > leap ? m - 1 : m, moon.GetDayOfMonth(d) }; }
+    public bool Fits(DateTime d) { if (solar != null) return d.ToString("MM-dd", CultureInfo.InvariantCulture) == solar; if (ld == 0) { int[] n = Lunar(d.Date.AddDays(1)); return n[0] == lm % 12 + 1 && n[1] == 1; } int[] k = Lunar(d.Date); return k[0] == lm && k[1] == ld; }
+    public static Fete On(DateTime d) { return All.FirstOrDefault(f => f.Fits(d)); }
+}
+
+partial class Pet
+{
+    public int Met { get { return bonds.All.Count(k => k.Value.Met > 0 || k.Value.Saw); } } public int Bros { get { return bonds.All.Count(k => k.Value.Love >= Bro); } } public int Friends { get { return bonds.All.Count(k => k.Value.Love >= Pally); } } public int Foes { get { return bonds.All.Count(k => k.Value.Love <= -20); } } public int Closet { get { return memo.With("行头 ").Length; } }
+    int Tallied(string e) { int v; return int.TryParse(memo["共 " + e] ?? "0", out v) ? v : 0; }
+    int Lifetime(string e) { return Math.Max(diary.Total(e), Tallied(e)); }
+    public int Has(Badge b) { return b.Need == 0 ? HasMedal(b.Name) ? 1 : 0 : b.Count != null ? b.Count(this) : Lifetime(b.Event); }
+    public bool HasMedal(string name) { return memo["奖状 " + name] != null; }
+    public int Medals { get { return memo.With("奖状 ").Length; } }
+    void Tally(string e, int n)
+    {
+        if (e == "弹音") memo.Count("共 弹音", n); foreach (Badge b in Badge.All) if (b.Need > 0 && b.Event == e && !HasMedal(b.Name) && Lifetime(e) >= b.Need) Medal(b.Name);
+    }
+    readonly Queue<string> medals = new Queue<string>(); double medalAt = 30; bool medalFirst = true;
+    void Medal(string name)
+    {
+        if (name.StartsWith("街坊：")) name = name.EndsWith("闹翻") ? "看热闹" : "和事佬"; if (HasMedal(name) || !Badge.All.Any(b => b.Name == name)) return; memo.Mark("奖状 " + name, Today()); medals.Enqueue(name); Pocket(rnd.Next(4), 10);
+    }
+    // 闲下来再念，一次念一张。老用户头一回开新版，一下子补一堆，就合起来说一句
+    void MedalStep(double t)
+    {
+        if (t < medalAt) return; medalAt = t + 7; foreach (Badge b in Badge.All) if (b.Count != null && b.Need > 0 && !HasMedal(b.Name) && b.Count(this) >= b.Need) Medal(b.Name);
+        if (medalFirst) { medalFirst = false; foreach (Badge b in Badge.All) if (b.Event != "" && b.Need > 0 && b.Event != null && !HasMedal(b.Name) && Lifetime(b.Event) >= b.Need) Medal(b.Name); }
+        if (medals.Count == 0 || !Idle || asleep || Sulking || Working || Posing || voice.Out.Playing || bubble.Active(t) || guest != null || Asking || !Free()) return;
+        if (medals.Count > 3) { int n = medals.Count; medals.Clear(); Tell(new Script { When = "发奖状", Raw = "发奖状", Says = new List<Seg> { new Seg { Text = "翻了翻旧账，一口气给你补了 " + n + " 张奖状", Acts = new[] { "封神" } }, new Seg { Text = "都贴街坊本里了，省得墙不够" } } }, true); return; }
+        string name = medals.Dequeue(); Badge k = Badge.All.First(b => b.Name == name); Tell(new Script { When = "发奖状", Raw = "发奖状 " + name, Says = new List<Seg> { new Seg { Text = "发奖状，「" + name + "」", Acts = new[] { "封神" } }, new Seg { Text = k.How + "，奖 10 个，别嫌少" } } }, true);
+    }
+
+    // ---- 过节 ----
+    bool feteCame; 
+    bool FeteHello()
+    {
+        Fete f = Fete.On(Today()); string day = Memo.Day(Today()); if (f == null || memo["过节"] == day + " " + f.Name) return false; memo["过节"] = day + " " + f.Name; int k = rnd.Next(4); Pocket(k, f.Gift); Medal("一块过节"); diary.Add("过节", Now); feteCame = false;
+        List<Seg> s = f.Says.Take(3).Select((w, i) => new Seg { Text = w, Acts = new[] { i == 0 ? "跳" : "扭" } }).ToList(); s.Add(new Seg { Text = f.Gift + " 个" + Purse.Names[k] + "，" + f.Name + "的，拿着" }); return Tell(new Script { When = "过节", Raw = "过节 " + f.Name, Says = s }, true);
+    }
+}

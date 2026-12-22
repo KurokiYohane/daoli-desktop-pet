@@ -316,7 +316,7 @@ partial class Pet
     void CheckMissed()   // 关着的时候错过的
     {
         DateTime now = Today(); DateTime[] old = set.Alarms.Where(a => a < now).ToArray(); if (old.Length == 0) return;
-        set.Alarms.RemoveAll(a => a < now); set.Save(); missed = "没开我的时候错过了闹铃：\n" + string.Join("、", old.Select(a => Clock(a, now)).ToArray()); missedAt = Now + 6;
+        set.Alarms.RemoveAll(a => a < now); set.Save(); missed = "没开我的时候错过了闹铃：\n" + string.Join("、", old.Select(a => Clock(a, now) + (memo["提醒 " + Stamp(a)] == null ? "" : " " + AlarmWords(a))).ToArray()); missedAt = Now + 6;
     }
     void AlarmStep(double t)
     {
@@ -330,12 +330,12 @@ partial class Pet
     {
         if (scares.Count > 0 || Leaving) return;
         ShutMenu();
-        string clip = voice.FileOf("哇袄"); Clip c = clip == null ? null : Decoder.Load(clip); voice.Stop(); guestOut.Stop(); scareWords = when.ToString("HH:mm") + " 到了！点它一下关掉"; bool first = true, tapped = false;
+        string clip = voice.FileOf("哇袄"); Clip c = clip == null ? null : Decoder.Load(clip); voice.Stop(); guestOut.Stop(); string todo = AlarmWords(when); scareWords = (todo ?? when.ToString("HH:mm") + " 到了") + "！点它一下关掉"; bool first = true, tapped = false;
         using (Bitmap face = new Bitmap(Path.Combine(Program.Dir, "跳脸.png")))
             foreach (Rectangle s in ScareOn ?? Screen.AllScreens.OrderByDescending(x => x.Equals(Scr)).Select(x => x.Bounds).ToArray())
             {
                 Scare k = new Scare(s, face, scareWords, first ? (Action)(() => { if (c != null && c.Error == null) horn.Play(c.Pcm, set.Volume / 100.0); }) : null); first = false; scares.Add(k);
-                k.FormClosed += delegate { scares.Remove(k); tapped |= k.Tapped; if (scares.Count > 0) { scares[0].Close(); return; } horn.Close(); if (IsDisposed || Leaving) return; string at = when.ToString("HH:mm"); if (tapped) Topic("打招呼"); bubble.Say(tapped ? at + " 啦" : at + " 的闹铃响过了，没人理我", Now, tapped ? 5 : 3600, false); asleep = false; };
+                k.FormClosed += delegate { scares.Remove(k); tapped |= k.Tapped; if (scares.Count > 0) { scares[0].Close(); return; } horn.Close(); if (IsDisposed || Leaving) return; string at = when.ToString("HH:mm"); if (tapped) Topic("打招呼"); bubble.Say(tapped ? at + (todo == null ? " 啦" : "，" + todo) : at + " 喊过你" + (todo ?? "") + "，没人理我", Now, tapped ? 5 : 3600, false); asleep = false; };
             }
         foreach (Scare k in scares.ToArray()) k.Show();
     }

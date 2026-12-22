@@ -183,7 +183,7 @@ partial class Pet
     double Answer(string clip, string words, string act) { Speak(new Seg { Say = clip, Text = words, Acts = act == null ? new string[0] : new[] { act } }); return 1 + words.Length * .16; }
     bool HumanStep(string what, double t, double p, double dt, double tx, double ty, ref double lift, ref double angle, ref double sy)
     {
-        if (Deeds3.Contains(what)) return DeedStep(what, t, p, dt, tx, ty, ref lift, ref angle, ref sy); if (!Human.Contains(what)) return true;
+        if (Street.Contains(what)) return StreetStep(what, t, p, dt, tx, ty); if (Deeds3.Contains(what)) return DeedStep(what, t, p, dt, tx, ty, ref lift, ref angle, ref sy); if (!Human.Contains(what)) return true;
         double k = Math.Min(1, dt * 5); gx += (tx - gx) * k; gy += (ty - gy) * k; string n = god.Name;
         if (p < .02 || !didIt) { didIt = true; hum = 0; humAt = t + .5; }
         if (snack != null) { if (snack.IsDisposed || !snack.Taken) snack = null; else { snack.Carry(gx + face * guest.W * .3, gy - guest.H * .75 - Math.Abs(Math.Sin(t * 9)) * 8 * dpi); sy = 1 - .07 * Math.Abs(Math.Sin(t * 12)); } }
