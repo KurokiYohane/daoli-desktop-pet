@@ -133,6 +133,7 @@ partial class Pet
     // who：null 用上回那个
     public string Fight(string who, Ring on = null)
     {
+        if (ring != null && !ring.IsDisposed && ring.B != null && ring.B.Round > 0 && !ring.B.Over) { if (!Blind) ring.Activate(); return "台上这场还没打完"; }   // 快输了也不能重开
         if (who != null) { if (!Corner().Contains(who)) return "跟" + who + "还没熟到替你挨打"; champion = who; } string me = Champion; if (on != null) NewRival(); string it = Rival; int spice = Num1("辣劲"), extra = spice + (me != Quests.Me && bonds.Peek(me).Love >= Bro ? 1 : 0); memo["擂台上次"] = me; memo.Save();
         Bout b = new Bout(me, me == Quests.Me ? "神经" : TemperOf1(me), extra, it, TemperOf1(it), Rank, TestDice ?? rnd); if (ring == null || ring.IsDisposed) { ring = new Ring(this) { TopMost = set.Top }; ring.FormClosed += delegate { ring = null; }; } ring.Begin(b); if (!Blind) { ring.Show(); ring.Activate(); } return null;
     }
