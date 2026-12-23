@@ -18,7 +18,7 @@ Windows 10 / 11，64 位，免费
 
 ## 安装
 
-1. 下载 [`DaoliPet-Setup.exe`](../../releases/latest/download/DaoliPet-Setup.exe)（170 MB）。
+1. 下载 [`DaoliPet-Setup.exe`](../../releases/latest/download/DaoliPet-Setup.exe)（180 MB）。
 2. 双击，点「一键安装」。不要管理员权限，桌面上会多一个图标。
 3. Windows 可能会弹「已保护你的电脑」，因为安装包没买签名。点「更多信息」→「仍要运行」。不放心可以先对一下 Release 页面上写的 SHA-256，或者自己从源码编译。
 
