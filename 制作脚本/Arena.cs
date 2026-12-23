@@ -19,7 +19,7 @@ class Bout
     public const int Rush = 0, Guard = 1, Sneak = 2, Big = 3, Most = 20; public static readonly string[] Moves = { "冲", "挡", "阴", "大招" };
     public readonly Fighter Me, It; readonly Random rnd; readonly int rank; readonly int[] seen = new int[3]; public int Round; public string Hint = "", Said = ""; public int Next, MyHurt, ItsHurt, MyMove = -1, ItsMove = -1;
     static readonly Dictionary<string, int[]> Habit = new Dictionary<string, int[]> { { "暴躁", new[] { 62, 14, 24 } }, { "稳重", new[] { 20, 58, 22 } }, { "胆小", new[] { 14, 50, 36 } }, { "贪吃", new[] { 30, 20, 50 } }, { "粘人", new[] { 45, 30, 25 } }, { "神经", new[] { 34, 33, 33 } } };
-    static readonly string[][] Poses = { new[] { "它往后退了两步，脚在地上蹭", "它低着头，屁股撅起来了", "它嘴里数着一二三" }, new[] { "它把脸缩成一团", "它站稳了，一动不动", "它举起个锅盖" }, new[] { "它眼睛老往你背后瞟", "它踮着脚往旁边挪", "它冲你笑了一下，笑得很假" }, new[] { "它浑身冒烟", "它在发光，这可不对劲" } };
+    public static readonly string[][] Poses = { new[] { "它往后退了两步，脚在地上蹭", "它低着头，屁股撅起来了", "它嘴里数着一二三" }, new[] { "它把脸缩成一团", "它站稳了，一动不动", "它举起个锅盖" }, new[] { "它眼睛老往你背后瞟", "它踮着脚往旁边挪", "它冲你笑了一下，笑得很假" }, new[] { "它浑身冒烟", "它在发光，这可不对劲" } };
     public Bout(string me, string myTemper, int extra, string it, string itsTemper, int rank, Random rnd) { this.rnd = rnd; this.rank = rank; Me = Make(me, myTemper, extra); It = Make(it, itsTemper, rank / 3); Think(); }
     static Fighter Make(string n, string t, int extra) { int hp = 9 + extra + (t == "稳重" ? 2 : t == "贪吃" ? 1 : t == "胆小" ? -1 : 0); return new Fighter { Name = n, Temper = t, Hp = hp, Max = hp }; }
     public bool Over { get { return Me.Down || It.Down || Round >= Most; } }
@@ -100,7 +100,7 @@ class Ring : Form
     }
     void Side(Graphics g, Fighter f, float x, bool right)
     {
-        RectangleF name = new RectangleF(x * d, 26 * d, 280 * d, 24 * d); using (StringFormat s = new StringFormat { Alignment = right ? StringAlignment.Far : StringAlignment.Near }) { g.DrawString(f.Name, mid, Brushes.White, name, s); g.DrawString(f.Temper + "，" + Bout.Trait(f.Temper), small, Brushes.Silver, new RectangleF(x * d, 72 * d, 280 * d, 20 * d), s); }
+        RectangleF name = new RectangleF(x * d, 26 * d, 280 * d, 24 * d); using (StringFormat s = new StringFormat { Alignment = right ? StringAlignment.Far : StringAlignment.Near }) { g.DrawString(f.Name, mid, Brushes.White, name, s); g.DrawString(f.Temper + "，" + Bout.Trait(f.Temper), small, Brushes.Silver, new RectangleF(x * d, 77 * d, 280 * d, 20 * d), s); }
         float cell = Math.Min(20, 280f / Math.Max(f.Max, 1)); for (int i = 0; i < f.Max; i++) { float cx = right ? x + 280 - (i + 1) * cell : x + i * cell; using (Brush b = new SolidBrush(i < f.Hp ? f.Hp * 3 <= f.Max ? Color.OrangeRed : Color.FromArgb(90, 210, 90) : Color.FromArgb(90, 76, 100))) g.FillRectangle(b, cx * d, 50 * d, (cell - 2) * d, 12 * d); if (i < f.Shield) using (Pen p = new Pen(Color.LightSkyBlue, 2 * d)) g.DrawRectangle(p, cx * d, 50 * d, (cell - 2) * d, 12 * d); }
         for (int i = 0; i < 3; i++) { float cx = right ? x + 280 - (i + 1) * 16 : x + i * 16; using (Brush b = new SolidBrush(i < f.Rage ? Color.Orange : Color.FromArgb(90, 76, 100))) g.FillEllipse(b, cx * d, 64 * d, 8 * d, 8 * d); }
     }

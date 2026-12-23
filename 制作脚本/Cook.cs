@@ -5,7 +5,7 @@ using System.Linq;
 
 class Dish
 {
-    public string Name, A, B, Tip; public string[] Loved = new string[0]; public int Love = 6; public Func<Pet, string> Eat;   // Loved：哪种性格的古神最爱吃　Eat：道理吃了怎样，返回它说的话；null 是现在吃不了
+    public string Name, A, B, Tip; public string[] Loved = new string[0]; public int Love = 6; public Func<Pet, string> Eat;   // Loved：哪种性格的古神最爱吃　Eat：道理吃了怎样，返回它说的话
     public bool Is(string a, string b) { return A == a && B == b || A == b && B == a; }
     public const string Mess = "黑暗料理";
 }
@@ -13,22 +13,23 @@ class Dish
 partial class Pet
 {
     static Dish D(string name, string a, string b, string tip, string loved, Func<Pet, string> eat) { return new Dish { Name = name, A = a, B = b, Tip = tip, Loved = loved.Split(' '), Eat = eat }; }
+    static string Or(string no, string say) { return no == null ? say : "!" + no; }   // 感叹号打头：没吃成，后面是为什么
     public static readonly Dish[] Dishes = {
         D("现煎韭菜盒子", "韭菜", "麦子", "道理吃了直接饱，心情也好", "贪吃 粘人", p => { p.Fill(60, 14); return "这才叫盒子，天上掉的那叫零食"; }),
         D("韭菜炒蛋", "韭菜", "鸡蛋果", "家常菜，顶饿又高兴", "稳重 胆小", p => { p.Fill(40, 20); return "吃出了家的味道，虽然我家就是你桌面"; }),
         D("鸡蛋饼", "麦子", "鸡蛋果", "一张下去，今天都不饿", "贪吃 胆小", p => { p.Fill(100, 8); return "饼比我脸还大，不多见"; }),
         D("白面馒头", "麦子", "麦子", "没味道，但是管饱", "稳重", p => { p.Fill(50, 4); return "馒头这个东西，嚼久了是甜的，日子也是"; }),
         D("辣韭菜", "韭菜", "辣椒", "吃完脸通红，下一场擂台多两格血", "暴躁", p => { p.Spice(2); return "嘶——有劲了，谁要打架"; }),
-        D("变态辣", "辣椒", "辣椒", "你确定？", "暴躁 神经", p => { if (!p.CanBlow) return null; p.After(1.6, () => p.Nuke(true)); return "这个辣度不太对，我感觉要——"; }),
+        D("变态辣", "辣椒", "辣椒", "你确定？", "暴躁 神经", p => { if (!p.CanBlow) return Or("它正忙着，等一下", ""); p.After(1.6, () => p.Nuke(true)); return "这个辣度不太对，我感觉要——"; }),
         D("透心凉", "冰薄荷", "冰薄荷", "再急眼也给你冻住", "稳重 胆小", p => { p.Heat = 0; p.Fill(5, 10); p.Act("冻住", true); return "脑子冻住了，正好，本来也没在用"; }),
         D("薄荷冷面", "冰薄荷", "麦子", "吃完就瘦", "粘人", p => { p.Fat = p.Fullness = 0; p.Fill(20, 8); return "越吃越瘦，这面有问题，再来一碗"; }),
-        D("铜钱馅盒子", "铜钱草", "麦子", "掉一个发光的盒子，吃了抽奖包中", "贪吃", p => p.Buy1(true) == null ? "咬着硌牙，对了，就是这个味" : null),
+        D("铜钱馅盒子", "铜钱草", "麦子", "掉一个发光的盒子，吃了抽奖包中", "贪吃", p => Or(p.Buy1(true), "咬着硌牙，对了，就是这个味")),
         D("招财韭菜", "铜钱草", "韭菜", "吃完掏兜，掏出一把随机的货币", "贪吃 粘人", p => { int k = p.rnd.Next(4), n = 30 + p.rnd.Next(31); p.Pocket(k, n); return "兜里多了 " + n + " 个" + Purse.Names[k] + "，我没有兜，但是多了"; }),
         D("摇钱汤", "铜钱草", "铜钱草", "四样货币各来 25 个", "神经", p => { for (int k = 0; k < 4; k++) p.Pocket(k, 25); return "喝汤别喝底，底下全是钱"; }),
-        D("茶叶蛋", "鸡蛋果", "鸡蛋果", "香味飘出去，马上来一个熟人", "贪吃 稳重", p => p.Shout() == null ? "谁闻着味来了，我还没剥完呢" : null),
-        D("冰火两重天", "冰薄荷", "辣椒", "吃完它可能就不是它了", "神经 暴躁", p => { if (!p.Idle) return null; p.Act("变身", true); return "左边冷右边热，中间是谁"; }),
+        D("茶叶蛋", "鸡蛋果", "鸡蛋果", "香味飘出去，马上来一个熟人", "贪吃 稳重", p => Or(p.set.Gods ? p.Shout() : "「古神来访」关着，闻着香也来不了", "谁闻着味来了，我还没剥完呢")),
+        D("冰火两重天", "冰薄荷", "辣椒", "吃完它可能就不是它了", "神经 暴躁", p => { if (!p.Idle) return Or("它正忙着，等一下", ""); p.Act("变身", true); return "左边冷右边热，中间是谁"; }),
         D("鸡蛋布丁", "鸡蛋果", "冰薄荷", "端给谁谁高兴", "粘人 胆小 神经", p => { p.Fill(25, 16); return "它在抖，我也在抖，我俩是一种东西"; }),
-        D("门神辣酱", "铜钱草", "辣椒", "抹门上，两天没有小偷", "稳重 暴躁", p => p.LockUp(48) == null ? "抹门把手上了，谁摸谁知道" : null),
+        D("门神辣酱", "铜钱草", "辣椒", "抹门上，两天没有小偷", "稳重 暴躁", p => Or(p.LockUp(48), "抹门把手上了，谁摸谁知道")),
         D("金蛋", "铜钱草", "鸡蛋果", "不能吃，能换 80 个道理头", "贪吃", p => { p.Pocket(2, 80); return "牙差点没了，换了 80 个道理头，值"; }),
         D("定心丸", "铜钱草", "冰薄荷", "心情一下到顶，谁惹都不急", "胆小 稳重", p => { p.asleep = false; p.Calm(); p.Heat = 0; p.Feel(Math.Max(10, 97 - p.Mood), "定心丸"); return "你现在骂我一句试试，我给你鼓掌"; }),
         D("虎皮蛋", "鸡蛋果", "辣椒", "下一场擂台多两格血", "暴躁 贪吃", p => { p.Spice(2); return "蛋穿了虎皮，它就敢瞪我"; }),
@@ -52,7 +53,7 @@ partial class Pet
     }
     public string EatDish(string name)
     {
-        Dish d = DishOf(name); if (d == null || Plates(name) == 0) return "没有这道菜"; if (Leaving || Out) return "道理不在家"; if (!Idle || Sulking) return "它现在没空吃"; string say = d.Eat(this); if (say == null) return "这会儿用不上，等一下再吃"; PutPlate(name, -1); memo.Save(); diary.Add("吃你做的", Now); chewUntil = Now + 1; Hush1(); bubble.Say(say, Now, 2 + say.Length * .14, false); return null;
+        Dish d = DishOf(name); if (d == null || Plates(name) == 0) return "没有这道菜"; if (Leaving || Out) return "道理不在家"; if (!Idle || Sulking) return "它现在没空吃"; string say = d.Eat(this); if (say[0] == '!') return say.Substring(1); PutPlate(name, -1); memo.Save(); diary.Add("吃你做的", Now); chewUntil = Now + 1; Hush1(); bubble.Say(say, Now, 2 + say.Length * .14, false); return null;
     }
     void Hush1() { if (!voice.Out.Playing) voice.Stop(); }
     // 端给客人

@@ -79,7 +79,7 @@ partial class Pet
         if (Has(s, "^(战绩|今天(的)?战绩|看战绩)")) { ShowCard(); LocalSaid = "战绩"; return true; } if (Has(s, "^(打开)?(街坊本|本子|委托)$")) { OpenPad(0); LocalSaid = "本子"; return true; } if (Has(s, "^(打开)?(杂货铺|商店|买东西)$")) { OpenPad(3); LocalSaid = "铺子"; return true; } if (Has(s, "^(打开)?图鉴$")) { OpenDex(); LocalSaid = "图鉴"; return true; }
         if (Has(s, "^(去|帮我|给)?(花盆|地里|菜)?浇(一?下)?(水|花|地|菜)")) { string no = WaterAll(); Reply1(no ?? "都浇上了，喝得咕咚咕咚的", null, no == null ? "跳" : null); return true; } if (Has(s, "^(去|帮我)?(收菜|收一?下菜|割韭菜|收韭菜|摘菜)")) { string no = HarvestAll(); if (no != null || !bubble.Active(Now)) Reply1(no ?? "收了，在篮子里"); LocalSaid = "收菜"; return true; }
         if ((m = Regex.Match(s, "^(?:去|帮我)?种(?:点|一盆|盆|个)?(\\S{1,4})$")).Success && Crop.Of(m.Groups[1].Value) != null) { GrowAll(); int i = Array.FindIndex(Land, x => x.Empty); string no = i < 0 ? "三盆都种着呢" : Sow(i, m.Groups[1].Value); Reply1(no ?? m.Groups[1].Value + "种下了，记得浇水"); return true; }
-        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(去|上|打)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "擂台"; return true; } if (Has(s, "^(打开|看看?)?(街坊)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
+        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(去|上|打开?|看看?)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "擂台"; return true; } if (Has(s, "^(打开|看看?)?(街坊)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
         if (Has(s, "^(猜拳|石头剪刀布|剪刀石头布)")) { Finger(); return true; }
         return false;
     }

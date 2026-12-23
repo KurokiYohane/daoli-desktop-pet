@@ -48,7 +48,7 @@ class Board : Layered
     }
     public static Bitmap Look(string n, int box)
     {
-        string png = Path.Combine(Program.Dir, n + ".png"), pet = Creature.PathOf(n, ".pet"); if (File.Exists(png)) using (Bitmap b = new Bitmap(png)) return Trim(b, box); if (!File.Exists(pet)) return null;
+        string png = Path.Combine(Program.Dir, n + ".png"), pet = n == "说的道理" ? Path.Combine(Program.Dir, "说的道理.pet") : Creature.PathOf(n, ".pet"); if (File.Exists(png)) using (Bitmap b = new Bitmap(png)) return Trim(b, box); if (!File.Exists(pet)) return null;
         using (Animation a = new Animation(pet)) { a.Seek(0, 110); using (Bitmap b = a.Now.ToBitmap()) return Trim(b, box); }
     }
     static unsafe Bitmap Trim(Bitmap b, int box)   // 裁掉四周透明的，缩到一格大

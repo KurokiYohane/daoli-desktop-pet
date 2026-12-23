@@ -54,7 +54,7 @@ class Crowd
     public string Pick(string what, string temper, Random r)
     {
         List<string[]> l; if (!says.TryGetValue(what, out l)) return null; HashSet<string> near = new HashSet<string>(recent); string[] own = l.Where(k => k[0] == temper && !near.Contains(k[1])).Select(k => k[1]).ToArray(), any = temper == Quests.Me ? new string[0] : l.Where(k => k[0] == "" && !near.Contains(k[1])).Select(k => k[1]).ToArray();
-        string[] from = own.Length > 0 && (any.Length == 0 || r.Next(100) < 65) ? own : any; if (from.Length == 0) return null; string s = from[r.Next(from.Length)]; recent.Enqueue(s); while (recent.Count > 40) recent.Dequeue(); return s;
+        string[] from = own.Length > 0 && (any.Length == 0 || r.Next(100) < 65) ? own : any; if (from.Length == 0) { from = l.Where(k => k[0] == temper || k[0] == "" && temper != Quests.Me).Select(k => k[1]).OrderBy(k => Array.LastIndexOf(recent.ToArray(), k)).Take(1).ToArray(); if (from.Length == 0) return null; } string s = from[r.Next(from.Length)]; recent.Enqueue(s); while (recent.Count > 40) recent.Dequeue(); return s;
     }
     readonly Queue<string> recent = new Queue<string>();
 }
@@ -127,7 +127,7 @@ partial class Pet
     {
         if (crowd == null || GroupQuiet || !crowd.Knows(kind) || ThreadsToday >= 16 || Now - threadAt < (kind == "闲聊" ? 1200 : 360) || dues.Count > 0) return false; List<string> l = Members().Where(n => n != who).OrderBy(n => rnd.Next()).ToList(); if (l.Count == 0) return false; threadAt = Now; idleAt = Now + 3000 + rnd.Next(2400); Threads++; memo["群今天"] = Memo.Day(Today()) + " " + (ThreadsToday + 1);
         double at = Now + 2 + rnd.Next(4); bool said = false; if (who != null && l.Count > 0 && table.Gods.Any(g => g.Name == who)) { string own = crowd.Pick(kind + "：本人", TemperOf1(who), rnd); if (own != null && rnd.Next(100) < 60) { dues.Add(new Due { At = at, Who = who, Text = FillSay(own, who, what, who) }); at += 5 + rnd.Next(8); said = true; } }
-        int n1 = 2 + rnd.Next(2); foreach (string n in l) { if (n1 <= 0) break; string s = crowd.Pick(kind, TemperOf1(n), rnd); if (s == null) break; dues.Add(new Due { At = at, Who = n, Text = FillSay(s, who, what, n) }); at += 4 + s.Length * .35 + rnd.Next(9); n1--; said = true; }
+        int n1 = 2 + rnd.Next(2); foreach (string n in l) { if (n1 <= 0) break; string s = crowd.Pick(kind, TemperOf1(n), rnd); if (s == null) continue; dues.Add(new Due { At = at, Who = n, Text = FillSay(s, who, what, n) }); at += 4 + s.Length * .35 + rnd.Next(9); n1--; said = true; }
         if (said && rnd.Next(100) < 55) { string s = crowd.Pick(kind, Quests.Me, rnd); if (s != null) dues.Add(new Due { At = at, Who = Quests.Me, Text = FillSay(s, who, what, Quests.Me) }); } return said;
     }
     void GroupStep(double t)
@@ -143,7 +143,7 @@ partial class Pet
     {
         crowd.Add(Crowd.You, s, Today()); crowd.Save(); diary.Add("群里说话", Now); GroupSeen(); dues.Clear(); groupAt = 0; crowd.Refresh(); if (ai.Current.Ready && !OffLine && AskGroup(s)) return; GroupLocal(s);
     }
-    static string Meant(string s) { return Regex.IsMatch(s, "难过|伤心|想哭|emo|崩溃|烦死|难受|委屈|失恋|累死|好累|不想活|压力") ? "难过" : Regex.IsMatch(s, "谢谢|多谢|感谢|谢了|爱你|喜欢你|真棒|厉害|牛|可爱|好看") ? "夸" : Regex.IsMatch(s, "傻|笨|滚|垃圾|废物|闭嘴|sb|有病|丑|讨厌", RegexOptions.IgnoreCase) ? "骂" : Regex.IsMatch(s, "吃|饿|饭|盒子|外卖|奶茶") ? "吃" : Regex.IsMatch(s, "擂台|单挑|打架|约架|来打") ? "约架" : Regex.IsMatch(s, "^(大家)?(早|晚安|你们?好|在吗|在不在|hi|hello|有人吗|睡了)", RegexOptions.IgnoreCase) ? "招呼" : Regex.IsMatch(s, "为什么|怎么|吗[?？]?$|[?？]$|谁|哪") ? "问" : Regex.IsMatch(s, "哈哈|233|笑死|草$|hhh", RegexOptions.IgnoreCase) ? "笑" : "别的"; }
+    static string Meant(string s) { return Regex.IsMatch(s, "难过|伤心|想哭|emo|崩溃|烦死|难受|委屈|失恋|累死|好累|不想活|压力") ? "难过" : Regex.IsMatch(s, "谢谢|多谢|感谢|谢了|爱你|喜欢你|真棒|厉害|牛|可爱|好看") ? "夸" : Regex.IsMatch(s, "傻|笨|滚|垃圾|废物|闭嘴|sb|有病|丑|讨厌", RegexOptions.IgnoreCase) ? "骂" : Regex.IsMatch(s, "吃|饿|饭|盒子|外卖|奶茶") ? "吃" : Regex.IsMatch(s, "擂台|单挑|打架|约架|来打") ? "约架" : Regex.IsMatch(s, "^(大家|街坊们?|各位)?(早|晚安|晚上好|下午好|你们?好|好|hi|hello)([啊呀吗安]|$|[，,！!。~])|在吗|在不在|有人吗|睡了[吗没]", RegexOptions.IgnoreCase) ? "招呼" : Regex.IsMatch(s, "为什么|怎么|吗[?？]?$|[?？]$|谁|哪") ? "问" : Regex.IsMatch(s, "哈哈|233|笑死|草$|hhh", RegexOptions.IgnoreCase) ? "笑" : "别的"; }
     void GroupLocal(string s)
     {
         string k = "答：" + Meant(s), him = GodIn(s); List<string> l = new List<string>(); if (him != null) l.Add(him); bool me = Regex.IsMatch(s, "道理(?!我)") && him == null; double at = Now + 1.5 + rnd.NextDouble() * 2;

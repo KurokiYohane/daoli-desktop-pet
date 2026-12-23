@@ -146,7 +146,7 @@ partial class Pet
     public string Sow(int i, string kind) { Crop c = Crop.Of(kind); if (c == null) return "没有这种种子"; if (!Land[i].Empty) return "这盆种着呢"; if (Coffer[c.Kind] < c.Cost) return Purse.Names[c.Kind] + "不够，还差 " + (c.Cost - Coffer[c.Kind]) + " 个"; Pay(c.Kind, c.Cost); DateTime now = Today(); Land[i] = new Plot { Kind = kind, At = now, WetTo = now.AddMinutes(Plot.Wet) }; KeepLand(); diary.Add("种菜", Now); farmAt = 0; return null; }
     public string WaterAll()
     {
-        GrowAll(); Plot[] need = Land.Where(p => !p.Empty && !p.Ripe && (p.WetTo - p.At).TotalMinutes < Plot.Wet - 30).ToArray(); if (need.Length == 0) return Land.All(p => p.Empty) ? "地里什么都没种" : "都湿着呢，再浇就成鱼塘了";
+        GrowAll(); Plot[] need = Land.Where(p => !p.Empty && !p.Ripe && (p.WetTo - p.At).TotalMinutes < Plot.Wet - 30).ToArray(); if (need.Length == 0) return Land.All(p => p.Empty) ? "地里什么都没种" : Land.All(p => p.Empty || p.Ripe) ? "都熟了，该收了，不用浇" : "都湿着呢，再浇就成鱼塘了";
         foreach (Plot p in need) p.Water(Today()); KeepLand(); diary.Add("浇水", Now); farmAt = 0; ShowPots(); return null;
     }
     public string Harvest(int i)
@@ -184,7 +184,7 @@ partial class Pet
         GrowAll(); List<PadRow> l = new List<PadRow>(); l.Add(Head1("花盆")); for (int i0 = 0; i0 < PlotCount; i0++)
         {
             int i = i0; Plot p = Land[i]; if (p.Empty) { l.Add(new PadRow { Title = "第 " + (i + 1) + " 盆：空着", Note = sowAt == i ? "在下面挑一样种" : "", Dim = sowAt != i, Button = sowAt == i ? "先不种" : "种东西", Do = () => { sowAt = sowAt == i ? -1 : i; return sowAt == i ? "种点什么？在下面挑" : "行，先空着"; } }); continue; }
-            string state = p.Ripe ? p.Old ? "熟过头了，叶子都黄了，快收" : "熟了，能收 " + p.Yield + " 份" : (p.Dry ? "干了，不浇就不长。" : "水还够 " + Span((int)Math.Max(1, (p.WetTo - p.At).TotalMinutes)) + "。") + "再过 " + Span((int)Math.Ceiling(p.Left)) + " 熟";
+            string state = p.Ripe ? p.Old ? "熟过头了，叶子都黄了，快收" : "熟了，能收 " + p.Yield + " 份" : (p.Dry ? "干了，不浇就不长。" : "水还够 " + Span((int)Math.Max(1, (p.WetTo - p.At).TotalMinutes)) + "。") + "再过 " + Span((int)Math.Ceiling(p.Left)) + "熟";
             l.Add(new PadRow { Title = "第 " + (i + 1) + " 盆：" + p.Kind, Note = state, Right = p.Fed ? "施过肥" : "", Bar = p.Part, Button = p.Ripe ? "收" : p.Dry ? "浇水" : p.Fed ? null : "施肥 6", Kind = p.Ripe || p.Dry || p.Fed ? -1 : 1, Can = p.Ripe || p.Dry || Coffer[1] >= 6, Do = p.Ripe ? () => Harvest(i) ?? "收了，在下面的菜篮子里" : p.Dry ? () => WaterAll() ?? "都浇上了" : p.Fed ? (Func<string>)null : () => Manure(i) ?? "施上了，能多收一份" });
         }
         if (sowAt >= 0 && Land[sowAt].Empty) { l.Add(Head1("种什么")); foreach (Crop c0 in Crop.All) { Crop c = c0; l.Add(new PadRow { Title = c.Name, Note = c.Tip, Right = Span(c.Minutes) + "，收 " + c.Yield + " 份", Kind = c.Kind, Button = c.Cost.ToString(), Can = Coffer[c.Kind] >= c.Cost, Do = () => { string no = Sow(sowAt, c.Name); if (no == null) sowAt = -1; return no ?? c.Name + "种下了，记得浇水"; } }); } }

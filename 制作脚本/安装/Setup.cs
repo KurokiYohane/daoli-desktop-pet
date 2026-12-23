@@ -25,7 +25,7 @@ static class Setup
     // 你会自己改的：改过就不覆盖，新的另存一份「（新版）」
     static bool Yours(string f) { return f == "台词本.txt" || f == "道理的反应.txt" || f == "语音用法.txt" || f == "打工见闻.txt" || f == "语音心情.txt" || f == "古神价钱.txt" || f == "AI人设.txt" || f == "活字印刷\\读音.txt" || f.StartsWith("otto-copywriting\\"); }
     // 道理自己写的：升级不动，卸载时问过才删
-    static readonly string[] Diary = { "设置.ini", "道理日记.txt", "古神关系.txt", "AI设置.ini", "AI记忆.txt", "道理记得的事.txt" };
+    static readonly string[] Diary = { "设置.ini", "道理日记.txt", "古神关系.txt", "AI设置.ini", "AI记忆.txt", "道理记得的事.txt", "街坊.txt", "委托.txt", "街坊群.txt", "AI聊天.txt", "AI连续剧.txt" };
     static string mark = "DaoliDesktopPet", key = App, links; public static bool Quiet, NoRun; public static string Dir;
 
     [STAThread]

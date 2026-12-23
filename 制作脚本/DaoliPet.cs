@@ -1036,7 +1036,7 @@ partial class Pet : Layered
     public string Using { get { return ani.Now.W + "x" + ani.Now.H; } }
     public bool Raging { get { return Now < rageUntil; } }
     public bool Sooty { get { return Now < sootUntil; } }
-    bool Idle { get { return !Leaving && !Out && suona == null && !Flying && !down && !Fleeing && slot == null && bomb == null && boom == null && !Playing && !Fetching && !Scared && heist == 0 && furyUntil < 0 && !Merged && !Dizzy && thinking == null && answer == null && script.Count == 0; } }
+    public bool Idle { get { return !Leaving && !Out && suona == null && !Flying && !down && !Fleeing && slot == null && bomb == null && boom == null && !Playing && !Fetching && !Scared && heist == 0 && furyUntil < 0 && !Merged && !Dizzy && thinking == null && answer == null && script.Count == 0; } }
 
     protected override bool Real { get { return true; } }
     public Pet(Settings s)
@@ -1700,7 +1700,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set) || Later7(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;

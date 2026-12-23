@@ -39,6 +39,10 @@ class Hat : Layered
             case "竹蜻蜓": using (System.Drawing.Pen e = new System.Drawing.Pen(C(150, 110, 50), 4)) g.DrawLine(e, 0, 4, 0, -26); Oval(g, C(250, 210, 60), -44, -34, 42, 10); Oval(g, C(250, 210, 60), 2, -34, 42, 10); Oval(g, C(220, 60, 50), -5, -35, 10, 11); Oval(g, C(90, 140, 220), -13, -2, 26, 13); break;
             case "头带": Bar(g, Color.White, -47, 12, 94, 12); Oval(g, C(220, 30, 40), -6, 12, 12, 12, false); Shape(g, Color.White, 44, 16, 66, 6, 62, 16, 68, 26); break;
             case "韭菜": for (int i = -2; i <= 2; i++) using (System.Drawing.Pen e = new System.Drawing.Pen(i % 2 == 0 ? C(60, 160, 60) : C(90, 190, 80), 7) { StartCap = LineCap.Round, EndCap = LineCap.Triangle }) g.DrawBezier(e, i * 4, 8, i * 6, -14, i * 12, -30, i * 19, -40 + Math.Abs(i) * 9); break;
+            case "斗笠": Shape(g, C(214, 178, 104), -62, 10, 0, -44, 62, 10, 34, 16, -34, 16); using (System.Drawing.Pen e = new System.Drawing.Pen(C(150, 112, 56), 2)) { g.DrawLine(e, 0, -42, -30, 14); g.DrawLine(e, 0, -42, 0, 15); g.DrawLine(e, 0, -42, 30, 14); g.DrawLine(e, -38, -9, 38, -9); } break;
+            case "辣椒夹": foreach (int k in new[] { -1, 1 }) { Shape(g, C(222, 40, 34), k * 8, -14, k * 20, -22, k * 36, -12, k * 46, 10, k * 28, 4, k * 12, 0); Shape(g, C(70, 150, 60), k * 4, -20, k * 14, -26, k * 16, -14, k * 6, -10); } break;
+            case "鸡蛋壳": Shape(g, C(252, 240, 216), -44, 14, -40, -14, -22, -34, 0, -42, 22, -34, 40, -14, 44, 14, 32, 4, 20, 18, 8, 4, -6, 18, -20, 4, -32, 18); break;
+            case "拳击头盔": Shape(g, C(206, 30, 36), -46, 30, -46, -6, -28, -28, 28, -28, 46, -6, 46, 30, 32, 30, 30, 8, -30, 8, -32, 30); Bar(g, Color.White, -26, -18, 52, 12); break;
             case "安全帽": Shape(g, C(255, 190, 0), -38, 6, -34, -18, -16, -34, 16, -34, 34, -18, 38, 6); Bar(g, C(255, 170, 0), -46, 2, 92, 9); Bar(g, C(255, 214, 80), -6, -38, 12, 40); break;
         }
     }
@@ -52,7 +56,7 @@ partial class Pet
         new Good { Name = "看门锁", Tip = "一天之内没有小偷", Kind = 0, Cost = 40, Use = p => p.LockUp(24) }, new Good { Name = "安神香", Tip = "道理的心情一下好起来", Kind = 3, Cost = 30, Use = p => p.Incense() },
         new Good { Name = "大喇叭", Tip = "喊一嗓子，马上有熟人来", Kind = 2, Cost = 15, Use = p => p.Shout() }, new Good { Name = "匿名信", Tip = "挑一对冤家，替它们写信和好", Kind = 2, Cost = 35, Use = p => p.Letter() },
         new Good { Name = "加场票", Tip = "大戏的下一集马上开演", Kind = 0, Cost = 25, Use = p => p.Encore() }, new Good { Name = "减肥茶", Tip = "胖的立刻瘦回来", Kind = 3, Cost = 15, Use = p => p.Tea() },
-        W("韭菜", 1, 30), W("蝴蝶结", 3, 40), W("小黄帽", 0, 40), W("草帽", 1, 50), W("头带", 0, 50), W("厨师帽", 1, 60), W("安全帽", 0, 60), W("竹蜻蜓", 2, 70), W("圣诞帽", 3, 70), W("博士帽", 2, 80), W("光环", 3, 90), W("皇冠", 2, 120) };
+        W("韭菜", 1, 30), W("蝴蝶结", 3, 40), W("小黄帽", 0, 40), W("草帽", 1, 50), W("头带", 0, 50), W("厨师帽", 1, 60), W("安全帽", 0, 60), W("竹蜻蜓", 2, 70), W("圣诞帽", 3, 70), W("博士帽", 2, 80), W("光环", 3, 90), W("皇冠", 2, 120), W("斗笠", 1, 45), W("辣椒夹", 0, 45), W("鸡蛋壳", 2, 55), W("拳击头盔", 0, 80) };
     static Good W(string name, int kind, int cost) { return new Good { Name = name, Tip = "行头，买了就是自己的", Kind = kind, Cost = cost, Wear = true, Use = p => null }; }
 
     // 返回 null：买成了；不然是为什么没买成，不扣钱

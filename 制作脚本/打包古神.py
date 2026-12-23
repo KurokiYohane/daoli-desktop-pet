@@ -128,10 +128,23 @@ BIG的手    BV1mr4y1379t 0 3    .36 .17 .63 .80   .5 2.25
 好汗     BV1pB4y1i7aj 0 3.8  .36 .10 .66 .88   .3 2.2
 憋锤     BV12Y411c7WT 0 4.8  .34 .03 .64 1     .5 2.9
 开大啊   BV1vXpEefEYP 0 4.8  .24 .13 .70 .90   .5 2.75
+鸡爸爸   BV1gS4y1w7au .2 1.4 .40 .15 .85 .80  0 2.15
+快手     BV1JpBSBNEw8 0 2.2 .28 .10 .72 .87  0 2.3
+说的好砾 BV1ZG411s7gC 2.2 6.2 .28 .03 .78 1  .7 4.65
+奥加     BV1h34y1L7Dg 0 4.5 .22 .05 .76 .975  .8 3.65
+抛物线   BV1se411j76G 2.2 3.2 .29 .08 .75 .71  .85 4
+震波     BV1fY4y1V7Aq 0 5 .07 0 .93 .99  .85 3.1
+佛珠战神 BV1hB4y1X7DQ .6 3.4 .20 0 .68 .99  .7 3.9
+水母     BV1F3UHYdEET 1 4.2 .36 .07 .66 .78  1.1 5
+惊天     BV1154y1o7yJ 0 2.4 .24 .08 .86 .98  0 2.95
+黑暗     BV1C34y1V7hX 1.3 3.1 .13 0 .87 .93  .7 3.15
+异格德拉米 BV1Yd4y1y74i 2.2 3.9 .20 .18 .83 1  .55 4.3
+午餐流派 BV12jWbzqE9z 0 3.9 .18 .03 .82 1  0 4.35
 '''
 WHOLE = ['七巧板', '武器说的道理']   # 自己身上就有绿的，不抠，整块留下
+DARK = ['水母']   # 黑底的：按亮度抠，再把身子里面的洞填上
 ROUND = ['武器说的道理']   # 整块里只留裁剪框内切的圆
-SPECK = '流浪猫 弥勒佛 鼠的道理 残暴的兽蝇 洋葱头 曼波道理 兮夜侍者 蒸汽机器人 飞舞'.split()
+SPECK = '流浪猫 弥勒佛 鼠的道理 残暴的兽蝇 洋葱头 曼波道理 兮夜侍者 蒸汽机器人 飞舞 午餐流派'.split()
 def run(*a, **k): return subprocess.run([FF, '-v', 'error', '-y', *a], check=True, capture_output=True, **k).stdout
 
 def soft(d, lo, hi): return np.clip((d - lo) / (hi - lo), 0, 1)
@@ -144,7 +157,7 @@ def pack(row):
     raw = run('-ss', str(v0), '-t', str(v1 - v0), '-i', src, '-an', '-vf', 'crop=%d:%d:%d:%d,scale=%d:%d:flags=area,fps=%d' % (cw, ch, cx, cy, w, h, FPS), '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
     f = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
     # 绿幕颜色 = 裁剪框里最常见的绿
-    q = f[0].reshape(-1, 3); g = q[(q[:, 1] > 120) & (q[:, 1] > q[:, 0].astype(int) + 50) & (q[:, 1] > q[:, 2].astype(int) + 50)]; key = np.median(g, 0)
+    q = f[0].reshape(-1, 3); g = np.zeros((1, 3)) if name in DARK else q[(q[:, 1] > 120) & (q[:, 1] > q[:, 0].astype(int) + 50) & (q[:, 1] > q[:, 2].astype(int) + 50)]; key = np.median(g, 0)
     # 站标：左上右上角
     X = (cx + np.arange(w) / k) / W; Y = (cy + np.arange(h) / k) / H; logo = (Y[:, None] < .115) & ((X[None] < .2) | (X[None] > (.62 if W < H * 1.2 else .7)))
     same = [np.abs(f[i, ::4, ::4].astype(int) - f[i - 1, ::4, ::4]).mean() for i in range(1, len(f))]
@@ -155,12 +168,12 @@ def pack(row):
     yy = lambda p: (p * (.299, .587, .114)).sum(-1); ch2 = lambda p: np.stack([(p[..., 2] - yy(p)) * .564, (p[..., 0] - yy(p)) * .713], -1)
     kc = ch2(key.astype(float)); ims = []; box = [w, h, 0, 0]
     for p in f:
-        p = p.astype(np.float32); d = np.sqrt(((ch2(p) - kc) ** 2).sum(-1)); a = soft(d, 34, 62) if name not in WHOLE else np.ones(d.shape, np.float32); a[logo & (name not in ROUND)] = 0
+        p = p.astype(np.float32); d = np.sqrt(((ch2(p) - kc) ** 2).sum(-1)); a = np.maximum(soft(p.max(-1), 14, 46), ndimage.binary_erosion(ndimage.binary_fill_holes(p.max(-1) > 40), iterations=2)) if name in DARK else soft(d, 34, 62) if name not in WHOLE else np.ones(d.shape, np.float32); a[logo & (name not in ROUND)] = 0
         if name in ROUND: a = a * soft(1 - np.hypot((np.arange(w)[None] + .5) / w * 2 - 1, (np.arange(h)[:, None] + .5) / h * 2 - 1), .005, .03)
         if name == '鸥': lb, k0 = ndimage.label(a > .3); z = np.bincount(lb.ravel()); z[0] = 0; a = a * ndimage.binary_dilation(lb == z.argmax(), iterations=3)   # 只留鸟，丢掉飘着的残块
         if name in SPECK: lb, k0 = ndimage.label(a > .3); z = np.bincount(lb.ravel()); z[0] = 0; a = a * ndimage.binary_dilation(np.isin(lb, np.where(z > z.max() * .03)[0]), iterations=3)   # 去掉零碎的水印
         lim = np.maximum(p[..., 0], p[..., 2]); over = np.maximum(0, p[..., 1] - lim * 1.04 - 4)   # 只压掉边上透出来的绿
-        p = p.copy(); p[..., 1] -= over * np.where(a < .98, 1, .85) * (name not in WHOLE)
+        p = p.copy(); p[..., 1] -= over * np.where(a < .98, 1, .85) * (name not in WHOLE + DARK)
         c = np.dstack([p * a[..., None], a * 255]).clip(0, 255).astype(np.uint8); m = a > .3
         r, t = np.where(m.sum(1) > 1)[0], np.where(m.sum(0) > 1)[0]; box = [min(box[0], t[0]), min(box[1], r[0]), max(box[2], t[-1] + 1), max(box[3], r[-1] + 1)]; ims.append(c)
     bw, bh = box[2] - box[0], box[3] - box[1]; s = min(1, BOX / max(bw, bh)); w2, h2 = max(2, int(bw * s)), max(2, int(bh * s)); frames = []

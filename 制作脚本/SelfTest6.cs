@@ -57,7 +57,7 @@ static partial class SelfTest
         }
         if (part == "shop")
         {
-            set.Drop = set.Gods = true; set.Fuss = false; Must(p.Shop("香炉") != null, "没钱买不了：" + p.Shop(Pet.Goods[0].Name)); foreach (Good g in Pet.Goods) { p.DropAll(); Run6(p, 2, () => false); p.memo["货币 " + Purse.Names[g.Kind]] = "999"; string no = p.Shop(g.Name); int paid = 999 - p.Coffer[g.Kind]; Must(no == null ? paid == g.Cost : paid == 0, g.Name + "：" + (no ?? "买成了") + "，花了 " + paid + (g.Wear ? "，头上 " + p.Wearing : "")); Run6(p, 3, () => false); if (g.Wear) { p.Shop(g.Name); Must(p.Wearing == null && p.Shop(g.Name) == null && p.Coffer[g.Kind] == paid * 0 + 999 - g.Cost, "   摘了再戴不要钱"); } }
+            set.Drop = set.Gods = true; set.Fuss = false; Must(p.Shop("香炉") != null, "没钱买不了：" + p.Shop(Pet.Goods[0].Name)); foreach (Good g in Pet.Goods) { p.DropAll(); Run6(p, 2, () => false); p.memo["货币 " + Purse.Names[g.Kind]] = "999"; string no = p.Shop(g.Name); int paid = 999 - p.Coffer[g.Kind]; Must(no == null ? paid == g.Cost : paid == 0, g.Name + "：" + (no ?? "买成了") + "，花了 " + paid + (g.Wear ? "，头上 " + p.Wearing : "")); Run6(p, 3, () => false); if (g.Wear) { int c9 = p.Coffer[g.Kind]; p.Shop(g.Name); Must(p.Wearing == null && p.Shop(g.Name) == null && p.Coffer[g.Kind] == c9, "   摘了再戴不要钱"); } }
             for (int i = 0; i < Pad.Tabs.Length; i++) { List<PadRow> r = p.PadRows(i); Must(r.Count > 0, Pad.Tabs[i] + " " + r.Count + " 行：" + string.Join("｜", r.Take(4).Select(x => x.Title + (x.Right == "" ? "" : " " + x.Right)).ToArray())); } Log("错了 " + bad6 + " 处"); return true;
         }
         if (part == "pics")   // 看一眼画面：街坊本五页、每顶帽子、提问牌。只存自己的窗口，不截桌面
