@@ -72,7 +72,7 @@ partial class Pet
         Memory1[] mem = Mems(); Memory1[] old = mem.Where(m => m.Day != "" && m.Day != Memo.Day(now)).ToArray(); if (old.Length > 0) { Memory1 m = old[rnd.Next(old.Length)]; add("记得", "你想起主人" + (int)(now.Date - DateTime.Parse(m.Day)).TotalDays + " 天前说过的事：「" + m.Text + "」。顺着问一句后来怎么样了，或者拿它打趣，别复述原话"); add("记得", "你想起一件主人的事：「" + mem[rnd.Next(mem.Length)].Text + "」。借它起个话头"); }
         foreach (News n in town.On(now).Take(2)) add("街坊", "街上刚传开一件事：" + n.Text + "。拿来跟主人嚼舌根");
         Quest q = quests.Open.OrderByDescending(x => (double)x.Have / x.Need).FirstOrDefault(); if (q != null) add("委托", (q.Mine ? "你有个心愿" : q.Who + "托主人的事") + "：" + q.Brief + "，现在 " + q.Have + "/" + q.Need + "。催一句，或者替它说情");
-        string saga = SagaBrief(true); if (saga != "") add("大戏", "聊聊连载的大戏，猜猜后面怎么演。" + saga.Trim());
+        string land1 = FarmBrief(); if (land1 != "") add("地", "说一句花盆里的菜：" + land1.Trim()); if (Num1("擂台分") > 0) add("擂台", "聊一句擂台，吹自己或者数落上回那场：" + RingBrief().Trim()); string saga = SagaBrief(true); if (saga != "") add("大戏", "聊聊连载的大戏，猜猜后面怎么演。" + saga.Trim());
         string foe = Pals(false).FirstOrDefault(), pal = Pals(true).FirstOrDefault(); if (foe != null) add("仇", "说一句" + foe + "的坏话，要有来由：" + Ledger(bonds.Get(foe))); if (pal != null) add("友", "念叨一句" + pal + "，想它了，或者吹一吹你俩的交情");
         if (Wearing != null) add("行头", "你头上戴着「" + Wearing + "」，得意或者嫌弃一句"); string day = diary.Tell(Now); if (day != "") add("日记", "从今天的经历里挑一件说：" + day);
         int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger > 60) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
@@ -84,7 +84,7 @@ partial class Pet
     // 新加的处境：街坊、委托、大戏、行头、节日
     string Around()
     {
-        StringBuilder s = new StringBuilder(TownBrief()).Append(QuestBrief()).Append(SagaBrief(true)); if (Wearing != null) s.Append("\n你头上戴着「").Append(Wearing).Append("」。"); Fete f = Fete.On(Today()); if (f != null) s.Append("\n今天是").Append(f.Name).Append("。");
+        StringBuilder s = new StringBuilder(MindFacts()).Append(GroupBrief()); if (Wearing != null) s.Append("\n你头上戴着「").Append(Wearing).Append("」。"); Fete f = Fete.On(Today()); if (f != null) s.Append("\n今天是").Append(f.Name).Append("。");
         if (Medals > 0) s.Append("\n你俩一共攒了 ").Append(Medals).Append(" 张奖状。"); string[] a = set.Alarms.Where(x => x > Today()).OrderBy(x => x).Take(3).Select(x => Clock(x, Today()) + " " + (AlarmWords(x) ?? "闹铃")).ToArray(); if (a.Length > 0) s.Append("\n主人定过：").Append(string.Join("；", a)).Append("。"); return s.ToString();
     }
 

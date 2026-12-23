@@ -1046,7 +1046,7 @@ partial class Pet : Layered
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "轮椅.png"))) wheel = Scale(b, b.Size, 0, 0);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "韭菜盒子.png"))) foodImg = Fit(b, 92);
         coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt"));
-        town = new Town(s.Path == null ? null : Path.Combine(Program.Dir, "街坊.txt"), Path.Combine(Program.Dir, "街坊事.txt")); quests = new Quests(s.Path == null ? null : Path.Combine(Program.Dir, "委托.txt")); diary.Heard = Counted;
+        town = new Town(s.Path == null ? null : Path.Combine(Program.Dir, "街坊.txt"), Path.Combine(Program.Dir, "街坊事.txt")); quests = new Quests(s.Path == null ? null : Path.Combine(Program.Dir, "委托.txt")); crowd = new Crowd(s.Path == null ? null : Path.Combine(Program.Dir, "街坊群.txt"), Path.Combine(Program.Dir, "群里的话.txt")); diary.Heard = Counted;
         bombImg = DrawBomb(); handImg = new Bitmap(Path.Combine(Program.Dir, "欧内的手.png")); iceImg = new Bitmap(Path.Combine(Program.Dir, "冰.png"));
         keys = new Keys(i => Note(Octave(1), i, true)) { Owner = this }; stage = new Stage(StageClick) { Owner = this };   // 认了主人，点道理的时候才不会被它盖住
         Hunger = set.Hunger; Mood = set.Mood;
@@ -1122,7 +1122,7 @@ partial class Pet : Layered
     {
         timer.Stop(); if (ears != null) ears.Dispose(); if (board != null) board.Close(); Arm(false); voice.Stop(); voice.Out.Close(); guestOut.Close(); tray.Visible = false; tray.Dispose();
         if (!Leaving) Remember();
-        memo.Save(); if (dex != null) dex.Close(); dexOut.Close(); if (pad != null) pad.Close(); diary.Save(); bonds.Save(); town.Save(); quests.Save(); Disk.Flush(); ClearProps(); CloseMore(); band.Close(); keys.Close(); stage.Close();
+        memo.Save(); if (dex != null) dex.Close(); dexOut.Close(); if (pad != null) pad.Close(); if (ring != null) ring.Close(); if (groupWin != null) groupWin.Close(); if (pots != null) pots.Close(); crowd.Save(); diary.Save(); bonds.Save(); town.Save(); quests.Save(); Disk.Flush(); ClearProps(); CloseMore(); band.Close(); keys.Close(); stage.Close();
         base.OnFormClosed(e);
     }
 
@@ -1136,7 +1136,7 @@ partial class Pet : Layered
     // 平时也存：以前心情、饿不饿、站哪儿只在退出时存，断电、被系统杀掉就回到上次开机的样子
     double keepAt = 120;
     void KeepStep(double t) { if (t < keepAt) return; keepAt = t + 300; if (!down && !Flying && !Out && !Merged) Remember(); bonds.Save(); memo.Save(); diary.Save(); town.Save(); quests.Save(); }
-    public void SaveAll() { if (!Leaving && !Out) Remember(); bonds.Save(); memo.Save(); diary.Save(); town.Save(); quests.Save(); Disk.Flush(); }
+    public void SaveAll() { if (!Leaving && !Out) Remember(); bonds.Save(); memo.Save(); diary.Save(); town.Save(); quests.Save(); crowd.Save(); Disk.Flush(); }
     public void Halt() { timer.Stop(); tray.Visible = false; }
     void Remember()
     {
@@ -1484,7 +1484,7 @@ partial class Pet : Layered
             if (fleeUntil > 0 && !down) { if (Fleeing) Run(t, dt); else { fleeUntil = -1; rubOk = t + 4; Launch(0, 0); } }
             if (Flying) Fly(dt);
             NukeStep(t, dt); SlotStep(t, dt); Fuss(t); CallStep(t); HoverStep(t); PerformStep(t); BrainStep(t, dt); GuestStep(t, dt); AiStep(t); MoreStep(t, dt); WorkStep(t); GuardStep(t); TellStep(t); PerchStep(t, dt); MemoryStep(t); GiftStep(t, dt); ScriptStep(t);
-            TossStep(t); SoloStep(t); AskStep(t); TownStep(t); QuestStep(t); MedalStep(t); DailyStep(t); MindStep(t); KeepStep(t);
+            TossStep(t); SoloStep(t); AskStep(t); TownStep(t); QuestStep(t); MedalStep(t); DailyStep(t); MindStep(t); FarmStep(t); GroupStep(t); KeepStep(t);
             foreach (Food f in foods.ToArray())
             {
                 f.Fall(dt, t, ScreenAt(f.Center).WorkingArea.Bottom - (int)f.Sink, 1500); f.Glow(t); if (Catch(f)) continue;

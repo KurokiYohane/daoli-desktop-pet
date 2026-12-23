@@ -12,7 +12,7 @@ class PadRow { public string Title, Note = "", Right = "", Button; public double
 class Pad : Form
 {
     class Sheet : Panel { public Sheet() { DoubleBuffered = true; ResizeRedraw = true; } }
-    public static readonly string[] Tabs = { "委托", "街坊事", "大戏", "杂货铺", "奖状" };
+    public static readonly string[] Tabs = { "委托", "街坊事", "大戏", "杂货铺", "奖状", "韭菜地", "擂台" }; public const int Farm = 5, Arena = 6;
     readonly Pet pet; readonly Bitmap[] icons; readonly float d = Layered.dpi; readonly Sheet page, top; readonly Timer tick = new Timer { Interval = 1000 }; int tab, over = -1, overTab = -1; List<PadRow> rows = new List<PadRow>(); string said = ""; DateTime saidAt;
     readonly Font big, mid, small;
     public Pad(Pet pet, Bitmap[] icons, int tab)
@@ -94,6 +94,7 @@ partial class Pet
         {
             foreach (bool wear in new[] { false, true }) { l.Add(Head1(wear ? "行头" : "吃的用的")); foreach (Good g0 in Goods.Where(g => g.Wear == wear)) { Good g = g0; bool own = wear && memo["行头 " + g.Name] != null, on = Wearing == g.Name; l.Add(new PadRow { Title = g.Name, Note = own ? on ? "正戴着" : "在柜子里" : g.Name == "看门锁" && Locked ? "锁着呢，到 " + Clock(DateTime.ParseExact(memo["锁到"], "yyyyMMddHHmm", null), Today()) : g.Tip, Hat = wear ? g.Name : null, Kind = own ? -1 : g.Kind, Button = own ? on ? "摘下来" : "戴上" : g.Cost.ToString(), Can = own || Coffer[g.Kind] >= g.Cost, Do = () => Shop(g.Name) }); } }
         }
+        else if (tab == Pad.Farm) return FarmRows(); else if (tab == Pad.Arena) return RingRows();
         else { l.Add(Head1("攒了 " + Medals + " / " + Badge.All.Length + " 张")); foreach (Badge b in Badge.All.OrderByDescending(b => HasMedal(b.Name)).ThenByDescending(b => b.Need == 0 ? 0 : (double)Has(b) / b.Need)) { bool has = HasMedal(b.Name); l.Add(new PadRow { Title = has || b.Need > 0 ? b.Name : "？？？", Note = has || b.Need > 0 ? b.How : "得撞上了才知道", Right = has ? memo["奖状 " + b.Name] : b.Need > 0 ? Math.Min(Has(b), b.Need) + " / " + b.Need : "", Bar = has || b.Need == 0 ? -1 : (double)Has(b) / b.Need, Dim = !has }); } }
         return l;
     }

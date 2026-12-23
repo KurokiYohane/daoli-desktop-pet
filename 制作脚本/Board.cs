@@ -46,7 +46,7 @@ class Board : Layered
         if (stocking) return; stocking = true; int box = (int)(58 * u); foreach (string n in leaves.Select(l => l.Sign).Concat(leaves.SelectMany(l => l.Tiles()).Select(t => t.Sign)).Where(n => !string.IsNullOrEmpty(n)).Distinct()) goods[n] = null; string[] all = goods.Keys.ToArray();
         System.Threading.Tasks.Task.Run(() => { foreach (string n in all) { Bitmap b = null; try { b = Look(n, box); } catch (Exception) { } lock (goods) goods[n] = b; stocked++; } });
     }
-    static Bitmap Look(string n, int box)
+    public static Bitmap Look(string n, int box)
     {
         string png = Path.Combine(Program.Dir, n + ".png"), pet = Creature.PathOf(n, ".pet"); if (File.Exists(png)) using (Bitmap b = new Bitmap(png)) return Trim(b, box); if (!File.Exists(pet)) return null;
         using (Animation a = new Animation(pet)) { a.Seek(0, 110); using (Bitmap b = a.Now.ToBitmap()) return Trim(b, box); }
@@ -233,6 +233,9 @@ partial class Pet
             Flip("奥利安狒", "自己找事", "没人理的时候自己念叨、溜达、找吃的", () => set.Fuss, delegate { set.Fuss = !set.Fuss; }),
             Push1("唢呐电棍", "加首歌", "挑 .mid 给它弹，直接拖到它身上也行", AskSong),
             Push1("益虫观察", "古神图鉴", "见过哪些古神，和它们关系怎么样", OpenDex),
+            Push1("小花花", "韭菜地", "种菜、浇水、下锅、端给客人", () => OpenPad(Pad.Farm)),
+            Push1("开大啊", "擂台", "挑个熟的古神替你上", () => OpenPad(Pad.Arena)),
+            Push1("并集", "街坊群", "古神们的群，你也能说话、发红包", OpenGroup),
             Push1("说的老理", "怎么玩", "所有玩法怎么触发", delegate { MessageBox.Show(Help, "说的道理怎么玩"); }) };
         Tile[] with = {
             new Tile { Sign = "跳脸", Name = "闹铃", Tip = "到点哇袄跳脸", Do = () => board.GoTo("闹铃") },
@@ -241,7 +244,7 @@ partial class Pet
             Flip("边牧", "出门打工", "你走开了，它也出门打工", () => set.Job, delegate { set.Job = !set.Job; }),
             Flip("说的夜鹭", "晚上报数", "你快歇了的时候报一次，一天一次", () => set.Card, delegate { set.Card = !set.Card; }),
             Push1("武器说的道理", "看战绩", "现在就看今天的战绩", ShowCard),
-            Push1("说的真理", "街坊本", "委托、街坊的事、大戏、杂货铺、奖状", () => OpenPad(0)),
+            Push1("说的真理", "街坊本", "委托、街坊的事、大戏、铺子、奖状", () => OpenPad(0)),
             Push1("曼波道理", "说句话", "打字跟它聊，也能让它办事", OpenAsk),
             Push1("草莓", "你的生日", "告诉它是哪天，只记在这台电脑上", AskBirthday) };
         Tile[] talk = {

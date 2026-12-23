@@ -23,13 +23,20 @@ class Job
         new Job { Kind = "登高", Event = "坐上窗口", Low = 1, High = 2, Say = "我想看道理坐高处，它往下看的样子特别傻", Brief = "把道理放到窗口上坐 {n} 次", Thanks = "看见了，真傻，值了" },
         new Job { Kind = "戳它", Event = "点它", Low = 40, High = 100, Each = 10, Foe = true, Say = "道理上回惹我了，你替我多戳它几下", Brief = "戳道理 {n} 下", Thanks = "听说它让你戳得不行，解气" },
         new Job { Kind = "扔它", Event = "扔它", Low = 3, High = 6, Foe = true, Say = "我看道理不顺眼，你把它扔远点，给我出出气", Brief = "扔道理 {n} 次", Thanks = "扔得好，我在家都听见响了" },
+        new Job { Kind = "看菜", Event = "收菜", Low = 3, High = 6, Say = "我就爱看人种地，你种点啥让我看看", Brief = "从花盆里收 {n} 份菜", Thanks = "长得真好，我昨天在你地头蹲了半天" },
+        new Job { Kind = "尝菜", Event = "请客吃饭", Low = 1, High = 2, Say = "都说你会做饭，端一盘给街坊尝尝，我听个反响", Brief = "给来串门的端 {n} 盘菜", Thanks = "反响不错，没人住院" },
+        new Job { Kind = "研究", Event = "新菜", Low = 1, High = 1, Say = "你就不能做点我没听说过的菜吗", Brief = "试出 {n} 道新菜", Thanks = "这菜名我记本子上了，字都不会写" },
+        new Job { Kind = "押擂", Event = "擂台赢了", Low = 1, High = 3, Say = "我在擂台押了你，全部家当，你看着办", Brief = "打赢 {n} 场擂台", Thanks = "翻本了，我又是有家当的人了" },
         new Job { Kind = "想吃铜钱", Event = "铜钱盒子", Low = 1, High = 1, Mine = true, Say = "我今天就想吃一个铜钱的", Brief = "让道理吃到 1 个铜钱盒子", Thanks = "铜钱的就是不一样，咬着硌牙" },
         new Job { Kind = "想听琴", Event = "弹音", Low = 30, High = 60, Each = 10, Mine = true, Say = "今天想听你弹琴，弹错了我不笑", Brief = "弹 {n} 个音给道理听", Thanks = "弹错七个，我数了，没笑" },
         new Job { Kind = "想见人", Event = "见:*", Low = 1, High = 1, Mine = true, Say = "我想{他}了，别告诉它是我说的", Brief = "等{他}来，或者请它来", Thanks = "人来了就行，我可没想它" },
         new Job { Kind = "想吃饱", Event = "喂它", Low = 3, High = 5, Mine = true, Say = "今天能不能让我吃顿饱的", Brief = "喂道理 {n} 个盒子", Thanks = "饱了，明天的事明天再饿" },
         new Job { Kind = "想清静", Event = "请走古神", Low = 1, High = 2, Mine = true, Say = "今天谁来都不见，你帮我请走几个", Brief = "右键请走 {n} 只古神", Thanks = "清静了，怎么又有点无聊" },
         new Job { Kind = "想赢", Event = "中奖", Low = 1, High = 2, Mine = true, Say = "今天手感热，非中一把不可", Brief = "喂道理抽奖，中 {n} 次", Thanks = "看见没，实力" },
-        new Job { Kind = "想干活", Event = "干活分钟", Low = 25, High = 50, Each = 5, Mine = true, Say = "你今天能不能开个工，我想当一回监工", Brief = "开工，干满 {n} 分钟", Thanks = "监工真累，主要是眼睛累" } };
+        new Job { Kind = "想干活", Event = "干活分钟", Low = 25, High = 50, Each = 5, Mine = true, Say = "你今天能不能开个工，我想当一回监工", Brief = "开工，干满 {n} 分钟", Thanks = "监工真累，主要是眼睛累" },
+        new Job { Kind = "想吃热的", Event = "吃你做的", Low = 1, High = 1, Mine = true, Say = "盒子吃腻了，今天想吃口你做的", Brief = "做一盘菜给道理吃", Thanks = "热的，烫嘴，我没有嘴，但是烫" },
+        new Job { Kind = "想看打架", Event = "擂台赢了", Low = 1, High = 2, Mine = true, Say = "今天想上擂台露个脸，我脸大，露得全", Brief = "打赢 {n} 场擂台", Thanks = "露着了，全街都看见了" },
+        new Job { Kind = "想热闹", Event = "群里说话", Low = 2, High = 4, Mine = true, Say = "群里太冷清了，你去说两句", Brief = "在街坊群里说 {n} 句话", Thanks = "热闹了，就是没人提我" } };
     public static Job Of(string kind) { return All.FirstOrDefault(j => j.Kind == kind); }
 }
 
@@ -86,12 +93,12 @@ class Quests
 partial class Pet
 {
     public Quests quests; Quest offered; double questAt = 40; public string ForceJob;   // ForceJob：测试用
-    static readonly string[] Street = { "托事", "谢礼", "捎信", "剧情", "拜年" };
+    static readonly string[] Street = { "托事", "谢礼", "捎信", "剧情", "拜年", "帮浇", "拔菜" };
 
     // 每件事都从这儿过一遍：委托、奖状。日记记一笔就会到这里
     void Counted(string e, int n)
     {
-        if (quests == null) return; Tally(e, n);
+        if (quests == null) return; Tally(e, n); GroupHears(e);
         foreach (Quest q in quests.On(e, n, Today())) QuestDone(q); quests.Save();
     }
     public void Counts(string e, int n) { Counted(e, n); }   // 测试用
@@ -146,7 +153,7 @@ partial class Pet
     string StreetErrand()
     {
         if (quests == null || cause != null && (cause.Kind == "剧情" || cause.Kind == "拜年")) return null; string n = god.Name, day = Memo.Day(Today());
-        if (quests.Owed.Any(q => q.Who == n)) return "谢礼";
+        if (quests.Owed.Any(q => q.Who == n)) return "谢礼"; string farm = FarmErrand(); if (farm != null) return farm;
         string[] v = (memo["托事"] ?? "").Split(' '); int did; if (v.Length != 2 || v[0] != day || !int.TryParse(v[1], out did)) did = 0;
         if ((ForceJob != null || did < 4 && rnd.Next(100) < 45) && quests.Open.Count(q => !q.Mine) < Quests.Most && !quests.Open.Any(q => q.Who == n))
         {
@@ -161,7 +168,7 @@ partial class Pet
     bool StreetStep(string what, double t, double p, double dt, double tx, double ty)
     {
         double k = Math.Min(1, dt * 5); gx += (tx - gx) * k; gy += (ty - gy) * k; string n = god.Name; if (!didIt) { didIt = true; streetN = 0; streetAt = t + .4; if (what == "剧情") SagaBegin(); }
-        if (what == "剧情") return SagaStep(t, p); if (t < streetAt || Asking || voice.Out.Playing && t < streetAt + 5 || script.Count > 0 && t < streetAt + 8) return p > 60; int s = streetN++; bool free = !down && !Flying && !Leaving;
+        if (what == "剧情") return SagaStep(t, p); if (what == "帮浇" || what == "拔菜") return p > 40 || FarmAct(what, t, dt, ty); if (t < streetAt || Asking || voice.Out.Playing && t < streetAt + 5 || script.Count > 0 && t < streetAt + 8) return p > 60; int s = streetN++; bool free = !down && !Flying && !Leaving;
         if (what == "托事")
         {
             if (offered == null || offered.Who != n) return true;
