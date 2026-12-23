@@ -50,7 +50,7 @@ static partial class SelfTest
             string only = Environment.GetEnvironmentVariable("PET_SAGA"); foreach (Saga s in p.Sagas.Where(x => string.IsNullOrEmpty(only) || only.Split(',').Contains(x.Name)).ToArray()) foreach (int pick in new[] { 0, 1 })
             {
                 p.DropAll(); p.ForceAnswer = pick; bool ok = p.StartSaga(s.Name); int parts = 0; string at = null; double start = p.Now; List<string> path = new List<string>(); string seen = null;
-                for (int i = 0; i < 9 && p.memo["连载"] != null; i++) { skew += 20 * 3600; at = p.memo["连载"].Split('|')[1]; path.Add(at); p.DropAll(); if (!p.Invite()) { Run6(p, 20, () => false); if (!p.Invite()) { Must(false, s.Name + " " + at + " 请不来人：" + p.WhyNot); break; } } string now = p.memo["连载"], d0 = null; List<string> did = new List<string>(); Run6(p, 260, () => { string d = p.Visit + (p.Doing ?? "") + "<" + p.Fate1 + ">" + p.Thief; if (d != d0) { d0 = d; did.Add(((int)p.Now) + ":" + d); } if (did.Count > 3 && p.Guest == null) return true; if (p.OnAir != null) seen = p.OnAir; return p.memo["连载"] != now; }); if (p.memo["连载"] == now) { Must(false, s.Name + " 第" + at + "集没演成 " + string.Join("｜", did.ToArray())); break; } parts++; }
+                for (int i = 0; i < 9 && p.memo["连载"] != null; i++) { skew += 20 * 3600; at = p.memo["连载"].Split('|')[1]; path.Add(at); p.DropAll(); p.CalmUntil = 0; if (!p.Invite()) { Run6(p, 20, () => false); p.CalmUntil = 0; if (!p.Invite()) { Must(false, s.Name + " " + at + " 请不来人：" + p.WhyNot); break; } } string now = p.memo["连载"], d0 = null; List<string> did = new List<string>(); Run6(p, 260, () => { string d = p.Visit + (p.Doing ?? "") + "<" + p.Fate1 + ">" + p.Thief; if (d != d0) { d0 = d; did.Add(((int)p.Now) + ":" + d); } if (did.Count > 3 && p.Guest == null) return true; if (p.OnAir != null) seen = p.OnAir; return p.memo["连载"] != now; }); if (p.memo["连载"] == now) { Must(false, s.Name + " 第" + at + "集没演成 " + string.Join("｜", did.ToArray())); break; } parts++; }
                 Must(ok && p.memo["连载"] == null && parts > 0, "《" + s.Name + "》选" + (pick + 1) + "：" + string.Join("→", path.ToArray()) + "，演了 " + ((p.Now - start) / 60).ToString("0.0") + " 分钟"); p.memo["连载"] = null;
             }
             Log("错了 " + bad6 + " 处"); return true;
@@ -62,9 +62,9 @@ static partial class SelfTest
         }
         if (part == "pics")   // 看一眼画面：街坊本五页、每顶帽子、提问牌。只存自己的窗口，不截桌面
         {
-            set.Fuss = set.Gods = set.Drop = false; Pump(2500, () => false); foreach (string n in Purse.Names) p.memo["货币 " + n] = "300"; p.bubble.Hush(0);
+            set.Fuss = set.Gods = set.Drop = false; Pump(2500, () => false); foreach (string n in Purse.Names) p.memo["货币 " + n] = "999"; p.bubble.Hush(0);
             for (int i = 0; i < Pad.Tabs.Length; i++) { p.OpenPad(i); Album(p.PadWindow, Path.Combine(into, "pad" + i + ".png")); } p.PadWindow.Close();
-            Good[] hats = Pet.Goods.Where(g => g.Wear).ToArray(); int W = 260, H = 380; using (Bitmap sheet = new Bitmap(W * 7, H * 2)) using (Graphics g = Graphics.FromImage(sheet))
+            Good[] hats = Pet.Goods.Where(g => g.Wear).ToArray(); int W = 260, H = 380; using (Bitmap sheet = new Bitmap(W * 7, H * 3)) using (Graphics g = Graphics.FromImage(sheet))
             {
                 g.Clear(Color.FromArgb(120, 150, 170)); Action<int, Layered[]> put = (i, l) => { Point o = new Point(p.Left + p.Width / 2 - W / 2, p.Bottom - H + 6); g.SetClip(new Rectangle(i % 7 * W, i / 7 * H, W, H)); foreach (Layered x in l) if (x != null && x.Visible) using (Bitmap b = x.Picture()) if (b != null) g.DrawImageUnscaled(b, i % 7 * W + x.Left - o.X, i / 7 * H + x.Top - o.Y); };
                 for (int i = 0; i < hats.Length; i++) { p.Shop(hats[i].Name); Pump(600, () => false); p.bubble.Hush(0); Pump(250, () => false); put(i, new Layered[] { p, p.HatWindow }); } p.Shop(hats[hats.Length - 1].Name); sheet.Save(Path.Combine(into, "hats.png"));

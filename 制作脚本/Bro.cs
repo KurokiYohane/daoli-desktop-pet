@@ -16,7 +16,7 @@ partial class Pet
     {
         Bond b = bonds.Get(who); int was = b.Love; b.Love = Math.Max(-100, Math.Min(100, was + d)); d = b.Love - was; if (d == 0) return;
         if (Spot(who) != null) { if (heartTag == null) heartTag = new MoodTag(Pink) { Owner = this }; if (heartWho != who) { heartWho = who; heartTag.Clear(); } heartTag.TopMost = set.Top; heartTag.Add(Close1, d, Now); }
-        if (was < Bro && b.Love >= Bro && Guest == who && visit != 4 && visit != 5 && visit != 6 && visit != 7) After(1.2, () => { if (Guest == who && Tie.Love >= Bro) { if (!voice.Out.Playing) SayFile("我们肯定是好兄弟啊"); plan.Clear(); plan.Enqueue("合体"); } });
+        if (was < Bro && b.Love >= Bro && Guest == who && visit != 4 && visit != 5 && visit != 6 && visit != 7) After(1.2, () => { if (Guest == who && Tie.Love >= Bro) { if (!voice.Out.Playing) SayFile("我们肯定是好兄弟啊"); if (!plan.Any(x => Street.Contains(x))) plan.Clear(); plan.Enqueue("合体"); } });   // 来办正事的先把事办完
     }
     // 它现在在屏幕哪儿（不在就是 null）
     Point? Spot(string who)
