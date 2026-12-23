@@ -113,7 +113,7 @@ class Pots : Layered
 
 partial class Pet
 {
-    public const int PlotCount = 3; Plot[] land; Pots pots; double farmAt = 3; bool potsHeld; public Layered PotsWindow { get { return pots; } }
+    public const int PlotCount = 3; Plot[] land; Pots pots; double farmAt = 3; bool[] rang, begged; bool potsHeld; public Layered PotsWindow { get { return pots; } }
     public Plot[] Land { get { if (land == null) land = Enumerable.Range(0, PlotCount).Select(i => Plot.Read(memo["地 " + i])).ToArray(); return land; } }
     void KeepLand() { for (int i = 0; i < PlotCount; i++) memo["地 " + i] = Land[i].Empty ? null : Land[i].ToString(); memo.Save(); }
     public int Bag(string crop) { int v; return int.TryParse(memo["菜 " + crop] ?? "0", out v) ? Math.Max(0, v) : 0; }
@@ -124,7 +124,7 @@ partial class Pet
     void FarmStep(double t)
     {
         if (t < farmAt) return; farmAt = t + (pots != null && pots.Visible ? 5 : 20); if (Land.All(p => p.Empty)) { if (pots != null && pots.Visible) pots.Hide(); return; }
-        bool[] was = Land.Select(p => p.Ripe).ToArray(), dry = Land.Select(p => p.Dry).ToArray(); GrowAll(); bool ripe = false, thirsty = false; for (int i = 0; i < PlotCount; i++) { if (Land[i].Ripe && !was[i]) { ripe = true; RipeNow(Land[i]); } if (Land[i].Dry && !dry[i]) thirsty = true; } if (ripe || thirsty) KeepLand();
+        if (rang == null) { rang = Land.Select(p => p.Ripe).ToArray(); begged = Land.Select(p => p.Dry).ToArray(); } GrowAll(); bool ripe = false, thirsty = false; for (int i = 0; i < PlotCount; i++) { if (Land[i].Ripe && !rang[i]) { ripe = true; RipeNow(Land[i]); } if (Land[i].Dry && !begged[i]) thirsty = true; rang[i] = Land[i].Ripe; begged[i] = Land[i].Dry; } if (ripe || thirsty) KeepLand();
         ShowPots(); if (thirsty && !ripe) FarmTalk("地干了", "地都裂了，比我嘴还干", "浇口水呗，点一下花盆就行");
     }
     void ShowPots()
@@ -133,7 +133,7 @@ partial class Pet
         if (pots == null) pots = new Pots(PotClick, x => { memo["花盆位置"] = x.ToString(); memo.Save(); }) { Owner = this }; pots.TopMost = set.Top; int px; Rectangle a = Screen.PrimaryScreen.WorkingArea; int wide = (int)(Pots.Each * PlotCount * dpi); if (!int.TryParse(memo["花盆位置"], out px) || !Screen.AllScreens.Any(s => px >= s.WorkingArea.Left - 8 && px + wide <= s.WorkingArea.Right + 8)) px = a.Left + (int)(24 * dpi);
         Rectangle on = Screen.FromPoint(new Point(px + wide / 2, a.Top + a.Height / 2)).WorkingArea; pots.Put(Land, px, on.Bottom);
     }
-    void RipeNow(Plot p) { Post("地里熟了", null, p.Kind); FarmTalk("地里熟了", p.Kind + "熟了，闻着像我的", "点花盆就收，手慢了可有人惦记"); }
+    public int Rung; void RipeNow(Plot p) { Rung++; Post("地里熟了", null, p.Kind); FarmTalk("地里熟了", p.Kind + "熟了，闻着像我的", "点花盆就收，手慢了可有人惦记"); }
     // 地里的事顺嘴说一句，说不上就算了，不追着念叨
     void FarmTalk(string when, params string[] says) { if (!Idle || asleep || Sulking || Working || Posing || Asking || guest != null || voice.Out.Playing || bubble.Active(Now) || !Free() || HushNow) return; Tell(new Script { When = when, Raw = when, Says = says.Select((s, i) => new Seg { Text = s, Acts = i == 0 ? new[] { "扭" } : new string[0] }).ToList() }, true); }
     void PotClick(int i, bool right)
