@@ -18,7 +18,7 @@ Windows 10 / 11，64 位，免费
 
 ## 安装
 
-1. 下载 [`DaoliPet-Setup.exe`](../../releases/latest/download/DaoliPet-Setup.exe)（160 MB）。
+1. 下载 [`DaoliPet-Setup.exe`](../../releases/latest/download/DaoliPet-Setup.exe)（170 MB）。
 2. 双击，点「一键安装」。不要管理员权限，桌面上会多一个图标。
 3. Windows 可能会弹「已保护你的电脑」，因为安装包没买签名。点「更多信息」→「仍要运行」。不放心可以先对一下 Release 页面上写的 SHA-256，或者自己从源码编译。
 
@@ -125,7 +125,7 @@ Windows 10 / 11，64 位，免费
 powershell -ExecutionPolicy Bypass -File 制作脚本\build.ps1
 ```
 
-动画、语音和图片都在发布文件里，仓库只放代码和文字。
+动画、语音和图片都在发布文件里，仓库主要放代码和文字，`新素材` 里另存了一份 1.2 新古神的动画。
 
 ## 说明
 
