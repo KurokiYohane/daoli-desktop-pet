@@ -11,7 +11,7 @@ using System.Threading;
 static partial class SelfTest
 {
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, int flags, IntPtr extra);
-    static void Album(System.Windows.Forms.Form f, string file) { Pump(250, () => false); using (System.Drawing.Bitmap b = new System.Drawing.Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new System.Drawing.Rectangle(System.Drawing.Point.Empty, b.Size)); b.Save(file); } }
+    static void Album(System.Windows.Forms.Form f, string file) { for (int k = 0; k < 3; k++) { using (System.Drawing.Bitmap w = new System.Drawing.Bitmap(f.Width, f.Height)) f.DrawToBitmap(w, new System.Drawing.Rectangle(System.Drawing.Point.Empty, w.Size)); Pump(15000, () => !Faces.Busy); } Pump(250, () => false); using (System.Drawing.Bitmap b = new System.Drawing.Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new System.Drawing.Rectangle(System.Drawing.Point.Empty, b.Size)); b.Save(file); } }
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, int cmd);
     static bool Third(string part, string dir, Pet p, Settings set, List<string> said, Func<string> lines, string png, Rectangle wa)
     {

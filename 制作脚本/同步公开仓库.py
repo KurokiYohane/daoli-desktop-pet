@@ -2,7 +2,7 @@
 # 先跑 安装/打安装包.py。不抄：你的设置日记和 AI key、Uaaaaak 的 MIDI、动画和语音（这些在发布文件里）
 import os, re, sys, json, shutil, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); PET = os.path.dirname(HERE); REPO = os.path.join(os.path.dirname(PET), 'daoli-desktop-pet'); HOME = os.path.expanduser('~')
-TEXT = ('.cs', '.py', '.ps1', '.txt', '.md', '.yaml', '.manifest'); TABLES = ['AI人设.txt', '台词本.txt', '道理的反应.txt', '语音用法.txt', '打工见闻.txt', '语音心情.txt', '古神价钱.txt', '街坊事.txt', '群里的话.txt', '连续剧.txt', '节日.txt', '招牌字-许可.txt', '使用说明.md', '活字印刷/读音.txt']
+TEXT = ('.cs', '.py', '.ps1', '.txt', '.md', '.yaml', '.manifest'); TABLES = ['AI人设.txt', '台词本.txt', '道理的反应.txt', '语音用法.txt', '打工见闻.txt', '语音心情.txt', '古神价钱.txt', '街坊事.txt', '群里的话.txt', '古神语.txt', '连续剧.txt', '节日.txt', '招牌字-许可.txt', '使用说明.md', '活字印刷/读音.txt']
 def copy(rel):
     a, b = os.path.join(PET, rel), os.path.join(REPO, rel); os.makedirs(os.path.dirname(b), exist_ok=True); d = open(a, 'rb').read()
     if rel.lower().endswith(TEXT):

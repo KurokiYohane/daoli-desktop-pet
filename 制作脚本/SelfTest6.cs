@@ -1,4 +1,4 @@
-// 自测：街坊那一摊。words 本地聊天　town 街坊事　quest 每种委托走一遍　saga 每出戏演到完　shop 杂货铺　week 快进几天　mind 记性和 AI 办事（假接口）
+﻿// 自测：街坊那一摊。words 本地聊天　town 街坊事　quest 每种委托走一遍　saga 每出戏演到完　shop 杂货铺　week 快进几天　mind 记性和 AI 办事（假接口）
 using System;
 using System.Collections.Generic;
 using System.Drawing;

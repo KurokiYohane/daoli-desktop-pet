@@ -70,9 +70,9 @@ partial class Pet
     {
         List<string[]> k = new List<string[]>(); DateTime now = Today(); Action<string, string> add = (id, s) => { if (id != topicWas) k.Add(new[] { id, s }); };
         Memory1[] mem = Mems(); Memory1[] old = mem.Where(m => m.Day != "" && m.Day != Memo.Day(now)).ToArray(); if (old.Length > 0) { Memory1 m = old[rnd.Next(old.Length)]; add("记得", "你想起主人" + (int)(now.Date - DateTime.Parse(m.Day)).TotalDays + " 天前说过的事：「" + m.Text + "」。顺着问一句后来怎么样了，或者拿它打趣，别复述原话"); add("记得", "你想起一件主人的事：「" + mem[rnd.Next(mem.Length)].Text + "」。借它起个话头"); }
-        foreach (News n in town.On(now).Take(2)) add("街坊", "街上刚传开一件事：" + n.Text + "。拿来跟主人嚼舌根");
+        foreach (News n in town.On(now).Take(2)) add("街坊", "动物园里刚传开一件事：" + n.Text + "。拿来跟主人嚼舌根");
         Quest q = quests.Open.OrderByDescending(x => (double)x.Have / x.Need).FirstOrDefault(); if (q != null) add("委托", (q.Mine ? "你有个心愿" : q.Who + "托主人的事") + "：" + q.Brief + "，现在 " + q.Have + "/" + q.Need + "。催一句，或者替它说情");
-        string land1 = FarmBrief(); if (land1 != "") add("地", "说一句花盆里的菜：" + land1.Trim()); if (Num1("擂台分") > 0) add("擂台", "聊一句擂台，吹自己或者数落上回那场：" + RingBrief().Trim()); string saga = SagaBrief(true); if (saga != "") add("大戏", "聊聊连载的大戏，猜猜后面怎么演。" + saga.Trim());
+        string land1 = FarmBrief(); if (land1 != "") add("地", "说一句花盆里的菜：" + land1.Trim()); if (Num1("擂台分") > 0) add("上分", "聊一句上分，吹自己或者甩锅上回那把：" + RingBrief().Trim()); string saga = SagaBrief(true); if (saga != "") add("小剧场", "聊聊连载的小剧场，猜猜后面怎么演。" + saga.Trim());
         string foe = Pals(false).FirstOrDefault(), pal = Pals(true).FirstOrDefault(); if (foe != null) add("仇", "说一句" + foe + "的坏话，要有来由：" + Ledger(bonds.Get(foe))); if (pal != null) add("友", "念叨一句" + pal + "，想它了，或者吹一吹你俩的交情");
         if (Wearing != null) add("行头", "你头上戴着「" + Wearing + "」，得意或者嫌弃一句"); string day = diary.Tell(Now); if (day != "") add("日记", "从今天的经历里挑一件说：" + day);
         int min = senses.Minutes(Now); if (min > 40) add("久坐", "主人连着用了 " + min + " 分钟电脑，绕着弯劝一句，别说教"); if (Hunger > 60) add("饿", "你饿了，地上有 " + foods.Count + " 个盒子，拐着弯要吃的"); add("闲", "说一句你趴在桌面上这会儿注意到的小事，只许说桌面、钟点、你自己这张脸");
@@ -85,7 +85,7 @@ partial class Pet
     string Around()
     {
         StringBuilder s = new StringBuilder(MindFacts()).Append(GroupBrief()); if (Wearing != null) s.Append("\n你头上戴着「").Append(Wearing).Append("」。"); Fete f = Fete.On(Today()); if (f != null) s.Append("\n今天是").Append(f.Name).Append("。");
-        if (Medals > 0) s.Append("\n你俩一共攒了 ").Append(Medals).Append(" 张奖状。"); string[] a = set.Alarms.Where(x => x > Today()).OrderBy(x => x).Take(3).Select(x => Clock(x, Today()) + " " + (AlarmWords(x) ?? "闹铃")).ToArray(); if (a.Length > 0) s.Append("\n主人定过：").Append(string.Join("；", a)).Append("。"); return s.ToString();
+        if (Medals > 0) s.Append("\n你俩一共攒了 ").Append(Medals).Append(" 个认证。"); string[] a = set.Alarms.Where(x => x > Today()).OrderBy(x => x).Take(3).Select(x => Clock(x, Today()) + " " + (AlarmWords(x) ?? "闹铃")).ToArray(); if (a.Length > 0) s.Append("\n主人定过：").Append(string.Join("；", a)).Append("。"); return s.ToString();
     }
 
     // ---- 没接 AI，或者断网了：靠本地这点见识来评 ----
@@ -115,7 +115,7 @@ partial class Pet
     public string WriteSaga(string wish)
     {
         if (!ai.Current.Ready) return "得先接上 AI（右键 → AI 设置）"; if (Writing != null) return "正在写，别催"; AiPick k = ai.Current; string rules = SagaRules(), ties = TownBrief(); string[] names = Sagas.Select(s => s.Name).ToArray();
-        string system = "你给桌宠「说的道理」写街坊大戏的剧本。道理是桌面上一张咧嘴笑的脸，爱吃韭菜盒子，嘴硬心软；古神是一群会串门的怪邻居，各有脾气。好笑靠一本正经地较真和前后照应，不靠喊口号，也不写真人、时政和下流话。\n\n格式必须照下面来，程序要读：\n" + rules + "\n\n只交剧本本身，不要解释，不用 markdown。";
+        string system = "你给桌宠「说的道理」写动物园小剧场的剧本。道理是桌面上一张咧嘴笑的脸，爱吃韭菜盒子，嘴硬心软；古神是动物园里一群会串门的怪东西，各有脾气，爱说古神语（哈比下、欧西给、米浴说的道理、欧内的手好汉）。梗从这些里挑：漏送的韭菜盒子和「缺的营养谁补」、带节奏和给房管、打野走位甩锅、开庭、红温、哇袄、吹唢呐送走、我喜欢你你喜欢我。好笑靠一本正经地较真和前后照应，不靠喊口号，也不写真人、时政和下流话。\n\n格式必须照下面来，程序要读：\n" + rules + "\n\n只交剧本本身，不要解释，不用 markdown。";
         List<string> talk = new List<string> { "写一出新的，3 到 5 集，至少一处分岔，每集 4 到 7 句台词，每句三十字以内，角色用「= 熟、仇、贪吃」这类条件来选，别写死名字。「开头」那行不写。剧名别和这些重：" + string.Join("、", names) + "。" + (ties == "" ? "" : "可以借街上真有的事：" + ties.Trim()) + (string.IsNullOrEmpty(wish) ? "" : "\n主人点的题：" + wish) };
         SagaSaid = "正在写…"; Writing = Task.Run(() => { for (int i = 0; ; i++) { string raw = AiClient.Say(k, system, talk, null, true); List<string> bad = new List<string>(); Saga s = Check(raw, bad, names); if (s != null) return s; if (i == 1) throw new AiError("写了两遍都不合格式：" + bad[0]); talk.Add(raw); talk.Add("程序读不了：" + string.Join("；", bad.Take(5).ToArray()) + "。改好，整出重新交。"); } });
         return "写着呢，好了喊你";
@@ -125,7 +125,7 @@ partial class Pet
         if (Writing != null && Writing.IsCompleted)
         {
             Task<Saga> w = Writing; Writing = null; if (w.IsFaulted) { SagaSaid = w.Exception.InnerException.Message; return; } Saga s = w.Result; SagaSaid = "写好了《" + s.Name + "》";
-            try { File.AppendAllText(AiSagaPath, (File.Exists(AiSagaPath) ? "\r\n" : "# AI 写的大戏，格式和「连续剧.txt」一样，不想要哪出就整段删掉\r\n\r\n") + s.Raw.Replace("\n", "\r\n") + "\r\n", Encoding.UTF8); sagaLook = 0; memo.Mark("AI写戏", Today()); Diary1("AI写戏"); } catch (IOException) { SagaSaid = "写好了，但是存不下"; return; } catch (UnauthorizedAccessException) { SagaSaid = "写好了，但是存不下"; return; }
+            try { File.AppendAllText(AiSagaPath, (File.Exists(AiSagaPath) ? "\r\n" : "# AI 写的小剧场，格式和「连续剧.txt」一样，不想要哪出就整段删掉\r\n\r\n") + s.Raw.Replace("\n", "\r\n") + "\r\n", Encoding.UTF8); sagaLook = 0; memo.Mark("AI写戏", Today()); Diary1("AI写戏"); } catch (IOException) { SagaSaid = "写好了，但是存不下"; return; } catch (UnauthorizedAccessException) { SagaSaid = "写好了，但是存不下"; return; }
             if (!Asking && Idle && !Busy) Reply1("新戏写好了，叫《" + s.Name + "》", "等它们上门，咱们搬板凳看", "跳");
         }
     }

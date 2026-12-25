@@ -76,10 +76,10 @@ partial class Pet
         if ((m = Regex.Match(s, @"^(?:忘掉|忘了|别记|不要记得?)[：:，, ]*(.{1,20})$")).Success) { int n = Forget(m.Groups[1].Value); Reply1(n > 0 ? "忘了 " + n + " 条，什么来着？" : "我本来就没记这个"); return true; }
         if (Has(s, "^(清空|清掉|忘掉|忘了|删掉)(刚才|刚刚|之前|所有|全部)?(的)?(聊天|对话|聊的)(记录)?$")) { ClearTalk(); Reply1("刚才聊什么来着", "真忘了，你别考我"); return true; }
         if (Has(s, "^(看看|检查)?(有没有|有)?(新版本?|更新)(没有|吗)?$|^检查更新$")) { LookNew(); LocalSaid = "更新"; return true; }
-        if (Has(s, "^(战绩|今天(的)?战绩|看战绩)")) { ShowCard(); LocalSaid = "战绩"; return true; } if (Has(s, "^(打开)?(街坊本|本子|委托)$")) { OpenPad(0); LocalSaid = "本子"; return true; } if (Has(s, "^(打开)?(杂货铺|商店|买东西)$")) { OpenPad(3); LocalSaid = "铺子"; return true; } if (Has(s, "^(打开)?图鉴$")) { OpenDex(); LocalSaid = "图鉴"; return true; }
+        if (Has(s, "^(战绩|今天(的)?战绩|看战绩)")) { ShowCard(); LocalSaid = "战绩"; return true; } if (Has(s, "^(打开)?(动物园|街坊本|本子|委托|接活)$")) { OpenPad(0); LocalSaid = "本子"; return true; } if (Has(s, "^(打开)?(小卖部|杂货铺|商店|买东西)$")) { OpenPad(3); LocalSaid = "铺子"; return true; } if (Has(s, "^(打开)?图鉴$")) { OpenDex(); LocalSaid = "图鉴"; return true; }
         if (Has(s, "^(去|帮我|给)?(花盆|地里|菜)?浇(一?下)?(水|花|地|菜)")) { string no = WaterAll(); Reply1(no ?? "都浇上了，喝得咕咚咕咚的", null, no == null ? "跳" : null); return true; } if (Has(s, "^(去|帮我)?(收菜|收一?下菜|割韭菜|收韭菜|摘菜)")) { string no = HarvestAll(); if (no != null || !bubble.Active(Now)) Reply1(no ?? "收了，在篮子里"); LocalSaid = "收菜"; return true; }
-        if ((m = Regex.Match(s, "^(?:去|帮我)?种(?:点|一盆|盆|个)?(\\S{1,4})$")).Success && Crop.Of(m.Groups[1].Value) != null) { GrowAll(); int i = Array.FindIndex(Land, x => x.Empty); string no = i < 0 ? "三盆都种着呢" : Sow(i, m.Groups[1].Value); Reply1(no ?? m.Groups[1].Value + "种下了，记得浇水"); return true; }
-        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(去|上|打开?|看看?)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "擂台"; return true; } if (Has(s, "^(打开|看看?)?(街坊)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
+        if ((m = Regex.Match(s, "^(?:去|帮我)?种(?:点|一盆|盆|个)?(\\S{1,4})$")).Success && Crop.Of(m.Groups[1].Value) != null) { GrowAll(); int i = Array.FindIndex(Land, x => x.Empty); string no = i < 0 ? "三盆都种着呢" : Sow(i, Crop.Of(m.Groups[1].Value).Name); Reply1(no ?? Crop.Of(m.Groups[1].Value).Name + "种下了，记得浇水"); return true; }
+        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(打开|去|来)?(上分|上车|来一把|开一把)$|^(去|上|打开?|看看?)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "上分"; return true; } if (Has(s, "^(打开|看看?)?(街坊|动物园)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
         if (Has(s, "^(猜拳|石头剪刀布|剪刀石头布)")) { Finger(); return true; }
         return false;
     }
@@ -113,9 +113,9 @@ partial class Pet
             Reply1(how, b.Stole > 0 ? "它偷过我 " + b.Stole + " 个盒子，我记着呢" : b.Last != "" ? "上回它" + b.Last.Replace("主人", "你").Replace("道理", "我") : "来过 " + b.Met + " 次，每次都空着手", b.Love < -20 ? "乌云" : null); return;
         }
         if (Has(s, "谁.{0,4}偷|盒子.{0,4}(呢|哪|丢)|小偷")) { int n = diary.Today("被偷"); Reply1(n > 0 ? "今天丢了 " + n + " 个，最近一个是" + (lastThief ?? "没看清是谁") + "拿的" : Locked ? "锁着呢，今天没人敢来" : "今天还没丢，你这么一问我有点慌", n > 0 ? "你下次早点点它" : null, n > 0 ? "乌云" : null); return; }
-        if (Has(s, "新鲜事|八卦|新闻|街坊.{0,4}(事|怎)|最近.{0,4}(发生|怎么样)")) { News[] k = town.On(Today()).Concat(town.Log.AsEnumerable().Reverse()).Distinct().Take(6).ToArray(); if (k.Length == 0) Reply1("今天街上什么事没有", "太平得我都不习惯"); else { News n = k[rnd.Next(k.Length)]; town.Tell(n); town.Save(); Reply1(n.Text, Turn1("闲话", "你别说是我说的", "我也是听来的", "真假你自己品")); } return; }
+        if (Has(s, "新鲜事|八卦|新闻|(街坊|园里|动物园).{0,4}(事|怎)|最近.{0,4}(发生|怎么样)")) { News[] k = town.On(Today()).Concat(town.Log.AsEnumerable().Reverse()).Distinct().Take(6).ToArray(); if (k.Length == 0) Reply1("今天园里什么事没有", "太平得我都不习惯"); else { News n = k[rnd.Next(k.Length)]; town.Tell(n); town.Save(); Reply1(n.Text, Turn1("闲话", "你别说是我说的", "我也是听来的", "真假你自己品")); } return; }
         if (Has(s, "委托|有什么事(干|做)|任务|找点事")) { Quest q = quests.Open.FirstOrDefault(); if (q == null) Reply1("现在没人托事，清闲", "闲着也是闲着，点我两下"); else Reply1((q.Mine ? "我自己有个心愿：" : q.Who + "托你") + q.Brief, "现在 " + q.Have + "/" + q.Need + "，加把劲"); return; }
-        if (Has(s, "大戏|连续剧|剧情|下一集|后来(怎|呢)")) { string b = SagaBrief(false); Reply1(b == null ? "现在没有在演的戏，等着，街上迟早出事" : b); return; }
+        if (Has(s, "大戏|小剧场|连续剧|剧情|下一集|后来(怎|呢)")) { string b = SagaBrief(false); Reply1(b == null ? "现在没有在播的，等着，园里迟早出事" : b); return; }
         if (Has(s, "饿|吃(了|什么|饭)|盒子")) { Reply1(Fullness > 4 ? "撑着呢，看见盒子都想绕着走" : Hunger > 70 ? "饿得能听见自己笑里有回音" : Hunger > 45 ? "有点饿，不多，就两个盒子那么饿" : "不饿，但是可以吃", "今天吃了 " + eaten + " 个，" + (eaten == 0 ? "零个，你听听这像话吗" : "不算多")); return; }
         if (Has(s, "(你|心情).{0,3}(怎么样|好吗|开心|高兴|还好|如何)|心情")) { string why = felt.Count == 0 ? null : felt[felt.Count - 1].Value.Split('，')[0]; Reply1(Mood > 65 ? "好着呢，看我这个脸，像不高兴吗" : Mood < 40 ? "不怎么样，但是脸长这样，没办法" : "还行，不咸不淡的", why == null ? null : "主要是因为" + why.Replace("你", "你"), Mood > 65 ? "跳" : Mood < 40 ? "乌云" : null); return; }
         if (Has(s, Dark)) { Feel(-1, "担心你"); Reply1("先别一个人待着，给信得过的人打个电话，现在就打", "真撑不住就打 12356，有人接。我只是个桌宠，可你在我这儿很要紧"); return; }   // 这种话不抖机灵
@@ -125,7 +125,7 @@ partial class Pet
         if (Has(s, "记得我|了解我|我是谁|我叫什么")) { string[] k = Recalls("", 40); if (k.Length == 0) Reply1("你是喂我的那个", "别的你没说过，说「记住：」我就记"); else Reply1("你跟我说过，" + k[rnd.Next(k.Length)], "我记着 " + k.Length + " 条呢"); return; }
         if (Has(s, "认识.{0,4}(多久|几天)|多久了")) { Reply1("第 " + KnownDays + " 天了", KnownDays > 30 ? "你戳了我 " + diary.Total("点它") + " 下，我都算利息了" : "还早，日子长着呢"); return; }
         if (Has(s, "(多少|有).{0,3}(钱|货币|家当|存款)|穷")) { int[] c = Coffer; Reply1(string.Join("，", c.Select((v, i) => Purse.Names[i] + " " + v).ToArray()), c.Sum() > 200 ? "够在街上横着走了" : "够买两根韭菜"); return; }
-        if (Has(s, "奖状|成就")) { Reply1("一共 " + Medals + " 张奖状，满分 " + Badge.All.Length, "都贴街坊本里了"); return; }
+        if (Has(s, "奖状|成就|认证")) { Reply1("一共 " + Medals + " 个认证，满分 " + Badge.All.Length, "都盖动物园里了"); return; }
         if (Has(s, "骰子|掷")) { int n = rnd.Next(1, 7); Reply1(n + " 点", n == 6 ? "我吹过气的" : n == 1 ? "这骰子不是我的" : null, "转圈"); return; } if (Has(s, "硬币|正面|反面")) { Reply1(rnd.Next(2) == 0 ? "正面" : "反面", "不满意可以重扔，我不说出去", "转圈"); return; }
         Match or = Regex.Match(s, @"^(?:你说|我)?(?:是|该|应该)?(.{1,12}?)还是(.{1,12}?)[?？]?$"); if (or.Success) { string a = or.Groups[1].Value.TrimEnd('呢', '，'), b = or.Groups[2].Value.TrimEnd('呢', '好', '啊'); Reply1(rnd.Next(5) == 0 ? "都行，都不行" : rnd.Next(2) == 0 ? a : b, Turn1("选", "没有理由，直觉", "错了别找我", "我用脸想的"), "分析"); return; }
         if ((sum = Words.Sum(s)) != null) { Reply1(sum.Value.ToString("0.####", CultureInfo.InvariantCulture), Turn1("算", "看我干嘛，对的", "心算，用的是你的电脑", "这题值一个盒子"), "分析"); return; }

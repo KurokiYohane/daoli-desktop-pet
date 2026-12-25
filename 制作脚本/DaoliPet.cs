@@ -960,16 +960,16 @@ partial class Pet : Layered
 这些都只记在这台电脑的「道理记得的事.txt」里，不会发给 AI。
 菜单里有「古神图鉴」：见过的有照片和交情，没见过的只有剪影。抽奖抽中一次给 10 到 50 个抽中的东西，攒够剪影底下标的数，点两下就能叫它来一次。
 
-【街坊本】右键菜单里打开，七页：
-委托：古神来串门会开口托你办事，办成了它带货币来谢；道理自己每天也有个心愿。三天没办成就算了，不罚。
-街坊事：古神之间每天都出点事，早中晚各一件，交情跟着变。好友能闹翻，冤家能和好，以后谁跟谁来、谁抓谁都按这个来。
-大戏：古神上门连着演好几集，到岔路口问你怎么办，你选什么后面就演什么。剧本是「连续剧.txt」，能自己写；接了 AI 也能让它写。
-杂货铺：货币买盒子、看门锁、安神香这些，还有十六顶帽子，买了就是你的。
-奖状：七十多张，攒着看。
+【动物园】右键菜单里有一层：
+接活：古神来串门会开口托你办事，办成了它带货币来谢；道理自己每天也有个心愿。三天没办成就算了，不罚。
+新闻：古神之间每天都出点事，早中晚各一件，交情跟着变。闹翻的那几件两天之内能开庭，你说怪谁就怪谁，判得服气就和好。好友能闹翻，冤家能和好，以后谁跟谁来、谁抓谁都按这个来。
+小剧场：古神上门连着演好几集，到岔路口问你怎么办，你选什么后面就演什么。剧本是「连续剧.txt」，能自己写；接了 AI 也能让它写。
+小卖部：货币买盒子、雇房管看门、点米浴香消气这些，还有十九顶行头，买了就是你的。
+认证：九十来个大红章，攒着看。
 韭菜地：三个花盆，六样菜，按真实时间长，关了机也长。浇水、施肥、收菜，好友会来帮浇，馋的会来拔。收的菜两样一配就是一道菜，配方靠试。
-擂台：派一个熟的古神替你打。冲克阴、阴克挡、挡克冲，看对手的架势猜它下一手。每天前五场算分，一个月一个赛季。
+上分：派一个熟的古神替你打，从纯白给打到古神段。冲刺克走位、走位克抗塔、抗塔克冲刺，看对手的架势猜它下一手。输了能开庭甩一回锅，甩成了退分。每天前五把算分，一个月一个赛季。
 
-【街坊群】右键菜单「玩法 → 街坊群」。古神在里头聊街上的事，你也能说话，能发红包能抢红包。没接 AI 用「群里的话.txt」里的句子，接了 AI 是现场聊的。嫌吵在群里点静音。
+动物园群：古神在里头聊园里的事，带「译」的古神语点一下能翻成人话。尊尼获架有时候进来带节奏，给他房管、屏蔽、吹唢呐送走，后果都不一样。你也能说话，能发红包能抢红包。没接 AI 用「群里的话.txt」里的句子，接了 AI 是现场聊的。嫌吵在群里点静音。
 过年过节古神会来拜访，日子写在「节日.txt」。
 
 【韭菜盒子】刷在它旁边。还在往下掉的时候把道理拖到底下，它自己张嘴接。拖到嘴边喂它，吃完六成抽一次奖，四成给你表演一段（哇袄弹主旋律，嘟嘟嘟伴奏）；中了奖也会自己弹一段庆祝。拿在它面前晃着不给，它会急得扑上来抢。喂多了会胖，过一阵自己瘦回来。
@@ -1049,7 +1049,7 @@ partial class Pet : Layered
         ani.Seek(0, 60); using (Bitmap b = ani.Now.ToBitmap()) faceImg = Fit(b, 54);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "轮椅.png"))) wheel = Scale(b, b.Size, 0, 0);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "韭菜盒子.png"))) foodImg = Fit(b, 92);
-        coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt"));
+        coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt")); Rename.Run(memo);
         town = new Town(s.Path == null ? null : Path.Combine(Program.Dir, "街坊.txt"), Path.Combine(Program.Dir, "街坊事.txt")); quests = new Quests(s.Path == null ? null : Path.Combine(Program.Dir, "委托.txt")); crowd = new Crowd(s.Path == null ? null : Path.Combine(Program.Dir, "街坊群.txt"), Path.Combine(Program.Dir, "群里的话.txt")); diary.Heard = Counted;
         bombImg = DrawBomb(); handImg = new Bitmap(Path.Combine(Program.Dir, "欧内的手.png")); iceImg = new Bitmap(Path.Combine(Program.Dir, "冰.png"));
         keys = new Keys(i => Note(Octave(1), i, true)) { Owner = this }; stage = new Stage(StageClick) { Owner = this };   // 认了主人，点道理的时候才不会被它盖住
@@ -1704,7 +1704,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set) || Later7(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set) || Later7(part, dir, p, set) || Later8(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;

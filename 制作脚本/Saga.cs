@@ -85,7 +85,7 @@ class AskCard : Layered
 partial class Pet
 {
     // ---- 问你一句 ----
-    static string Asks(string k) { switch (k) { case "认识": return "认识满几天"; case "熟人": return "交情过 20 的古神"; case "铁哥们": return "铁哥们"; case "仇人": return "跟你有仇的古神"; case "见过": return "见过的古神"; case "被偷": return "盒子被偷过"; case "点它": return "戳过道理"; case "看完一出": return "看完的大戏"; case "收菜": return "收过的菜"; case "擂台赢了": return "擂台赢过"; default: return k; } }
+    static string Asks(string k) { switch (k) { case "认识": return "认识满几天"; case "熟人": return "交情过 20 的古神"; case "铁哥们": return "铁哥们"; case "仇人": return "跟你有仇的古神"; case "见过": return "见过的古神"; case "被偷": return "盒子被偷过"; case "点它": return "戳过道理"; case "看完一出": return "看完的小剧场"; case "收菜": return "收过的菜"; case "擂台赢了": return "上分赢过"; default: return k; } }
     AskCard askCard; Action<int> askDone; int askQuiet; public int? ForceAnswer; public int Asked;   // ForceAnswer：测试用，马上替你选
     public bool Asking { get { return askCard != null; } }
     void AskYou(string ask, string[] opts, int quiet, Action<int> done) { DropAsk(); Asked++; askQuiet = quiet; askDone = done; askCard = new AskCard(ask, opts, Now, 40) { Owner = this, TopMost = set.Top }; }   // 四十秒没理它就按 quiet 算
@@ -179,10 +179,10 @@ partial class Pet
         else if (m.Groups[3].Success) { string g = m.Groups[3].Value; if (g == "盒子" || g == "铜钱") { if (guest != null && set.Drop && !down) Give(gx, gy - guest.H, g == "铜钱", god.Name, null); } else if (g == "清静") LockUp(6); else stealAt = Now + 10; }
         else if (m.Groups[4].Success) Medal(m.Groups[4].Value); else if (m.Groups[5].Success) Between(who[m.Groups[5].Value], who[m.Groups[6].Value], v(7), null); else { string g = who[m.Groups[8].Value]; Love(g, v(9)); Past(g, "在《" + (play == null ? "戏" : play.S.Name) + "》里演过一出"); }
     }
-    // 上回演到哪儿，写在街坊本上，也讲给 AI 听
+    // 上回演到哪儿，写在动物园里，也讲给 AI 听
     string SagaBrief(bool toAi)
     {
         Show1 r = Running(); if (r == null) return toAi ? "" : null; int at = r.S.Parts.IndexOf(r.E); string cast = string.Join("，", r.S.Cast.Select(c => c[0] + "是" + r.Who[c[0]]).ToArray()), pick = memo["剧里选了 " + r.S.Name];
-        return toAi ? "\n正在连载的街坊大戏《" + r.S.Name + "》（" + cast + "），" + (at == 0 ? "还没开演" : "演了几集了") + (pick == null ? "" : "，主人上回选了「" + pick + "」") + "。" : "《" + r.S.Name + "》  " + cast + (Today() < r.At ? "　下一集大约 " + r.At.ToString("M月d日 H 点") : "　下一集随时开演");
+        return toAi ? "\n正在连载的动物园小剧场《" + r.S.Name + "》（" + cast + "），" + (at == 0 ? "还没开演" : "演了几集了") + (pick == null ? "" : "，主人上回选了「" + pick + "」") + "。" : "《" + r.S.Name + "》  " + cast + (Today() < r.At ? "　下一集大约 " + r.At.ToString("M月d日 H 点") : "　下一集随时开演");
     }
 }

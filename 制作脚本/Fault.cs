@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 static class Fault
 {
-    public const string Version = "1.3.0"; const int Keep = 30, Enough = 40;
+    public const string Version = "1.4.0"; const int Keep = 30, Enough = 40;
     static readonly Dictionary<string, int> seen = new Dictionary<string, int>(); static bool dying; static double firstAt;
     public static string File1 { get { return Path.Combine(Program.Dir, "出错记录.txt"); } }
     public static Pet Pet;

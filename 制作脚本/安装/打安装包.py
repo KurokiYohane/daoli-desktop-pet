@@ -3,7 +3,7 @@
 import os, sys, subprocess, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); PET = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(PET, '安装包'); TMP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, '临时')
 CSC = os.path.join(os.environ['WINDIR'], r'Microsoft.NET\Framework64\v4.0.30319\csc.exe')
-FILES = ['AI人设.txt', '台词本.txt', '道理的反应.txt', '语音用法.txt', '打工见闻.txt', '语音心情.txt', '古神价钱.txt', '街坊事.txt', '群里的话.txt', '连续剧.txt', '节日.txt', '听人声.bin', '招牌字.ttf', '招牌字-许可.txt', '使用说明.md', '中奖.wav', '吉诗草.mp3', '冰.png', '欧内的手.png', '跳脸.png', '轮椅.png', '轮椅冲.pet', '说的道理.pet', '铜钱韭菜盒子.png', '铜钱韭菜盒子光.png', '韭菜盒子.png']
+FILES = ['AI人设.txt', '台词本.txt', '道理的反应.txt', '语音用法.txt', '打工见闻.txt', '语音心情.txt', '古神价钱.txt', '街坊事.txt', '群里的话.txt', '古神语.txt', '连续剧.txt', '节日.txt', '听人声.bin', '招牌字.ttf', '招牌字-许可.txt', '使用说明.md', '中奖.wav', '吉诗草.mp3', '冰.png', '欧内的手.png', '跳脸.png', '轮椅.png', '轮椅冲.pet', '说的道理.pet', '铜钱韭菜盒子.png', '铜钱韭菜盒子光.png', '韭菜盒子.png']
 DIRS = {'古神': ('.pet', '.mp3'), '压缩图': ('.px',), '演奏': ('.wav',), '活字印刷': ('.wav', '.txt'), '语音': None, 'otto-copywriting': ('.md', '.yaml'), '表演才艺midi/其他midi': ('.mid',)}   # MIDI-….zip 是 Uaaaaak 的，作者不让转发文件
 
 def csc(out, *more):

@@ -79,6 +79,8 @@ class Board : Layered
         if (code >= 200) { grip = code - 200; Slide(x); return; }
         Tile t = tiles[code - 100]; if (t.Shut) Hide(); t.Do(); if (!t.Shut) Saved(); if (Visible) Draw();
     }
+    // 自测用：有没有哪页的货摆到底座下面去了
+    public string Overflow() { int was = page; string bad = null; for (page = 0; page < leaves.Length && bad == null; page++) { int n = leaves[page].Tiles().Length; if (n > 0 && TileBox(n - 1).Bottom > Foot + .5f) bad = leaves[page].Name + "页有 " + n + " 样货，摆不下"; } page = was; return bad; }
     public void GoTo(string name) { Page = Array.FindIndex(leaves, l => l.Name == name); }
     RectangleF Track(int i) { RectangleF b = KnobBox(i); return new RectangleF(b.X + 22, b.Bottom - 7, b.Width - 44, 4); }
     void Slide(int x) { Knob k = leaves[page].Knobs[grip]; RectangleF r = Track(grip); double p = Math.Max(0, Math.Min(1, ((x / u - Rim) / In - r.X) / r.Width)); int v = k.Stops[(int)Math.Round(p * (k.Stops.Length - 1))]; if (v != k.Get()) { k.Put(v); Draw(); } }
@@ -92,7 +94,7 @@ class Board : Layered
     static GraphicsPath Box(float x, float y, float w, float h, float d) { GraphicsPath p = new GraphicsPath(); p.AddArc(x, y, d, d, 180, 90); p.AddArc(x + w - d, y, d, d, 270, 90); p.AddArc(x + w - d, y + h - d, d, d, 0, 90); p.AddArc(x, y + h - d, d, d, 90, 90); p.CloseFigure(); return p; }
     static void Fade(Graphics g, Color a, Color b, float x, float y, float w, float h, bool across = false) { using (LinearGradientBrush q = new LinearGradientBrush(new RectangleF(x - .5f, y - .5f, w + 1, h + 1), a, b, across ? 0f : 90f)) g.FillRectangle(q, x, y, w, h); }
     // 字一律描成轮廓来填，小字也匀。align：0 靠左 1 居中 2 靠右；y 是字的中线
-    static float Word(Graphics g, string s, float size, Color c, float x, float y, int align, float most = 999, Color? edge = null)
+    public static float Word(Graphics g, string s, float size, Color c, float x, float y, int align, float most = 999, Color? edge = null)
     {
         using (GraphicsPath p = new GraphicsPath())
         {
@@ -216,6 +218,7 @@ partial class Pet
     public void OnTop(bool on) { set.Top = TopMost = on; foreach (Form f in OwnedForms) if (f != board) { f.TopMost = !on; f.TopMost = on; } }   // 跟着它的琴、牌子、气泡一起换，不然会落到它后面
     public void ClickedAt(Point c, IntPtr on) { if (MenuOpen && !board.Bounds.Contains(c) && on != cube.Handle) ShutMenu(); }
 
+    public Board BoardWindow { get { return board; } } public void Menu8() { if (board == null) board = new Board(Leaves(), () => "", () => Mood, () => 100 - Hunger) { Owner = this, Saved = () => { } }; }   // 自测用
     static void Edit(string path) { Process.Start("notepad.exe", "\"" + path + "\""); }
     static Tile Flip(string sign, string name, string tip, Func<bool> on, Action flip) { return new Tile { Sign = sign, Name = name, Tip = tip, On = on, Do = flip }; }
     static Tile Push1(string sign, string name, string tip, Action go) { return new Tile { Sign = sign, Name = name, Tip = tip, Do = go, Shut = true }; }
@@ -232,11 +235,17 @@ partial class Pet
             Flip("哈比虾", "古神来访", "古神来串门，也会来偷盒子", () => set.Gods, delegate { set.Gods = !set.Gods; if (!set.Gods) DropGuests(); }),
             Flip("奥利安狒", "自己找事", "没人理的时候自己念叨、溜达、找吃的", () => set.Fuss, delegate { set.Fuss = !set.Fuss; }),
             Push1("唢呐电棍", "加首歌", "挑 .mid 给它弹，直接拖到它身上也行", AskSong),
-            Push1("益虫观察", "古神图鉴", "见过哪些古神，和它们关系怎么样", OpenDex),
-            Push1("小花花", "韭菜地", "种菜、浇水、下锅、端给客人", () => OpenPad(Pad.Farm)),
-            Push1("开大啊", "擂台", "挑个熟的古神替你上", () => OpenPad(Pad.Arena)),
-            Push1("并集", "街坊群", "古神们的群，你也能说话、发红包", OpenGroup),
             Push1("说的老理", "怎么玩", "所有玩法怎么触发", delegate { MessageBox.Show(Help, "说的道理怎么玩"); }) };
+        Tile[] zoo = {
+            Push1("说的真理", "接活", "古神托你办的事，办成了带货币来谢", () => OpenPad(0)),
+            Push1("哇袄鹅窝", "园里新闻", "谁跟谁闹翻了，能开庭", () => OpenPad(1)),
+            Push1("猿神", "小剧场", "古神上门连着演，岔路口听你的", () => OpenPad(2)),
+            Push1("尊尼货架", "小卖部", "雇房管、买行头、催更", () => OpenPad(3)),
+            Push1("说的老理", "认证", "攒了哪些大红章", () => OpenPad(4)),
+            Push1("小花花", "韭菜地", "种菜、浇水、下锅、端给客人", () => OpenPad(Pad.Farm)),
+            Push1("开大啊", "上分", "挑个熟的古神替你上，输了能甩锅", () => OpenPad(Pad.Arena)),
+            Push1("并集", "动物园群", "古神们的群，古神语点一下能翻译", OpenGroup),
+            Push1("益虫观察", "古神图鉴", "见过哪些古神，和它们关系怎么样", OpenDex) };
         Tile[] with = {
             new Tile { Sign = "跳脸", Name = "闹铃", Tip = "到点哇袄跳脸", Do = () => board.GoTo("闹铃") },
             Flip("欧内的手", "跟着打字", "你打字，它也跟着拍", () => set.Type, delegate { set.Type = !set.Type; }),
@@ -244,7 +253,6 @@ partial class Pet
             Flip("边牧", "出门打工", "你走开了，它也出门打工", () => set.Job, delegate { set.Job = !set.Job; }),
             Flip("说的夜鹭", "晚上报数", "你快歇了的时候报一次，一天一次", () => set.Card, delegate { set.Card = !set.Card; }),
             Push1("武器说的道理", "看战绩", "现在就看今天的战绩", ShowCard),
-            Push1("说的真理", "街坊本", "委托、街坊的事、大戏、铺子、奖状", () => OpenPad(0)),
             Push1("曼波道理", "说句话", "打字跟它聊，也能让它办事", OpenAsk),
             Push1("草莓", "你的生日", "告诉它是哪天，只记在这台电脑上", AskBirthday) };
         Tile[] talk = {
@@ -255,7 +263,7 @@ partial class Pet
             Push1("原子氮", "反应表", "什么时候怎样、说到什么做什么", () => Edit(file("道理的反应.txt"))),
             Push1("棍之花", "语音心情", "哪条语音什么心情才说", () => Edit(file("语音心情.txt"))),
             Push1("花棉袄哇袄", "语音用法", "哪条新语音什么场合说", () => Edit(file("语音用法.txt"))),
-            Push1("猿神", "大戏剧本", "自己写一出，让古神上门来演", () => Edit(file("连续剧.txt"))),
+            Push1("猿神", "小剧场剧本", "自己写一出，让古神上门来演", () => Edit(file("连续剧.txt"))),
             Push1("穆罗梅茨", "打工见闻", "它出门回来讲的事", () => Edit(file("打工见闻.txt"))) };
         Tile[] sys = {
             Flip("加速度", "轻量模式", "画质压低，老电脑也不卡", () => set.Light, delegate { SetLight(!set.Light); }),
@@ -270,6 +278,7 @@ partial class Pet
                 new Knob { Name = "音量", Tip = "拖着调，滚轮也行", Stops = vol, Get = () => set.Volume, Put = v => { set.Volume = v; voice.ApplyVolume(); }, Show = v => v == 0 ? "静音" : v + "%" },
                 new Knob { Name = "鬼叫比例", Tip = "点它的时候，多少是鬼叫、多少是人话", Stops = vol, Get = () => set.Ghost, Put = v => { set.Ghost = v; voice.GhostChanged(); }, Show = v => v + "%" } } },
             new Leaf { Sign = "韭菜盒子", Name = "玩法", Tiles = () => play, Knobs = new[] { new Knob { Name = "多久自己找点事", Tip = "越长越安静，古神也来得少", Stops = new[] { 1, 2, 3, 5, 10, 20, 30, 60 }, Get = () => set.Every, Put = v => { set.Every = v; fussAt = Now + FussWait(); }, Show = v => v + " 分钟" } } },
+            new Leaf { Sign = "猿神", Name = "动物园", Tiles = () => zoo },
             new Leaf { Sign = "说的道莉", Name = "陪你", Tiles = () => with },
             new Leaf { Sign = "炫狗", Name = "台词", Tiles = () => talk },
             new Leaf { Sign = "蒸汽机器人", Name = "设置", Tiles = () => sys },
