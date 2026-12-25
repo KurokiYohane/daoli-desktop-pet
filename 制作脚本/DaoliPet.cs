@@ -1884,7 +1884,7 @@ static partial class SelfTest
             {
                 said.Clear(); Stopwatch w = Stopwatch.StartNew(); bool ok = false; Pump(60000, () => ok = p.Summon(n)); bool twice = p.Summon("炫狗"); Pump(700, () => false); Wide(p, Path.Combine(dir, "way_" + n + "_0.png")); Pump(9000, () => p.Visit == 2); Pump(600, () => false); Wide(p, Path.Combine(dir, "way_" + n + "_1.png"));
                 if (n == "鸥" || Environment.GetEnvironmentVariable("PET_GODS") != null) { for (int i = 0; i < 4; i++) { p.PokeGuest(); Pump(300, () => false); } Log("点四下 → 弹飞 " + (p.Visit == 5)); Wide(p, Path.Combine(dir, "way_" + n + "_2.png")); }
-                Pump(50000, () => p.Visit < 0); Log(n + " 来了 " + ok + "，同时再叫一个 " + twice + "，道理回 " + lines() + "，共 " + (w.ElapsedMilliseconds / 1000.0).ToString("0.0") + " 秒，走了 " + (p.Visit < 0) + "，窗口剩 " + Application.OpenForms.OfType<Creature>().Count());
+                Pump(50000, () => p.Visit < 0); if (p.Visit >= 0) { Log(n + " 五十秒了还在，正在 " + p.Doing6); Pump(90000, () => p.Visit < 0); } Log(n + " 来了 " + ok + "，同时再叫一个 " + twice + "，道理回 " + lines() + "，共 " + (w.ElapsedMilliseconds / 1000.0).ToString("0.0") + " 秒，走了 " + (p.Visit < 0) + "，窗口剩 " + Application.OpenForms.OfType<Creature>().Count());
             }
         else if (part == "turn")
         {

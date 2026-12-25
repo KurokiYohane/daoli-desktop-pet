@@ -156,6 +156,7 @@ partial class Pet
     }
     public void PokeGuest() { if (guest != null) GuestClick(MouseButtons.Left); }
 
+    public string Doing6 { get { return visit + " " + (doing ?? "没事干") + "，在场 " + (Now - visitAt).ToString("0") + " 秒"; } }   // 自测用
     void Fling() { DropCarry(); covering = false; leftHow = "弹飞古神"; visit = 5; visitAt = Now; guestOut.Stop(); if (talk != null) talk.Hush(Now); door = gx > fx ? 1 : -1; flyX = door * 1500 * dpi; flyY = -1250 * dpi; turnV = door * 900; doing = null; }
     void Bye()
     {
