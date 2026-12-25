@@ -1,4 +1,4 @@
-﻿// 说的道理桌宠：动物园群。古神们有个群，你的盒子丢了、菜熟了、上分白给了，它们都要说两句。你也能说话、发红包。没接 AI 用「群里的话.txt」，接了就现场编
+﻿// 说的道理桌宠：动物园群。古神们有个群，你的盒子丢了、菜熟了、打歌打崩了，它们都要说两句。你也能说话、发红包。没接 AI 用「群里的话.txt」，接了就现场编
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -62,7 +62,7 @@ class GroupForm : Form
 {
     class Sheet : Panel { public Sheet() { DoubleBuffered = true; ResizeRedraw = true; } }
     readonly Pet pet; readonly float d = Layered.dpi; readonly Sheet page, head, foot; readonly TextBox box; readonly Font name, text, small, bold; readonly Timer tick = new Timer { Interval = 500 }; int seen = -1, faces = -1, over = -1, overKey = -1, wideWas; float[] high = new float[0]; string tip = ""; DateTime tipAt;
-    static readonly string[] Keys1 = { "发", "发红包 20", "哇袄！", "开大啊！", "" };
+    static readonly string[] Keys1 = { "发", "发红包 20", "哇袄！", "嘟嘟嘟", "" };
     public GroupForm(Pet pet)
     {
         this.pet = pet; Text = "动物园群"; try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (ArgumentException) { } StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None; ClientSize = new Size((int)(480 * d), Math.Min((int)(640 * d), Screen.PrimaryScreen.WorkingArea.Height - (int)(60 * d))); MinimumSize = new Size((int)(420 * d), (int)(380 * d)); BackColor = Sign.Wall;
@@ -74,7 +74,7 @@ class GroupForm : Form
     }
     void Push(int k)
     {
-        if (k == 0) Send(); else if (k == 1) { string no = pet.SendGift(); if (no != null) Tip(no); } else if (k == 2) { pet.Hear("哇袄", "哇袄——", "哇袄全损"); pet.GroupSay("哇袄！"); } else if (k == 3) { pet.Hear("开大啊！"); pet.GroupSay("开大啊！"); } else if (k == 4) { pet.GroupMute = !pet.GroupMute; foot.Invalidate(); } if (k >= 0) Look1();
+        if (k == 0) Send(); else if (k == 1) { string no = pet.SendGift(); if (no != null) Tip(no); } else if (k == 2) { pet.Hear("哇袄", "哇袄——", "哇袄全损"); pet.GroupSay("哇袄！"); } else if (k == 3) { pet.Hear("嘟嘟嘟", "嘟嘟嘟_2", "嘟"); pet.GroupSay("嘟嘟嘟嘟"); } else if (k == 4) { pet.GroupMute = !pet.GroupMute; foot.Invalidate(); } if (k >= 0) Look1();
     }
     void Tip(string s) { tip = s; tipAt = DateTime.Now; head.Invalidate(); }
     public void Send() { string s = box.Text.Trim(); if (s == "") return; box.Text = ""; pet.GroupSay(s); Look1(); }
@@ -163,7 +163,7 @@ partial class Pet
         crowd.Add(Crowd.You, s, Today()); crowd.Save(); diary.Add("群里说话", Now); GroupSeen(); DropTalk(); groupAt = 0; crowd.Refresh(); if (ai.Current.Ready && !OffLine && AskGroup(s)) return; GroupLocal(s);
     }
     public const string Dark = "不想活|活不下去|活着没意思|自杀|自残|轻生|结束生命";
-    static string Meant(string s) { return Regex.IsMatch(s, "哇[袄嗷]|欧内|哈比下|米浴|奥利安费|阿米诺|欧西给|开大啊") ? "古神语" : Regex.IsMatch(s, "难过|伤心|想哭|emo|崩溃|烦死|难受|委屈|失恋|累死|好累|压力") ? "难过" : Regex.IsMatch(s, "谢谢|多谢|感谢|谢了|爱你|喜欢你|真棒|厉害|牛|可爱|好看") ? "夸" : Regex.IsMatch(s, "傻|笨|滚|垃圾|废物|闭嘴|sb|有病|丑|讨厌", RegexOptions.IgnoreCase) ? "骂" : Regex.IsMatch(s, "吃|饿|饭|盒子|外卖|奶茶") ? "吃" : Regex.IsMatch(s, "擂台|上分|单挑|打架|约架|来打|上车") ? "约架" : Regex.IsMatch(s, "^(大家|街坊们?|各位|国民们?)?(早|晚安|晚上好|下午好|你们?好|好|hi|hello)([啊呀吗安]|$|[，,！!。~])|在吗|在不在|有人吗|睡了[吗没]", RegexOptions.IgnoreCase) ? "招呼" : Regex.IsMatch(s, "为什么|怎么|吗[?？]?$|[?？]$|谁|哪") ? "问" : Regex.IsMatch(s, "哈哈|233|笑死|草$|hhh", RegexOptions.IgnoreCase) ? "笑" : "别的"; }
+    static string Meant(string s) { return Regex.IsMatch(s, "哇[袄嗷]|欧内|哈比下|米浴|奥利安费|阿米诺|欧西给|嘟嘟") ? "古神语" : Regex.IsMatch(s, "难过|伤心|想哭|emo|崩溃|烦死|难受|委屈|失恋|累死|好累|压力") ? "难过" : Regex.IsMatch(s, "谢谢|多谢|感谢|谢了|爱你|喜欢你|真棒|厉害|牛|可爱|好看") ? "夸" : Regex.IsMatch(s, "傻|笨|滚|垃圾|废物|闭嘴|sb|有病|丑|讨厌", RegexOptions.IgnoreCase) ? "骂" : Regex.IsMatch(s, "吃|饿|饭|盒子|外卖|奶茶") ? "吃" : Regex.IsMatch(s, "擂台|ottomania|音游|打歌|音MAD|音mad|单挑|约架|来打") ? "约架" : Regex.IsMatch(s, "^(大家|街坊们?|各位|国民们?)?(早|晚安|晚上好|下午好|你们?好|好|hi|hello)([啊呀吗安]|$|[，,！!。~])|在吗|在不在|有人吗|睡了[吗没]", RegexOptions.IgnoreCase) ? "招呼" : Regex.IsMatch(s, "为什么|怎么|吗[?？]?$|[?？]$|谁|哪") ? "问" : Regex.IsMatch(s, "哈哈|233|笑死|草$|hhh", RegexOptions.IgnoreCase) ? "笑" : "别的"; }
     void GroupLocal(string s)
     {
         if (Regex.IsMatch(s, Dark)) { dues.Add(new Due { At = Now + 1, Who = Quests.Me, Text = "先别一个人待着，给信得过的人打个电话，现在就打" }); dues.Add(new Due { At = Now + 4, Who = Quests.Me, Text = "真撑不住就打 12356，有人接。我只是个桌宠，可你在我这儿很要紧" }); return; }
@@ -176,7 +176,7 @@ partial class Pet
     Task<string> groupAsk; string groupFor, groupNext; double groupSent; public string LastGroup { get; private set; }
     bool AskGroup(string about)
     {
-        if (groupAsk != null) { if (about == null) return false; groupNext = about; return true; } if (about == null) { if (Now - threadAt < 1200 || ThreadsToday >= 16) return false; threadAt = Now; SelfUsed(); memo["群今天"] = Memo.Day(Today()) + " " + (ThreadsToday + 1); } string him = about == null ? null : GodIn(about); string[] cast = (him == null ? new string[0] : new[] { him }).Concat(Members().Where(n => n != him).OrderByDescending(n => rnd.Next(100) + bonds.Peek(n).Love / 2)).Take(6).ToArray(); if (cast.Length == 0) return false; string[] pals = cast; StringBuilder b = new StringBuilder(Persona()).Append("\n\n这回是群聊，上面「一句话」的规矩只管每条消息。你替群里的人说话，群名叫动物园群，里头有主人、道理和这些古神。群里爱接梗：古神语（哈比下、欧西给、米浴说的道理）、对线、甩锅给打野、漏送的韭菜盒子、红温、哇袄，点到为止，别每句都用：\n");
+        if (groupAsk != null) { if (about == null) return false; groupNext = about; return true; } if (about == null) { if (Now - threadAt < 1200 || ThreadsToday >= 16) return false; threadAt = Now; SelfUsed(); memo["群今天"] = Memo.Day(Today()) + " " + (ThreadsToday + 1); } string him = about == null ? null : GodIn(about); string[] cast = (him == null ? new string[0] : new[] { him }).Concat(Members().Where(n => n != him).OrderByDescending(n => rnd.Next(100) + bonds.Peek(n).Love / 2)).Take(6).ToArray(); if (cast.Length == 0) return false; string[] pals = cast; StringBuilder b = new StringBuilder(Persona()).Append("\n\n这回是群聊，上面「一句话」的规矩只管每条消息。你替群里的人说话，群名叫动物园群，里头有主人、道理和这些古神。群里爱接梗：古神语（哈比下、欧西给、米浴说的道理）、电棍音MAD（原曲不使用、你调的是牛魔、豪放派和婉约派、嘟乐器、飞头蛮、补档）、ottomania 音游企划、漏送的韭菜盒子、红温、哇袄。别聊英雄联盟，点到为止，别每句都用：\n");
         foreach (string n in cast) { Bond k = bonds.Peek(n); string[] tie = pals.Where(x => x != n && Math.Abs(TieOf(n, x)) >= 40).Select(x => (TieOf(n, x) > 0 ? "跟" + x + "好" : "跟" + x + "不对付")).Take(2).ToArray(); b.Append(n).Append("：").Append(TemperOf1(n)).Append("，").Append(k.Love >= Bro ? "主人和道理的铁哥们" : k.Love <= -20 ? "跟道理有仇" : k.Love >= Pally ? "熟人" : "一般熟").Append(tie.Length == 0 ? "" : "，" + string.Join("，", tie)).Append(k.Last == "" ? "" : "，上回" + k.Last).Append("\n"); }
         b.Append(MindFacts()).Append("\n写法：每行一条，「名字：内容」，名字只能用上面这些或者「道理」，别替主人说话。每条二十五字以内，像真的在群里打字，互相接话、拆台、跑题都行，按各自性格来，不写动作和旁白，不加引号。上面没写的事别当成真发生过。");
         string log = string.Join("\n", crowd.Log.Skip(Math.Max(0, crowd.Log.Count - 14)).Where(m => m.Who != Crowd.Sys).Select(m => (m.Who == Crowd.You ? "主人" : m.Who) + "：" + (m.Gift > 0 || m.Gift == -1 ? "（发了个红包）" : m.Text)).ToArray()), ask = "群里最近的消息：\n" + (log == "" ? "（还没人说话）" : log) + "\n\n" + (about == null ? "现在没人说话，写三四条，让他们自己聊起来，话头从园里的事里挑。" : "主人刚说了最后那句，写两到四条回他的话，先接他的意思，难过就好好说话。"); AiPick pick = ai.Current; string sys = b.ToString(); LastGroup = sys + "\n====\n" + ask; groupFor = about; groupSent = Now; groupAsk = Task.Run(() => AiClient.Say(pick, sys, new[] { ask }, null)); return true;

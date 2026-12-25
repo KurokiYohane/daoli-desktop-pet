@@ -238,12 +238,12 @@ partial class Pet
             Push1("说的老理", "怎么玩", "所有玩法怎么触发", delegate { MessageBox.Show(Help, "说的道理怎么玩"); }) };
         Tile[] zoo = {
             Push1("说的真理", "接活", "古神托你办的事，办成了带货币来谢", () => OpenPad(0)),
-            Push1("哇袄鹅窝", "园里新闻", "谁跟谁闹翻了，能开庭", () => OpenPad(1)),
+            Push1("哇袄鹅窝", "园里新闻", "谁跟谁闹翻了，你来评理", () => OpenPad(1)),
             Push1("猿神", "小剧场", "古神上门连着演，岔路口听你的", () => OpenPad(2)),
             Push1("尊尼货架", "小卖部", "雇房管、买行头、催更", () => OpenPad(3)),
             Push1("说的老理", "认证", "攒了哪些大红章", () => OpenPad(4)),
             Push1("小花花", "韭菜地", "种菜、浇水、下锅、端给客人", () => OpenPad(Pad.Farm)),
-            Push1("开大啊", "上分", "挑个熟的古神替你上，输了能甩锅", () => OpenPad(Pad.Arena)),
+            Push1("开大啊", "ottomania", "电棍音游，拿你曲库现扒谱", () => OpenPad(Pad.Arena)),
             Push1("并集", "动物园群", "古神们的群，古神语点一下能翻译", OpenGroup),
             Push1("益虫观察", "古神图鉴", "见过哪些古神，和它们关系怎么样", OpenDex) };
         Tile[] with = {

@@ -62,7 +62,7 @@ partial class Pet
         W("韭菜", 1, 30), W("蝴蝶结", 3, 40), W("小黄帽", 0, 40), W("草帽", 1, 50), W("头带", 0, 50), W("厨师帽", 1, 60), W("安全帽", 0, 60), W("竹蜻蜓", 2, 70), W("圣诞帽", 3, 70), W("博士帽", 2, 80), W("光环", 3, 90), W("皇冠", 2, 120), W("斗笠", 1, 45), W("辣椒夹", 0, 45), W("鸡蛋壳", 2, 55), W("拳击头盔", 0, 80), W("国王金毛", 2, 100), W("房管牌", 0, 66), W("黑锅", 1, 40) }; public const string LockGood = "雇个房管";
     static Good W(string name, int kind, int cost) { return new Good { Name = name, Tip = Pitch(name), Kind = kind, Cost = cost, Wear = true, Use = p => null }; }
 
-    static string Pitch(string n) { switch (n) { case "国王金毛": return "吉吉国王同款，年仅三岁就能戴"; case "房管牌": return "戴上就能封人，封的是谁看心情"; case "黑锅": return "你觉得是我的锅，那就是我的锅"; case "皇冠": return "王者说的话，戴着说更有道理"; case "头带": return "开大啊！戴上嗓门大一号"; case "拳击头盔": return "跳脸专用，被跳也专用"; case "安全帽": return "塔底下站着，得戴这个"; case "韭菜": return "头上长的，营养这块不愁"; case "鸡蛋壳": return "刚破壳，刚会哇袄"; case "博士帽": return "古神语八级才配"; case "光环": return "愉悦送走之后自动佩戴"; case "辣椒夹": return "红温的时候看不出来"; case "竹蜻蜓": return "飞头蛮入门款"; case "厨师帽": return "专做盒子，漏一个赔两个"; case "圣诞帽": return "冰块王国发的"; default: return "买了就是自己的"; } }
+    static string Pitch(string n) { switch (n) { case "国王金毛": return "吉吉国王同款，年仅三岁就能戴"; case "房管牌": return "戴上就能封人，封的是谁看心情"; case "黑锅": return "你觉得是我的锅，那就是我的锅"; case "皇冠": return "国王备用，戴着倒放也有道理"; case "头带": return "豪放派标配，戴上鬼叫大一号"; case "拳击头盔": return "跳脸专用，被跳也专用"; case "安全帽": return "谁调的牛魔，从天上掉下来得戴这个"; case "韭菜": return "头上长的，营养这块不愁"; case "鸡蛋壳": return "刚破壳，刚会哇袄"; case "博士帽": return "古神语八级才配"; case "光环": return "愉悦送走之后自动佩戴"; case "辣椒夹": return "红温的时候看不出来"; case "竹蜻蜓": return "飞头蛮入门款"; case "厨师帽": return "专做盒子，漏一个赔两个"; case "圣诞帽": return "冰块王国发的"; default: return "买了就是自己的"; } }
     // 返回 null：买成了；不然是为什么没买成，不扣钱
     public string Shop(string name)
     {
@@ -75,7 +75,7 @@ partial class Pet
     double locked { get { DateTime d; return DateTime.TryParseExact(memo["锁到"] ?? "", "yyyyMMddHHmm", null, System.Globalization.DateTimeStyles.None, out d) ? (d - Today()).TotalHours : -1; } } public bool Locked { get { double h = locked; return h > 0 && h < 72; } }
     string LockUp(int hours) { if (locked > hours / 2.0 && locked < 72) return "房管还没下班呢"; memo["锁到"] = Today().AddHours(hours).ToString("yyyyMMddHHmm"); memo.Save(); return null; }
     string Incense() { if (Mood > 80) return "它现在高兴着呢，别浪费"; asleep = false; Calm(); Heat = 0; Feel(Math.Max(15, 82 - Mood), "米浴香"); return null; }
-    string Shout() { string no = Tied(); if (no != null) return no; string[] l = Loved(); if (l.Length == 0) return "还没有熟人，喊了也没人应"; return Come(new Cause { Who = l[rnd.Next(l.Length)], Kind = "请来", Clip = "", Words = Any(rnd, "哇袄！我在家都听见了", "谁开大了，我来了") }) ? null : "这会儿叫不来，等一下"; }
+    string Shout() { string no = Tied(); if (no != null) return no; string[] l = Loved(); if (l.Length == 0) return "还没有熟人，喊了也没人应"; return Come(new Cause { Who = l[rnd.Next(l.Length)], Kind = "请来", Clip = "", Words = Any(rnd, "哇袄！我在家都听见了", "豪放派开场？我来了") }) ? null : "这会儿叫不来，等一下"; }
     string Letter()
     {
         List<string[]> foes = new List<string[]>(); God[] g = table.Gods.Where(x => bonds.Peek(x.Name).Met > 0).ToArray(); foreach (God a in g) foreach (God b in table.Gods) if (Link(a.Name, b.Name) == "冤家") foes.Add(new[] { a.Name, b.Name }); if (foes.Count == 0) return "园里现在没有冤家";

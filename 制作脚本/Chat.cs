@@ -1,4 +1,4 @@
-// 说的道理桌宠：不接 AI 也听得懂人话。能替你办的事（提醒、开工、音量、安静、叫古神……）在本地直接办，不花钱也不用联网；剩下的按真实的状态和旧账回一句
+﻿// 说的道理桌宠：不接 AI 也听得懂人话。能替你办的事（提醒、开工、音量、安静、叫古神……）在本地直接办，不花钱也不用联网；剩下的按真实的状态和旧账回一句
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -79,7 +79,7 @@ partial class Pet
         if (Has(s, "^(战绩|今天(的)?战绩|看战绩)")) { ShowCard(); LocalSaid = "战绩"; return true; } if (Has(s, "^(打开)?(动物园|街坊本|本子|委托|接活)$")) { OpenPad(0); LocalSaid = "本子"; return true; } if (Has(s, "^(打开)?(小卖部|杂货铺|商店|买东西)$")) { OpenPad(3); LocalSaid = "铺子"; return true; } if (Has(s, "^(打开)?图鉴$")) { OpenDex(); LocalSaid = "图鉴"; return true; }
         if (Has(s, "^(去|帮我|给)?(花盆|地里|菜)?浇(一?下)?(水|花|地|菜)")) { string no = WaterAll(); Reply1(no ?? "都浇上了，喝得咕咚咕咚的", null, no == null ? "跳" : null); return true; } if (Has(s, "^(去|帮我)?(收菜|收一?下菜|割韭菜|收韭菜|摘菜)")) { string no = HarvestAll(); if (no != null || !bubble.Active(Now)) Reply1(no ?? "收了，在篮子里"); LocalSaid = "收菜"; return true; }
         if ((m = Regex.Match(s, "^(?:去|帮我)?种(?:点|一盆|盆|个)?(\\S{1,4})$")).Success && Crop.Of(m.Groups[1].Value) != null) { GrowAll(); int i = Array.FindIndex(Land, x => x.Empty); string no = i < 0 ? "三盆都种着呢" : Sow(i, Crop.Of(m.Groups[1].Value).Name); Reply1(no ?? Crop.Of(m.Groups[1].Value).Name + "种下了，记得浇水"); return true; }
-        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(打开|去|来)?(上分|上车|来一把|开一把)$|^(去|上|打开?|看看?)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "上分"; return true; } if (Has(s, "^(打开|看看?)?(街坊|动物园)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
+        if (Has(s, "^(打开)?(韭菜地|菜地|花盆|灶台|菜谱|做饭|做菜)$")) { OpenPad(Pad.Farm); LocalSaid = "韭菜地"; return true; } if (Has(s, "^(打开|去|来|玩)?(ottomania|OTTOMANIA|音游|打歌|音MAD|音mad|来一首)$|^(去|上|打开?|看看?)?(打)?擂台$")) { OpenPad(Pad.Arena); LocalSaid = "音游"; return true; } if (Has(s, "^(打开|看看?)?(街坊|动物园)?群(聊|里)?$")) { OpenGroup(); LocalSaid = "群"; return true; }
         if (Has(s, "^(猜拳|石头剪刀布|剪刀石头布)")) { Finger(); return true; }
         return false;
     }

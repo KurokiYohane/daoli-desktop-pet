@@ -1,4 +1,4 @@
-// 说的道理桌宠：动物园。接活、新闻、小剧场、小卖部、认证、韭菜地、上分，都在这一个窗口里。门脸跟右键菜单的尊尼货架是一套
+﻿// 说的道理桌宠：动物园。接活、新闻、小剧场、小卖部、认证、韭菜地、ottomania，都在这一个窗口里。门脸跟右键菜单的尊尼货架是一套
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,8 +17,8 @@ class PadRow
 class Pad : Form
 {
     class Sheet : Panel { public Sheet() { DoubleBuffered = true; ResizeRedraw = true; } }
-    public static readonly string[] Tabs = { "接活", "新闻", "小剧场", "小卖部", "认证", "韭菜地", "上分" }; public const int Farm = 5, Arena = 6; static readonly string[] Signs = { "说的真理", "哇袄鹅窝", "猿神", "尊尼货架", "说的老理", "小花花", "开大啊" };
-    static readonly string[] Tips = { "古神来串门会托你办事，办成了它带货币来谢", "园里早中晚各出一件事，闹翻的那几件能开庭", "古神上门连着演，走到岔路口听你的", "货币在这儿花，行头买了就是你的", "干过的事攒出来的，灰的还没到手", "三个花盆，菜两样一配就是一道", "冲刺克走位，走位克抗塔，抗塔克冲刺" };
+    public static readonly string[] Tabs = { "接活", "新闻", "小剧场", "小卖部", "认证", "韭菜地", "ottomania" }; public const int Farm = 5, Arena = 6; static readonly string[] Signs = { "说的真理", "哇袄鹅窝", "猿神", "尊尼货架", "说的老理", "小花花", "唢呐电棍" };
+    static readonly string[] Tips = { "古神来串门会托你办事，办成了它带货币来谢", "园里早中晚各出一件事，闹翻的那几件等你评理", "古神上门连着演，走到岔路口听你的", "货币在这儿花，行头买了就是你的", "干过的事攒出来的，灰的还没到手", "三个花盆，菜两样一配就是一道", "原曲不使用，原图不使用，D F J K" };
     readonly Pet pet; readonly Bitmap[] icons; readonly float d = Layered.dpi; readonly Sheet page, top, foot; readonly Timer tick = new Timer { Interval = 300 }; int tab, over = -1, overTab = -1, beat, faces = -1, laidW = -1; List<PadRow> rows = new List<PadRow>(); float[] tops = new float[0], highs = new float[0]; string said = "", sig = "", purse = ""; DateTime saidAt;
     readonly Font big, mid, small; readonly Dictionary<string, int> measured = new Dictionary<string, int>();
     public Pad(Pet pet, Bitmap[] icons, int tab)
@@ -119,7 +119,7 @@ partial class Pet
         }
         else if (tab == 1)
         {
-            foreach (IGrouping<string, News> g in town.Log.AsEnumerable().Reverse().GroupBy(n => n.Day).Take(10)) { l.Add(Head1(g.Key == today ? "今天" : g.Key == Memo.Day(Today().AddDays(-1)) ? "昨天" : g.Key.Substring(5))); foreach (News n0 in g) { News n = n0; bool sue = CanJudge(n); l.Add(new PadRow { Title = n.A + " 和 " + n.B, Face = n.A, Face2 = n.B, Note = n.Text, Right = (n.Change > 0 ? "交情 +" : "交情 ") + n.Change + "，现在 " + TieOf(n.A, n.B), Button = sue ? "怪" + n.A : null, Button2 = sue ? "怪" + n.B : null, Do = sue ? () => Judge(n, true) : (Func<string>)null, Do2 = sue ? () => Judge(n, false) : (Func<string>)null }); } }
+            foreach (IGrouping<string, News> g in town.Log.AsEnumerable().Reverse().GroupBy(n => n.Day).Take(10)) { l.Add(Head1(g.Key == today ? "今天" : g.Key == Memo.Day(Today().AddDays(-1)) ? "昨天" : g.Key.Substring(5))); foreach (News n0 in g) { News n = n0; bool sue = CanJudge(n); l.Add(new PadRow { Title = n.A + " 和 " + n.B, Face = n.A, Face2 = n.B, Note = n.Text, Right = (n.Change > 0 ? "交情 +" : "交情 ") + n.Change + "，现在 " + TieOf(n.A, n.B), Button = sue ? n.A + "有理" : null, Button2 = sue ? n.B + "有理" : null, Do = sue ? () => Judge(n, true) : (Func<string>)null, Do2 = sue ? () => Judge(n, false) : (Func<string>)null }); } }
             if (l.Count == 0) l.Add(new PadRow { Title = "园里还没出过事", Face = Quests.Me, Note = "早中晚各出一件。写在「街坊事.txt」里，可以自己加", Dim = true });
         }
         else if (tab == 2)
@@ -157,12 +157,12 @@ partial class Pet
         }
     }
 
-    // ---- 开庭：闹翻的新闻，两天之内能判一回。判得服气就和好，不服就接着吵 ----
-    public bool CanJudge(News n) { return n.Change < 0 && !n.Text.Contains("（开庭") && (n.Day == Memo.Day(Today()) || n.Day == Memo.Day(Today().AddDays(-1))); }
+    // ---- 评理：闹翻的新闻，两天之内能判一回。说得服气就和好，不服就接着吵 ----
+    public bool CanJudge(News n) { return n.Change < 0 && !n.Text.Contains("（评理") && (n.Day == Memo.Day(Today()) || n.Day == Memo.Day(Today().AddDays(-1))); }
     public string Judge(News n, bool first)
     {
-        if (!CanJudge(n)) return "这案子结了"; string bad = first ? n.A : n.B, good = first ? n.B : n.A; bool fair = rnd.Next(100) < 62; town.Tell(n); n.Text += "（开庭：" + bad + "的锅）"; Love(bad, -3); Love(good, 4); Between(n.A, n.B, fair ? 16 : -6, null); town.Save(); bonds.Save(); Past(bad, "被主人开庭判了一口锅"); diary.Add("开庭", Now); memo.Save(); Hear("行了拿下", "对不对");
-        return fair ? Any(rnd, bad + "：你觉得是我的锅，那就是我的锅。俩人和好了", "录像一放，" + bad + "自己先笑了。交情回来了", "小猴法官敲锤，" + bad + "背锅，散会") : Any(rnd, bad + "不服：打野呢？没有打野？", bad + "当庭红温，俩人又吵起来了", good + "赢了官司，" + bad + "说要上诉到王者");
+        if (!CanJudge(n)) return "这事评过了"; string good = first ? n.A : n.B, bad = first ? n.B : n.A; bool fair = rnd.Next(100) < 62; town.Tell(n); n.Text += "（评理：" + good + "说的道理）"; Love(bad, -3); Love(good, 4); Between(n.A, n.B, fair ? 16 : -6, null); town.Save(); bonds.Save(); Past(bad, "跟人评理没评过"); diary.Add("评理", Now); memo.Save(); Hear("说的道理", "米浴说的道理", "对不对");
+        return fair ? Any(rnd, bad + "倒着听了一遍，发现是自己没理。和好了", "道理一张嘴，俩人都忘了吵什么。交情回来了", good + "说的道理，" + bad + "给它调了个和声，散会") : Any(rnd, bad + "不服，说这理调的是牛魔", bad + "当场红温，一声哇袄，又吵起来了", good + "赢了理，输了朋友，" + bad + "要出一期瑞平");
     }
     // 放一声原声。正忙着就算了；后台解码，不堵
     public string Rang; public void Hear(params string[] names)

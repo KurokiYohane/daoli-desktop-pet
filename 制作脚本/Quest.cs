@@ -12,30 +12,30 @@ class Job
     // Event 里的 * 换成目标。Say 是古神的原话，Brief 写在动物园里
     public static readonly Job[] All = {
         new Job { Kind = "听琴", Event = "弹音", Low = 40, High = 90, Each = 10, Say = "你给我弹点，嘟嘟嘟的也行，原曲不使用", Brief = "弹 {n} 个音给它听", Thanks = "好听，我倒着又听了一遍" },
-        new Job { Kind = "护盒", Event = "打跑小偷", Low = 1, High = 3, Say = "最近偷盒子的走位很离谱，你去秒几个", Brief = "打跑 {n} 个小偷", Thanks = "漂亮漂亮漂亮，行了拿下" },
+        new Job { Kind = "护盒", Event = "打跑小偷", Low = 1, High = 3, Say = "最近偷盒子的一个比一个嘴快，你去打跑几个", Brief = "打跑 {n} 个小偷", Thanks = "漂亮，跑的那声哇袄我采样了" },
         new Job { Kind = "请客", Event = "喂古神", Low = 2, High = 4, Say = "园里都说缺营养，这一块你给补补", Brief = "拿盒子喂古神 {n} 次", Thanks = "营养补上了，国民都说你这人能处" },
-        new Job { Kind = "找人", Event = "见:*", Low = 1, High = 1, Say = "{他}好几天没开播了，来你这儿的话替我看看它脸还圆不圆", Brief = "等{他}来一趟，或者请它来", Thanks = "圆就行，扁了我得去开庭" },
+        new Job { Kind = "找人", Event = "见:*", Low = 1, High = 1, Say = "{他}好几天没投稿了，来你这儿的话替我看看它脸还圆不圆", Brief = "等{他}来一趟，或者请它来", Thanks = "圆就行，扁了还得重新投影" },
         new Job { Kind = "捎礼", Event = "送礼:*", Low = 1, High = 1, Say = "我跟{他}说「你调的是牛魔」，它当真了，你替我送份礼", Brief = "在图鉴里给{他}送一份礼", Thanks = "收了？行，那我继续说它是牛魔" },
-        new Job { Kind = "劝和", Event = "喂:*", Low = 1, High = 1, Say = "我跟{他}对线对上头了，你喂它个盒子，就说我说的「你喜欢我」", Brief = "拿盒子喂一次{他}", Thanks = "它接了句「我喜欢你」？成了，演三十秒去" },
+        new Job { Kind = "劝和", Event = "喂:*", Low = 1, High = 1, Say = "我说{他}调的是牛魔，它当真了，你喂它个盒子，就说我说的「你喜欢我」", Brief = "拿盒子喂一次{他}", Thanks = "它接了句「我喜欢你」？成了，演三十秒去" },
         new Job { Kind = "陪干活", Event = "干活分钟", Low = 25, High = 60, Each = 5, Say = "我跟弹幕吹牛，说我认识个人干活不带停的，你别让我白给", Brief = "开工，干满 {n} 分钟", Thanks = "牛没吹破，各位学到了没有" },
         new Job { Kind = "手气", Event = "中奖", Low = 1, High = 2, Say = "我 all in 你能中奖，你可别寄了", Brief = "喂道理抽奖，中 {n} 次", Thanks = "中了中了！欧西给！" },
         new Job { Kind = "摸头", Event = "摸:*", Low = 1, High = 2, Say = "{他}红温一整天了，你替我摸摸，降降温", Brief = "鼠标来回蹭{他} {n} 次", Thanks = "退了退了，就是手感有点油" },
-        new Job { Kind = "登高", Event = "坐上窗口", Low = 1, High = 2, Say = "我想看道理当防御塔，你把它摆高点", Brief = "把道理放到窗口上坐 {n} 次", Thanks = "看见了，移动的，稳健" },
+        new Job { Kind = "登高", Event = "坐上窗口", Low = 1, High = 2, Say = "我缺个 PV 背景，你把道理摆高点，我绕着拍", Brief = "把道理放到窗口上坐 {n} 次", Thanks = "拍到了，原图不使用，就用这张" },
         new Job { Kind = "戳它", Event = "点它", Low = 40, High = 100, Each = 10, Foe = true, Say = "道理上回惹我了，你替我多戳它几下", Brief = "戳道理 {n} 下", Thanks = "听说它让你戳得不行，解气" },
         new Job { Kind = "扔它", Event = "扔它", Low = 3, High = 6, Foe = true, Say = "我看道理那张脸来气，你给它来个飞头蛮", Brief = "扔道理 {n} 次", Thanks = "飞得好，倒着看更好" },
         new Job { Kind = "看菜", Event = "收菜", Low = 3, High = 6, Say = "你那地里到底种的什么，熟了能哇袄吗，收点我看看", Brief = "从花盆里收 {n} 份菜", Thanks = "看见了，它也看见我了" },
         new Job { Kind = "尝菜", Event = "请客吃饭", Low = 1, High = 2, Say = "都说你做的饭是答辩，端一盘出去，我听个响", Brief = "给来串门的端 {n} 盘菜", Thanks = "没人说是答辩，说的是「有想法」" },
         new Job { Kind = "研究", Event = "新菜", Low = 1, High = 1, Say = "你就不能炼点没人炼过的吗，整点抽象的", Brief = "试出 {n} 道新菜", Thanks = "这菜名我得倒着念才念得顺" },
-        new Job { Kind = "押擂", Event = "擂台赢了", Low = 1, High = 3, Say = "我押你上分，全部家当，你别卡在钻一", Brief = "上分赢 {n} 把", Thanks = "行了，这把拿下，我又有家当了" },
+        new Job { Kind = "押擂", Event = "擂台赢了", Low = 1, High = 3, Say = "我参加 ottomania，缺个手快的，你替我打几首", Brief = "打歌赢 {n} 首", Thanks = "过审了！简介里写你名字，字很小" },
         new Job { Kind = "想吃铜钱", Event = "铜钱盒子", Low = 1, High = 1, Mine = true, Say = "我缺的营养这一块，得铜钱的才补得上", Brief = "让道理吃到 1 个铜钱盒子", Thanks = "补上了，就是硌牙" },
         new Job { Kind = "想听琴", Event = "弹音", Low = 30, High = 60, Each = 10, Mine = true, Say = "今天想听你弹琴，弹错了我就说是新调的", Brief = "弹 {n} 个音给道理听", Thanks = "弹错七个，我给调成鼓点了" },
         new Job { Kind = "想见人", Event = "见:*", Low = 1, High = 1, Mine = true, Say = "我想{他}了，就一句话的事，你别让我演三十秒", Brief = "等{他}来，或者请它来", Thanks = "来了就行，我喜欢你，你喜欢我，散会" },
         new Job { Kind = "想吃饱", Event = "喂它", Low = 3, High = 5, Mine = true, Say = "今天能不能别漏，我要吃顿全的", Brief = "喂道理 {n} 个盒子", Thanks = "没漏，我数了，倒着数也没漏" },
         new Job { Kind = "想清静", Event = "请走古神", Low = 1, High = 2, Mine = true, Say = "今天谁来带节奏都不见，你帮我请走几个", Brief = "右键请走 {n} 只古神", Thanks = "清净了。怎么没人骂我，有点不习惯" },
-        new Job { Kind = "想赢", Event = "中奖", Low = 1, High = 2, Mine = true, Say = "今天手感热，这把 all in", Brief = "喂道理抽奖，中 {n} 次", Thanks = "看见没，这就叫王者" },
+        new Job { Kind = "想赢", Event = "中奖", Low = 1, High = 2, Mine = true, Say = "今天手感热，这把 all in", Brief = "喂道理抽奖，中 {n} 次", Thanks = "看见没，All in，倒着念是没有" },
         new Job { Kind = "想干活", Event = "干活分钟", Low = 25, High = 50, Each = 5, Mine = true, Say = "你今天开个工，我给你当指挥，运筹帷幄那种", Brief = "开工，干满 {n} 分钟", Thanks = "指挥完了，主要是我指挥得好" },
         new Job { Kind = "想吃热的", Event = "吃你做的", Low = 1, High = 1, Mine = true, Say = "盒子吃腻了，你炼点东西给我尝尝，答辩也行", Brief = "做一盘菜给道理吃", Thanks = "热的，烫脸，我脸大，烫了一片" },
-        new Job { Kind = "想看打架", Event = "擂台赢了", Low = 1, High = 2, Mine = true, Say = "今天想上车打两把，私家车", Brief = "上分赢 {n} 把", Thanks = "赢了，隔三个直播间都知道了" },
+        new Job { Kind = "想看打架", Event = "擂台赢了", Low = 1, High = 2, Mine = true, Say = "今天想听你打歌，我给你和声，嘟嘟嘟那种", Brief = "打歌赢 {n} 首", Thanks = "好听，我听着像我" },
         new Job { Kind = "想热闹", Event = "群里说话", Low = 2, High = 4, Mine = true, Say = "群里没人带节奏，太冷清了，你去说两句", Brief = "在动物园群里说 {n} 句话", Thanks = "热闹了，就是带的是我的节奏" } };
     public static Job Of(string kind) { return All.FirstOrDefault(j => j.Kind == kind); }
 }
@@ -174,19 +174,19 @@ partial class Pet
             if (offered == null || offered.Who != n) return true;
             if (s == 0) { hopAt = t; streetAt = t + Utter(offered.Say, null, 1.6 + offered.Say.Length * .13, false, n); return false; }
             if (s == 1) { Quest q = offered; AskYou(n + "：" + q.Brief + "，谢你 " + q.Pay + " 个" + Purse.Names[q.PayKind], new[] { "行，包我身上", "没空" }, 0, i => { offered = null; if (i == 0) { quests.Add(q); quests.Save(); diary.Add("接了委托", Now); hopAt = Now; Utter(Any(rnd, "好汉！等你信儿", "行，封你个临时将军", "够意思，我先冲刺回去等"), null, 2, false, n); } else Utter(Any(rnd, "无所谓的，寄了", "行吧，你的想法是对的"), null, 1.8, false, n); }); streetAt = t + .5; return false; }
-            if (s == 2) { streetAt = t + 1.6; if (free && quests.Open.Any(q => q.Who == n) && rnd.Next(2) == 0) streetAt = t + Answer("有点实力", Any(rnd, "托你不托我，看不起谁呢", "这活我也能干，就是缺手，欧内的那种", "接了就别鸽，鸽了要开庭的"), "扭"); return false; }
+            if (s == 2) { streetAt = t + 1.6; if (free && quests.Open.Any(q => q.Who == n) && rnd.Next(2) == 0) streetAt = t + Answer("有点实力", Any(rnd, "托你不托我，看不起谁呢", "这活我也能干，就是缺手，欧内的那种", "接了就别鸽，合作单品最怕鸽"), "扭"); return false; }
             return true;
         }
         if (what == "谢礼")
         {
             Quest q = quests.Owed.FirstOrDefault(x => x.Who == n); if (s == 0 && q == null) return true;
             if (s == 0) { hopAt = t; Quest due = q; streetAt = t + Utter(q.Thanks, null, 1.6 + q.Thanks.Length * .13, false, n); After(streetAt - t, () => { PayQuest(due, false); if (guest != null && god.Name == n) Utter("这 " + due.Pay + " 个" + Purse.Names[due.PayKind] + "你拿着", null, 2.2, false, n); if (set.Drop && rnd.Next(3) == 0 && guest != null && !down && !Leaving) Give(gx, gy - guest.H, due.Pay >= 50, n, () => Act("跳", true)); }); streetAt += 3; return false; }
-            if (s == 1 && free) { streetAt = t + Answer("好的", Any(rnd, "我也出力了，我喊开大了", "见者有份，倒着见的也算", "下回漏我一份，我也补营养"), "扭"); return false; } return true;
+            if (s == 1 && free) { streetAt = t + Answer("好的", Any(rnd, "我也出力了，我嘟了两声", "见者有份，倒着见的也算", "下回漏我一份，我也补营养"), "扭"); return false; } return true;
         }
         if (what == "捎信")
         {
             if (s == 0) { rumor = Hearsay(n); if (rumor == null) return true; town.Tell(rumor); town.Save(); hopAt = t; string w = Any(rnd, "今天来给大家说点想听的，", "弹幕都刷疯了，", "园里都传遍了，") + rumor.Text; streetAt = t + Utter(w, null, 2 + w.Length * .13, false, n); return false; }
-            if (s == 1 && free) { bool mate1 = bonds.Peek(rumor.A).Love >= 30 || bonds.Peek(rumor.B).Love >= 30; streetAt = t + Answer(rumor.Change < 0 ? "闹呢" : "绝了", rumor.Change < 0 ? mate1 ? Any(rnd, "那是我哥们，肯定是对面的锅", "回头开个庭，我当书记员") : Any(rnd, "细说，倒着说也行", "谁的锅？录像呢？", "这走位我就觉得离谱") : Any(rnd, "就一句话的事，它们演这么久", "绝了，我怎么没赶上", "行，都挺好，就我缺营养"), "扭"); return false; } return true;
+            if (s == 1 && free) { bool mate1 = bonds.Peek(rumor.A).Love >= 30 || bonds.Peek(rumor.B).Love >= 30; streetAt = t + Answer(rumor.Change < 0 ? "闹呢" : "绝了", rumor.Change < 0 ? mate1 ? Any(rnd, "那是我哥们，它说的都是道理", "回头你去评评理，我负责和声") : Any(rnd, "细说，倒着说也行", "吵起来没？我录个采样", "这素材好，别浪费") : Any(rnd, "就一句话的事，它们演这么久", "绝了，我怎么没赶上", "行，都挺好，就我缺营养"), "扭"); return false; } return true;
         }
         if (what == "拜年") { if (s == 0) { Fete f = Fete.On(Today()); if (f == null) return true; hopAt = t; int kind = rnd.Next(4), pay = 8 + rnd.Next(13); streetAt = t + Utter(f.Guest, null, 2.2, false, n); After(streetAt - t, () => { Pocket(kind, pay); if (guest != null && god.Name == n) Utter("一点心意，" + pay + " 个" + Purse.Names[kind], null, 2, false, n); }); streetAt += 2.4; Fond(6); Past(n, f.Name + "来拜访过"); return false; } return true; }
         return true;
