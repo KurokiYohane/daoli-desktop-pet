@@ -115,7 +115,7 @@ partial class Pet
     public string WriteSaga(string wish)
     {
         if (!ai.Current.Ready) return "得先接上 AI（右键 → AI 设置）"; if (Writing != null) return "正在写，别催"; AiPick k = ai.Current; string rules = SagaRules(), ties = TownBrief(); string[] names = Sagas.Select(s => s.Name).ToArray();
-        string system = "你给桌宠「说的道理」写动物园小剧场的剧本。道理是桌面上一张咧嘴笑的脸，爱吃韭菜盒子，嘴硬心软；古神是动物园里一群会串门的怪东西，各有脾气，爱说古神语（哈比下、欧西给、米浴说的道理、欧内的手好汉）。梗从这些里挑：漏送的韭菜盒子和「缺的营养谁补」、带节奏和给房管、电棍音MAD 和 ottomania（原曲不使用、你调的是牛魔、嘟乐器、豪放派婉约派、补档）、红温、哇袄。别用英雄联盟的梗、吹唢呐送走、我喜欢你你喜欢我。好笑靠一本正经地较真和前后照应，不靠喊口号，也不写真人、时政和下流话。\n\n格式必须照下面来，程序要读：\n" + rules + "\n\n只交剧本本身，不要解释，不用 markdown。";
+        string system = "你给桌宠「说的道理」写动物园小剧场的剧本。道理是桌面上一张咧嘴笑的脸，爱吃韭菜盒子，嘴硬心软；古神是动物园里一群会串门的怪东西，各有脾气，爱说古神语（哈比下、欧西给、米浴说的道理、欧内的手好汉）。梗从这些里挑：漏送的韭菜盒子和「缺的营养谁补」、带节奏和给房管、电棍音MAD 和 ottomania（原曲不使用、你调的是牛魔、嘟乐器、凤鸣、尾杀、豪放派婉约派、补档、被低估的神作、第一次参赛不太会做见谅）、红温、哇袄。别用英雄联盟的梗、吹唢呐送走、我喜欢你你喜欢我。好笑靠一本正经地较真和前后照应，不靠喊口号，也不写真人、时政和下流话。\n\n格式必须照下面来，程序要读：\n" + rules + "\n\n只交剧本本身，不要解释，不用 markdown。";
         List<string> talk = new List<string> { "写一出新的，3 到 5 集，至少一处分岔，每集 4 到 7 句台词，每句三十字以内，角色用「= 熟、仇、贪吃」这类条件来选，别写死名字。「开头」那行不写。剧名别和这些重：" + string.Join("、", names) + "。" + (ties == "" ? "" : "可以借街上真有的事：" + ties.Trim()) + (string.IsNullOrEmpty(wish) ? "" : "\n主人点的题：" + wish) };
         SagaSaid = "正在写…"; Writing = Task.Run(() => { for (int i = 0; ; i++) { string raw = AiClient.Say(k, system, talk, null, true); List<string> bad = new List<string>(); Saga s = Check(raw, bad, names); if (s != null) return s; if (i == 1) throw new AiError("写了两遍都不合格式：" + bad[0]); talk.Add(raw); talk.Add("程序读不了：" + string.Join("；", bad.Take(5).ToArray()) + "。改好，整出重新交。"); } });
         return "写着呢，好了喊你";

@@ -146,7 +146,7 @@ static class Midi
         Piece pick2 = found.OrderByDescending(k => k.Key).ElementAt(rnd.Next(Math.Min(found.Count, Math.Max(2, Math.Min(6, found.Count / 15))))).Value; int up = Fit(pick2.Notes); Back(pick2, raw, names, up, div, sig); return pick2;
     }
 
-    static double Mid(List<Ev> g) { return g.Select(e => e.Pitch).OrderBy(e => e).ElementAt(g.Count / 2); }
+    static double Mid(List<Ev> g) { int[] a = new int[g.Count]; for (int i = 0; i < a.Length; i++) a[i] = g[i].Pitch; Array.Sort(a); return a[a.Length / 2]; }
     // 只留最上面那条线：同时按下的取最高的；高音还按着时的低音、突然掉下去一大截的（左手）都不算
     static List<Ev> Top(List<Ev> raw)
     {
@@ -168,7 +168,7 @@ static class Midi
     {
         int n = t.Count; double[] gap = new double[n - 1]; double leg = 0, small = 0, same = 0, big = 0;
         for (int i = 1; i < n; i++) { double g = gap[i - 1] = t[i].At - t[i - 1].At, s = Math.Abs(t[i].Pitch - t[i - 1].Pitch); leg += Math.Min(1.2, (t[i - 1].End - t[i - 1].At) / Math.Max(g, .03)); if (s <= 2) small++; if (s == 0) same++; if (s > 7) big++; }
-        double m = gap.OrderBy(x => x).ElementAt(gap.Length / 2) + 1e-6, vary = -gap.GroupBy(x => Math.Round(x / m * 2)).Select(x => x.Count() / (double)gap.Length).Sum(x => x * Math.Log(x)), twin = 0, c = n - 1, d = n / len, mid = Mid(t), avg = t.Average(e => e.Vel);
+        double[] row = (double[])gap.Clone(); Array.Sort(row); double m = row[row.Length / 2] + 1e-6, vary = -gap.GroupBy(x => Math.Round(x / m * 2)).Select(x => x.Count() / (double)gap.Length).Sum(x => x * Math.Log(x)), twin = 0, c = n - 1, d = n / len, mid = Mid(t), avg = t.Average(e => e.Vel);
         foreach (List<Ev> o in others) { int j = 0, hit = 0; foreach (Ev e in t) { while (j < o.Count && o[j].At < e.At - .03) j++; if (j < o.Count && o[j].At < e.At + .03 && (o[j].Pitch - e.Pitch) % 12 == 0) hit++; } twin = Math.Max(twin, hit / (double)n); }
         return .0914 * (avg - loud) + .394 * Math.Max(-1.5, -Math.Abs(d - 3.6) / 3) - .996 * (Math.Min(poly, 4) - 1) + .686 * vary + 1.981 * leg / c - .59 * twin + 1.993 * small / c + .555 * same / c - 1.756 * big / c
             - 1.248 / 7 * t.Select(e => e.Pitch % 12).Distinct().Count() - .0686 * Math.Abs(mid - 73) - .0122 * (mid - high) - .168 * Math.Min(3, gap.Max()) + .0293 * Math.Sqrt(t.Average(e => (e.Vel - avg) * (e.Vel - avg)));

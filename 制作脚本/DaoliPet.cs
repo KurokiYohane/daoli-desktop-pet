@@ -114,11 +114,14 @@ static class Decoder
     public static Clip Load(string file)
     {
         if (Layered.Blind) return Guess(file);
+        lock (warm) { int i = warm.FindIndex(k => k.File == file); if (i >= 0) { Clip k = warm[i]; warm.RemoveAt(i); warm.Add(k); return new Clip { File = file, Pcm = k.Pcm, LeadMs = k.LeadMs }; } }
         Clip c = new Clip { File = file };
         try { c.Pcm = Trim(Decode(file), out c.LeadMs); if (c.Pcm.Length == 0) c.Error = "没有声音"; }
         catch (Exception e) { c.Error = e.Message; }
+        if (c.Error == null && c.Seconds < 6) lock (warm) { if (!warm.Any(k => k.File == file)) warm.Add(new Clip { File = file, Pcm = c.Pcm, LeadMs = c.LeadMs }); if (warm.Count > 12) warm.RemoveAt(0); }
         return c;
     }
+    static readonly List<Clip> warm = new List<Clip>();   // 最近念过的十二句短的留着，同一句再念不用重新解码
 
     // 盲跑：不解码，按文件头的码率估个长度，读过的记着
     static readonly Dictionary<string, Clip> guessed = new Dictionary<string, Clip>(); static readonly int[] Kbps = { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 128 }, Kbps2 = { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 64 };
@@ -1955,8 +1958,8 @@ static partial class SelfTest
             p.ShowMenu(); Pump(400, () => false); Board b = p.Menu; Log("牌子开了 " + p.MenuOpen + p.ShutWhy + " " + b.Bounds + "，边长 " + b.Side + "，道理高 " + p.BaseHeight + "，是它的 " + (b.Side / (double)p.BaseHeight).ToString("0.00") + " 倍，盖住道理 " + b.Bounds.IntersectsWith(new Rectangle(p.Left + p.Width / 4, p.Top, p.Width / 2, p.Height)));
             foreach (string n in b.Pages) { b.GoTo(n); Pump(150, () => false); Pump(6000, () => b.Stocked); Pump(120, () => false); b.Picture.Save(Path.Combine(dir, "board_" + n + ".png")); Log((b.Shown.Length > 9 ? "超出一页！" : "  ") + n + "：" + string.Join(" ", b.Shown.Select(k => k.Name + (k.On == null ? "" : k.On() ? "√" : "×")).ToArray())); } b.Page = 0; Pump(200, () => false); Wide(p, png);
             p.DropFood(); p.Summon("炫狗"); Pump(900, () => false); p.bubble.Say("测试", p.Seconds, 1, false); Pump(600, () => false); Log("掉盒子、来古神以后还开着 " + p.MenuOpen);
-            tap(b, 0x201, b.Spot(3)); Log("点左边第四格 → " + b.PageName); tap(b, 0x201, b.Spot(4)); bool was = p.Greeting; tap(b, 0x201, b.Spot(103)); Log("点「进出场」开关 " + was + " → " + p.Greeting + "，还开着 " + p.MenuOpen); tap(b, 0x201, b.Spot(103)); tap(b, 0x201, b.Spot(0)); int v0 = p.Volume; tap(b, 0x201, b.Spot(200)); Log("点音量杆中间 " + v0 + " → " + p.Volume); p.Volume = v0;
-            tap(b, 0x201, b.Spot(2)); tap(b, 0x201, b.Spot(100)); string at0 = b.PageName; tap(b, 0x201, b.Spot(100)); Log("陪你 → " + at0 + "，点五分钟以后有 " + b.Shown.Length + " 格（应 7）"); tap(b, 0x201, b.Spot(106)); Log("点掉取消以后 " + b.Shown.Length + " 格（应 6）");
+            tap(b, 0x201, b.Spot(3)); Log("点左边第四格 → " + b.PageName); tap(b, 0x201, b.Spot(5)); bool was = p.Greeting; tap(b, 0x201, b.Spot(103)); Log("点「进出场」开关 " + was + " → " + p.Greeting + "，还开着 " + p.MenuOpen); tap(b, 0x201, b.Spot(103)); tap(b, 0x201, b.Spot(0)); int v0 = p.Volume; tap(b, 0x201, b.Spot(200)); Log("点音量杆中间 " + v0 + " → " + p.Volume); p.Volume = v0;
+            tap(b, 0x201, b.Spot(3)); tap(b, 0x201, b.Spot(100)); string at0 = b.PageName; tap(b, 0x201, b.Spot(100)); Log("陪你 → " + at0 + "，点五分钟以后有 " + b.Shown.Length + " 格（应 7）"); tap(b, 0x201, b.Spot(106)); Log("点掉取消以后 " + b.Shown.Length + " 格（应 6）");
             p.ClickedAt(new Point(b.Left + 30, b.Top + 9), b.Handle); Log("点牌子里面不关 " + p.MenuOpen); p.ClickedAt(new Point(b.Left - 40, b.Top + 9), IntPtr.Zero); Log("点外面关了 " + !p.MenuOpen);
             for (int n = 0; n < 4; n++) { tap(cu, 0x201, new Point(20, 20)); Log("点轮椅第 " + (n + 1) + " 下，开着 " + p.MenuOpen); } if (p.MenuOpen) tap(cu, 0x201, new Point(20, 20)); tap(p, 0x204, new Point(p.Width / 2, p.Height / 2)); Log("右键点道理，开着 " + p.MenuOpen);
         }
