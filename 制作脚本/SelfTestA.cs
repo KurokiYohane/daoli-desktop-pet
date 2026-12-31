@@ -24,6 +24,7 @@ static class Costs
             wait(6000); foreach (string[] a in new[] { new[] { "奶龙", "走进来" }, new[] { "炫狗", "掉下来" }, new[] { "哈比虾", "走进来" } }) { p.Preset = "聊过"; p.Fate = "聊过"; p.Summon(a[0]); p.How = a[1]; see(a[0], 8000); p.DropAll(); wait(1200); } return;
         }
         if (Environment.GetEnvironmentVariable("PET_SCENE") == "拆") { wait(9000); p.bubble.Hush(0); wait(500); log(p.Split()); return; }
+        if (Environment.GetEnvironmentVariable("PET_SCENE") == "久站") { for (int i = 0; i < 7; i++) { int k0 = p.Ticks; see("站 编好" + Pet.EarlyDone, 5000); log("  一秒 " + (p.Ticks - k0) / 5 + " 下"); } return; }
         if (Environment.GetEnvironmentVariable("PET_SCENE") == "退") { wait(6000); return; }
         if (Environment.GetEnvironmentVariable("PET_SCENE") == "占满")   // 外面的脚本把 CPU 占满，这里量每一拍比该来的时候晚了多少、点一下隔多久有反应
         {
