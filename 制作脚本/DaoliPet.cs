@@ -54,7 +54,7 @@ class Settings
 
     public Settings(string p)
     {
-        path = p; Disk.Mend(p);
+        path = p; if (p != null) Disk.Flush(); Disk.Mend(p);
         if (p == null || !File.Exists(p)) return;
         foreach (string line in File.ReadAllLines(p))
         {
@@ -93,7 +93,7 @@ class Settings
         if (path == null) return;
         try
         {
-            Disk.Write(path, new[] { "音量=" + Volume, "鬼叫比例=" + Ghost, "高度=" + Height, "X=" + X, "Y=" + Y, "置顶=" + (Top ? 1 : 0), "进出场=" + (Greet ? 1 : 0),
+            Disk.Later(path, new[] { "音量=" + Volume, "鬼叫比例=" + Ghost, "高度=" + Height, "X=" + X, "Y=" + Y, "置顶=" + (Top ? 1 : 0), "进出场=" + (Greet ? 1 : 0),
                 "掉韭菜盒子=" + (Drop ? 1 : 0), "自己闹=" + (Fuss ? 1 : 0), "古神=" + (Gods ? 1 : 0), "提示过=" + (Hinted ? 1 : 0), "轻量=" + (Light ? 1 : 0), "跟着打字=" + (Type ? 1 : 0), "坐窗口=" + (Sit ? 1 : 0), "打工=" + (Job ? 1 : 0), "战绩=" + (Card ? 1 : 0), "自动小声=" + (Duck ? 1 : 0), "活字印刷=" + (Print ? 1 : 0), "闹间隔=" + Every, "闹铃=" + string.Join(" ", Alarms.Select(a => a.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)).ToArray()), "饿=" + Hunger, "心情=" + Mood }, Encoding.UTF8);
         }
         catch (IOException) { }
@@ -237,29 +237,34 @@ static class Decoder
 // 直接把整段声音交给声卡。设备开着不关，所以按下就响；20 秒没用再关掉，不妨碍电脑休眠
 class Speaker
 {
-    // 开一次声卡要一百毫秒到半秒。放在后台开，画面不等它；开好之前要放的先记着，开好就放
-    readonly object gate = new object(); bool opening, drop, waiting; double waitVol;
-    IntPtr dev, hdr, mem; short[] pcm = new short[0]; int from;
-
-    public static Func<double> Fake; double fakeTo, fakeFrom;   // 盲跑：不开声卡，按模拟的时间算有没有放完
-    public void Ready()
+    // 碰声卡的活全在「声卡」这条线程上排队做。电脑忙的时候开、停、问进度都可能等上几秒，等的是它，画面不等。
+    // 画面这边只看表：几点开始响的、多长，就知道放到哪、放完没有
+    static readonly System.Collections.Concurrent.BlockingCollection<Action> jobs = new System.Collections.Concurrent.BlockingCollection<Action>(); static readonly List<Speaker> fresh = new List<Speaker>();
+    static Speaker() { new Thread(Loop) { IsBackground = true, Name = "声卡", Priority = ThreadPriority.AboveNormal }.Start(); }
+    static void Loop()
     {
-        if (Fake != null) return; lock (gate) { if (opening) { drop = false; return; } if (dev != IntPtr.Zero) return; opening = true; drop = false; }
-        System.Threading.Tasks.Task.Run(() =>
+        while (true)
         {
-            IntPtr h; byte[] f = new byte[18];   // WAVEFORMATEX：PCM 单声道 44100 16 位
-            BitConverter.GetBytes((short)1).CopyTo(f, 0); BitConverter.GetBytes((short)1).CopyTo(f, 2); BitConverter.GetBytes(44100).CopyTo(f, 4);
-            BitConverter.GetBytes(88200).CopyTo(f, 8); BitConverter.GetBytes((short)2).CopyTo(f, 12); BitConverter.GetBytes((short)16).CopyTo(f, 14);
-            if (waveOutOpen(out h, -1, f, IntPtr.Zero, IntPtr.Zero, 0) != 0) h = IntPtr.Zero;
-            lock (gate)
-            {
-                opening = false; dev = h; bool go = waiting; waiting = false;
-                if (drop) { drop = false; if (dev != IntPtr.Zero) waveOutClose(dev); dev = IntPtr.Zero; } else if (go && dev != IntPtr.Zero) Start(pcm, 0, waitVol);
-            }
-        });
+            Action a; if (jobs.TryTake(out a, fresh.Count > 0 ? 8 : -1)) try { a(); } catch (Exception) { }   // 声卡被拔掉之类的，这句不响就算了
+            for (int i = fresh.Count - 1; i >= 0; i--) if (fresh[i].Heard()) fresh.RemoveAt(i);
+        }
     }
 
-    public void Play(short[] data, double volume) { lock (gate) Start(data, 0, volume); }
+    readonly object gate = new object(); int id; bool pending, want; long asked, began; short[] pcm = new short[0]; int from;   // 画面这边的账
+    IntPtr dev, hdr, mem; int ran; long wrote;   // 只有声卡线程碰
+
+    public static Func<double> Fake; double fakeTo, fakeFrom;   // 盲跑：不开声卡，按模拟的时间算有没有放完
+    static double Since(long t) { return (Stopwatch.GetTimestamp() - t) / (double)Stopwatch.Frequency; }
+    public void Ready() { if (Fake != null) return; lock (gate) { if (want) return; want = true; } jobs.Add(OpenDev); }
+    void OpenDev()
+    {
+        if (dev != IntPtr.Zero) return; byte[] f = new byte[18];   // WAVEFORMATEX：PCM 单声道 44100 16 位
+        BitConverter.GetBytes((short)1).CopyTo(f, 0); BitConverter.GetBytes((short)1).CopyTo(f, 2); BitConverter.GetBytes(44100).CopyTo(f, 4);
+        BitConverter.GetBytes(88200).CopyTo(f, 8); BitConverter.GetBytes((short)2).CopyTo(f, 12); BitConverter.GetBytes((short)16).CopyTo(f, 14);
+        if (waveOutOpen(out dev, -1, f, IntPtr.Zero, IntPtr.Zero, 0) != 0) dev = IntPtr.Zero;
+    }
+
+    public void Play(short[] data, double volume) { Start(data, 0, volume); }
 
     // 自动小声：所有喇叭一起乘。正在响的从当前位置接着放，三分之一秒里滑过去
     public static double Duck = 1; static readonly HashSet<Speaker> live = new HashSet<Speaker>(); double vol = 1, was = 1; static Speaker[] Live { get { lock (live) return live.ToArray(); } } public static bool Busy { get { return Live.Any(s => s.Playing); } }
@@ -269,38 +274,52 @@ class Speaker
     void Start(short[] data, int at, double volume)
     {
         if (Fake != null) { pcm = data; vol = volume; fakeFrom = Fake() - at / 44100.0; fakeTo = fakeFrom + data.Length / 44100.0; return; }
-        double from0 = was == 1 && Duck < 1 && at == 0 ? Duck : was; vol = volume; bool slide = at > 0 && from0 != Duck; was = Duck; Stop();
-        if (dev == IntPtr.Zero) { pcm = data; from = 0; waitVol = volume; waiting = true; Ready(); return; }
-        pcm = data; from = at;
+        double from0 = was == 1 && Duck < 1 && at == 0 ? Duck : was, duck = Duck; vol = volume; bool slide = at > 0 && from0 != duck; was = duck; int my;
+        lock (gate) { my = ++id; pcm = data; from = at; pending = want = true; began = 0; asked = Stopwatch.GetTimestamp(); } lock (live) live.Add(this);
+        jobs.Add(() => Run(my, data, at, volume, slide, from0, duck));
+    }
+    void Run(int my, short[] data, int at, double volume, bool slide, double from0, double duck)
+    {
+        lock (gate) { if (my != id) return; if (Since(asked) > Patience) { pending = false; return; } }   // 又有新的了；或者等太久，这句已经过时了
+        Reset(); OpenDev(); if (dev == IntPtr.Zero) { Fail(my); return; }
         short[] s = new short[data.Length - at];
-        for (int i = 0; i < s.Length; i++) s[i] = (short)(data[at + i] * volume * (slide && i < 14700 ? from0 + (Duck - from0) * i / 14700.0 : Duck));
+        for (int i = 0; i < s.Length; i++) s[i] = (short)(data[at + i] * volume * (slide && i < 14700 ? from0 + (duck - from0) * i / 14700.0 : duck));
         mem = Marshal.AllocHGlobal(s.Length * 2 + 2); Marshal.Copy(s, 0, mem, s.Length);
         hdr = Marshal.AllocHGlobal(48);
         for (int i = 0; i < 48; i++) Marshal.WriteByte(hdr, i, 0);
         Marshal.WriteIntPtr(hdr, mem); Marshal.WriteInt32(hdr, 8, s.Length * 2);
-        if (waveOutPrepareHeader(dev, hdr, 48) != 0 || waveOutWrite(dev, hdr, 48) != 0) Close(); else lock (live) live.Add(this);   // 设备被拔掉了：下次重开
+        if (waveOutPrepareHeader(dev, hdr, 48) != 0 || waveOutWrite(dev, hdr, 48) != 0) { Shut(); Fail(my); return; }   // 设备被拔掉了：下次重开
+        ran = my; wrote = Stopwatch.GetTimestamp(); if (!fresh.Contains(this)) fresh.Add(this);
     }
-
-    public int Position   // 已经放出去的采样数
+    void Fail(int my) { lock (gate) if (my == id) { pending = false; began = 0; } }
+    bool Heard()   // 真的出声了没有：出声了就把表对上，嘴型和音游都照这个走
     {
-        get { if (Fake != null) return (int)(Math.Max(0, Math.Min(fakeTo, Fake()) - fakeFrom) * 44100); lock (gate) { if (dev == IntPtr.Zero || hdr == IntPtr.Zero) return 0; int[] t = { 2, 0, 0 }; waveOutGetPosition(dev, t, 12); return t[0] == 2 ? t[1] : t[1] / 2; } }
+        lock (gate) if (ran != id || !pending) return true; if (dev == IntPtr.Zero || hdr == IntPtr.Zero) { Fail(ran); return true; }
+        int[] t = { 2, 0, 0 }; waveOutGetPosition(dev, t, 12); int p = t[0] == 2 ? t[1] : t[1] / 2; if (p <= 0 && Since(wrote) < .5) return false;
+        lock (gate) if (ran == id) { pending = false; began = Stopwatch.GetTimestamp() - (long)(p / 44100.0 * Stopwatch.Frequency); } return true;
     }
-    public bool Playing { get { if (Fake != null) return Fake() < fakeTo; lock (gate) return waiting || hdr != IntPtr.Zero && (Marshal.ReadInt32(hdr, 24) & 1) == 0; } }
-    public bool Open { get { lock (gate) return dev != IntPtr.Zero || opening && !drop; } }
 
-    public void SetVolume(double v) { if (Fake != null) { vol = v; return; } lock (gate) { if (waiting) { waitVol = vol = v; return; } if (Playing) { int at = Math.Min(pcm.Length, from + Position); Start(pcm, at, v); } } }
+    const double Patience = 3;   // 声卡三秒都没理人，就当这句没说
+    public int Position   // 这段声音放到第几个采样了
+    {
+        get { if (Fake != null) return (int)(Math.Max(0, Math.Min(fakeTo, Fake()) - fakeFrom) * 44100); lock (gate) return pending ? from : began == 0 ? 0 : (int)Math.Min(pcm.Length, from + Since(began) * 44100); }
+    }
+    public bool Playing { get { if (Fake != null) return Fake() < fakeTo; lock (gate) return pending ? Since(asked) < Patience : began != 0 && Since(began) < (pcm.Length - from) / 44100.0 + .02; } }
+    public bool Open { get { lock (gate) return want; } }
+
+    public void SetVolume(double v) { if (Fake != null) { vol = v; return; } if (Playing) Start(pcm, Position, v); }
 
     public void Stop()
     {
-        fakeTo = 0; lock (gate)
-        {
-            waiting = false; lock (live) live.Remove(this); if (hdr == IntPtr.Zero) return;
-            waveOutReset(dev); waveOutUnprepareHeader(dev, hdr, 48);
-            Marshal.FreeHGlobal(hdr); Marshal.FreeHGlobal(mem); hdr = mem = IntPtr.Zero;
-        }
+        fakeTo = 0; lock (live) live.Remove(this); lock (gate) { if (!pending && began == 0) return; id++; pending = false; began = 0; } jobs.Add(Reset);
     }
-
-    public void Close() { lock (gate) { Stop(); if (opening) drop = true; if (dev != IntPtr.Zero) waveOutClose(dev); dev = IntPtr.Zero; } }
+    void Reset()
+    {
+        if (hdr == IntPtr.Zero) return; waveOutReset(dev); waveOutUnprepareHeader(dev, hdr, 48);
+        Marshal.FreeHGlobal(hdr); Marshal.FreeHGlobal(mem); hdr = mem = IntPtr.Zero;
+    }
+    void Shut() { Reset(); if (dev != IntPtr.Zero) waveOutClose(dev); dev = IntPtr.Zero; }
+    public void Close() { Stop(); lock (gate) { if (!want) return; want = false; } jobs.Add(() => { lock (gate) if (want) return; Shut(); }); }
 
     [DllImport("winmm.dll")] static extern int waveOutOpen(out IntPtr h, int id, byte[] fmt, IntPtr cb, IntPtr inst, int flags);
     [DllImport("winmm.dll")] static extern int waveOutPrepareHeader(IntPtr h, IntPtr hdr, int size);
@@ -341,7 +360,7 @@ class Usage
     public bool Free(string file, string when) { return !Listed(file) || In(file, when); }   // 没写进表里的照旧随便抽
 }
 
-// 从 语音/鬼叫、语音/说话、语音/急眼 里抽。每次都重新看文件夹，新加的文件直接能抽到
+// 从 语音/鬼叫、语音/说话、语音/急眼 里抽。隔一会儿重新看一遍文件夹，新加的文件不用重开就能抽到
 class Picker
 {
     static readonly string[] Ext = { ".mp3", ".wav", ".m4a", ".wma" };
@@ -357,9 +376,16 @@ class Picker
 
     public string[] Files(string kind)
     {
-        string d = Path.Combine(root, kind);
-        if (!Directory.Exists(d)) return new string[0];
-        return Directory.GetFiles(d).Where(f => Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).ToArray();
+        Seen s; lock (seen) seen.TryGetValue(kind, out s); if (s == null) return Look(kind);
+        if (Environment.TickCount - s.At > 20000) { s.At = Environment.TickCount; Task.Run(() => Look(kind)); }   // 二十秒重翻一次文件夹，在后台翻，先用着上回的
+        return (string[])s.All.Clone();
+    }
+    class Seen { public int At; public string[] All; } readonly Dictionary<string, Seen> seen = new Dictionary<string, Seen>();
+    string[] Look(string kind)
+    {
+        string d = Path.Combine(root, kind); string[] all = new string[0];
+        try { if (Directory.Exists(d)) all = Directory.GetFiles(d).Where(f => Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).ToArray(); } catch (IOException) { }
+        lock (seen) seen[kind] = new Seen { At = Environment.TickCount, All = all }; return (string[])all.Clone();
     }
     public string[] All { get { return Files("鬼叫").Concat(Files("说话")).Concat(Files("急眼")).Concat(Files("古神语")).ToArray(); } }
 
@@ -430,7 +456,7 @@ class Voice
 
     public Voice(Picker p, Settings s) { picker = p; set = s; Refill(); }
 
-    static Task<Clip> Load(string file) { return file == null ? null : Task.Run(() => Decoder.Load(file)); }
+    static Task<Clip> Load(string file) { return file == null ? null : Layered.Blind ? Task.FromResult(Decoder.Load(file)) : Task.Run(() => Decoder.Load(file)); }
 
     void Refill()
     {
@@ -452,16 +478,22 @@ class Voice
         {
             if (q.Count == 0) Refill();
             if (q.Count == 0) return;
-            Clip c = q.Dequeue().Result;
-            if (c.Error == null) { Start(c, hold); break; }
+            for (int k = 0; k < q.Count && !q.Peek().IsCompleted; k++) q.Enqueue(q.Dequeue());   // 先说已经解好的
+            Task<Clip> t = q.Dequeue(); if (!t.IsCompleted) { Soon(t, hold, false); break; }
+            if (t.Result.Error == null) { Start(t.Result, hold); break; }
         }
         Refill();
     }
+    // 还没解码好：不干等，记着，好了马上说。三秒还没好就算了，话已经凉了
+    Task<Clip> soon; double soonHold, soonBy; bool soonScript;
+    void Soon(Task<Clip> t, double hold, bool scripted) { if (t.IsCompleted) { if (t.Result.Error == null) { Scripted = scripted; Start(t.Result, hold); } return; } soon = t; soonHold = hold; soonScript = scripted; soonBy = clock.Elapsed.TotalSeconds + 3; }
+    void SoonStep() { if (soon == null) return; if (clock.Elapsed.TotalSeconds > soonBy) { soon = null; return; } if (!soon.IsCompleted) return; Task<Clip> t = soon; soon = null; Soon(t, soonHold, soonScript); }
+    public static Clip Got(Task<Clip> t, int ms = 60) { return t != null && t.Wait(ms) ? t.Result : null; }   // 最多等一眨眼
 
     // hold 秒内连点不会把这句打断
     void Start(Clip c, double hold)
     {
-        Out.Play(c.Pcm, set.Volume / 100.0);
+        soon = null; Out.Play(c.Pcm, set.Volume / 100.0);
         Playing = c; busyUntil = clock.Elapsed.TotalSeconds + hold;
         idleAt = clock.Elapsed.TotalSeconds + c.Seconds + 20;
         Said(c);
@@ -487,8 +519,7 @@ class Voice
         Task<Clip> t;
         if (!warm.TryGetValue(cue, out t)) return;
         warm.Remove(cue);
-        Scripted = true;
-        if (t.Result.Error == null) Start(t.Result, hold);
+        Soon(t, hold, true);
     }
 
     // 反应表里的一类。平时不碰急眼的，除非写了 急眼/
@@ -513,16 +544,15 @@ class Voice
     public void SayTopic(Regex topic, double hold, string name = null)
     {
         string f = picker.From(Suited(topic, name)); if (f == null) return;
-        Clip c = Decoder.Load(f); Scripted = true;
-        if (c.Error == null) Start(c, hold);
+        Soon(Load(f), hold, true);
     }
 
     public void SayClip(Clip c, double hold) { Scripted = true; Start(c, hold); }
 
-    public void Stop() { Out.Stop(); Playing = null; }
+    public void Stop() { soon = null; Out.Stop(); Playing = null; }
     public Action<double> Also = v => { };
     public void ApplyVolume() { Also(set.Volume / 100.0); Out.SetVolume(set.Volume / 100.0); }
-    public void Rest() { if (Out.Open && clock.Elapsed.TotalSeconds > idleAt) Out.Close(); }
+    public void Rest() { SoonStep(); if (Out.Open && clock.Elapsed.TotalSeconds > idleAt) Out.Close(); }
     public void WakeUp() { Out.Ready(); idleAt = Math.Max(idleAt, clock.Elapsed.TotalSeconds + 20); }
 
     // 文件名 → 对话框里的字
@@ -567,12 +597,25 @@ class Layered : Form
     {
         if (Blind && !Real) { UpdateBounds(x, y, w, h); return; }
         if (!pushed || !IsHandleCreated || !drawing && (w != Width || h != Height)) { base.SetBoundsCore(x, y, w, h, s); return; }
-        UpdateBounds(x, y, w, h); if (drawing || Blind) return;
+        UpdateBounds(x, y, w, h); if (drawing || Blind) return; if (batch) { if (!moving.Contains(this)) moving.Add(this); return; }
         Point p = new Point(x, y); UpdateLayered(Handle, IntPtr.Zero, ref p, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero, 0);
     }
+    // 一拍里要挪的窗攒到最后一起交，比一个个挪省一多半
+    static bool batch; static readonly List<Layered> moving = new List<Layered>();
+    protected static void Gather() { batch = true; }
+    protected static void Settle()
+    {
+        batch = false; if (moving.Count == 0) return; IntPtr h = BeginDeferWindowPos(moving.Count);
+        foreach (Layered f in moving) if (!f.IsDisposed && f.IsHandleCreated && h != IntPtr.Zero) h = DeferWindowPos(h, f.Handle, IntPtr.Zero, f.Left, f.Top, 0, 0, 0x71D);   // 不改大小、不换前后、不重画、不抢焦点
+        if (h != IntPtr.Zero) EndDeferWindowPos(h); moving.Clear();
+    }
+    [DllImport("user32.dll")] static extern IntPtr BeginDeferWindowPos(int n);
+    [DllImport("user32.dll")] static extern IntPtr DeferWindowPos(IntPtr h, IntPtr w, IntPtr after, int x, int y, int cx, int cy, int flags);
+    [DllImport("user32.dll")] static extern bool EndDeferWindowPos(IntPtr h);
     protected void Go(int x, int y, int w, int h, bool draw)   // draw：紧接着就要画，位置跟图一起交
     {
         if (Left == x && Top == y && Width == w && Height == h) return;
+        if (Lite && !draw && Width == w && Height == h && Math.Abs(Left - x) <= 2 && Math.Abs(Top - y) <= 2 && Environment.TickCount - MovedAt < 400) return;   // 轻量：差一两个点的先不挪，挪一次窗要等系统半毫秒多
         drawing = draw; try { SetBounds(x, y, w, h); } finally { drawing = false; }
     }
 
@@ -652,7 +695,7 @@ class Layered : Form
     { lastW = w; lastH = h; lastAt = sy * cw + sx; if (Blind) { pushed = true; return; }
         Size size = new Size(w, h); Point src = new Point(sx, sy), dst = Location;
         int blend = 0x01000000 | alpha << 16;   // AC_SRC_OVER + AC_SRC_ALPHA，alpha = 整体不透明度
-        UpdateLayeredWindow(Handle, IntPtr.Zero, ref dst, ref size, mem, ref src, 0, ref blend, 2); pushed = true;
+        if (moving.Count > 0) moving.Remove(this); UpdateLayeredWindow(Handle, IntPtr.Zero, ref dst, ref size, mem, ref src, 0, ref blend, 2); pushed = true;
     }
     // 两个窗口画出来的东西有没有真的叠在一起（透明的地方不算），隔 6 像素看一个点
     unsafe bool Solid(int x, int y) { return ((uint*)bits)[(y - Top) * cw + x - Left] >> 24 > 128; }
@@ -699,7 +742,7 @@ class Cube : Layered
 
     public void Spin(double t)
     {
-        int i = (int)(t * 34) % N; if (Lite) i -= i % 6;   // 约 3.5 秒一圈；轻量时一圈只画 20 张
+        int i = (int)(t * (Lite ? 17 : 34)) % N; if (Lite) i -= i % 6;   // 约 3.5 秒一圈；轻量时转慢一半，一圈 20 张
         if (i == shown) return;
         shown = i; Turn(i); Flush(size, size, 255, 0, i * size);
     }
@@ -785,7 +828,7 @@ class Bubble : Layered
     {
         if (img == null || t > until + .25) { if (Visible) Hide(); return; }
         int x = Math.Max(area.Left, Math.Min(area.Right - img.Width, tip.X - img.Width / 2)), y = Math.Max(area.Top, tip.Y - img.Height);
-        if (Left != x || Top != y || Width != img.Width || Height != img.Height) SetBounds(x, y, img.Width, img.Height);
+        int near = Lite ? 6 : 0; if (Math.Abs(Left - x) > near || Math.Abs(Top - y) > near || Width != img.Width || Height != img.Height) SetBounds(x, y, img.Width, img.Height);   // 轻量：字别跟着一颠一颠，也省得老挪
         if (!Visible) Show();
         double a = Math.Min(Math.Min(1, (t - from) / .06 + .3), 1 - (t - until) / .25);
         int al = (int)(255 * Math.Max(0, Math.Min(1, a))); if (al == pushed) return;   // 没变就不用再交一遍
@@ -1084,7 +1127,7 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         tray.Visible = !Blind;
         tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Poke(); else if (e.Button == MouseButtons.Right) { if (MenuOpen) ShutMenu(); else OpenMenu(true); } };
         timer.Interval = 15;
-        timer.Tick += delegate { Step(); };
+        timer.Tick += delegate { Gather(); try { Step(); } finally { Settle(); } };
     }
 
     static Bitmap Fit(Bitmap b, int box)
@@ -1510,7 +1553,9 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         int next = (int)Math.Ceiling(ani.Wait(aniTime) * 1000);   // 站着的时候，等到视频下一张再醒
         // 飞、追、拖、掉、走进来：跑满。站着聊天、做小动作：一半就够
         bool fast = Flying || Fleeing || Scared || homeward || Fetching || merging || heist != 0 || bat != null || bomb != null || boom != null || rainLeft > 0 || guest != null && (visit == 0 || visit == 4 || visit == 5 || visit == 8 && going) || matePhase != 0 && mate != null || foods.Any(f => !f.Landed || f.Held) || rain.Any(p => !p.Landed) || bug != null || outPhase != 0;
-        int gap = down || Playing && !performing ? Lite ? 30 : 15 : quick && fast ? Lite ? 45 : 15 : quick || performing ? Lite ? 75 : 30 : dark ? 1000 : Lite ? calm ? 500 : 125 : calm ? 125 : t - livelyAt > 15 ? Math.Max(30, Math.Min(60, next)) : 30;
+        int gap = down || Playing && !performing ? Lite ? 33 : 15 : quick && fast ? Lite ? 66 : 15 : quick || performing ? Lite ? 125 : 30 : dark ? 1000 : Lite ? calm ? 500 : t - livelyAt > 6 ? 180 : 130 : calm ? 125 : t - livelyAt > 15 ? Math.Max(30, Math.Min(60, next)) : 30;
+        if (Lite && !fast && !down && !Playing && pad != null && pad.Visible) gap = Math.Max(gap, 200);   // 你在看动物园，它自己动慢点
+        if (strained && !down) gap = Math.Max(gap, 150);   // 电脑忙不过来：少动几下，每一下都跟得上
         cap = gap / 1000.0 + .1;
         if (timer.Interval != gap) timer.Interval = gap;
     }
@@ -1561,7 +1606,12 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
     }
     // 现在演了你看得见吗：没全屏、没锁屏、人在、电脑不卡
     bool Seen { get { return !strained && !senses.Away && Free(); } }
-static void Manners(bool light) { try { using (Process me = Process.GetCurrentProcess()) me.PriorityClass = light ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Normal; } catch (System.ComponentModel.Win32Exception) { } }   // 轻量模式让别的程序先用 CPU
+// 别的程序把 CPU、内存吃满的时候也别僵住：画面这条线程稍微靠前排（它一秒只干几毫秒，抢不了谁的），后台的重活自己靠后；再请系统给它留住四十兆内存，不用每动一下都从硬盘捞回来
+    static void Manners(bool light)
+    {
+        Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; if (Blind) return;
+        try { using (Process me = Process.GetCurrentProcess()) { me.PriorityClass = ProcessPriorityClass.Normal; me.MinWorkingSet = (IntPtr)(40 << 20); } } catch (Exception e) { if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is ArgumentException)) throw; }
+    }
 
     // ---- 菜单在 Board.cs（只放设置，玩法都靠动作触发）----
     static object AutoRun() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k == null ? null : k.GetValue(RunName); }

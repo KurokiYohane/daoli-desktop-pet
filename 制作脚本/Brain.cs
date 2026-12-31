@@ -395,6 +395,7 @@ partial class Pet
             int id = (int)m.WParam - 100; if (id >= 50) id -= 50;
             if (id >= 0 && id < 30 && id % 10 < 7) { Note(Octave(id / 10), id % 10, true); return; }
         }
+        if (m.Msg == 0xFF) Mouse1();   // 只订了鼠标，键盘的消息不会来
         base.WndProc(ref m);
     }
 

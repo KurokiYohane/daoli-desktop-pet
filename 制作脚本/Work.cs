@@ -251,19 +251,28 @@ partial class Pet
         bubble.Say(watchTold, t, 8, false);
     }
 
-    // ---- 你打字它也跟着拍：只看「刚才有没有动过键盘鼠标」，鼠标没挪就算打字，不知道按的是哪个键 ----
+    // ---- 你打字它也跟着拍：系统只告诉它「刚才动过键盘或者鼠标」，再减掉鼠标自己报的（挪、点、滚轮、触控板），剩下的就是键盘。不看按的是哪个键 ----
     Hand[] taps; readonly double[] tapAt = { -9, -9 }; readonly List<double> tapLog = new List<double>(); uint tapTick; Point tapSpot; int tapNext; double tapUntil = -1; public bool Tapping { get { return taps != null; } }
     public void Tap()
     {
-        double t = Now; tapLog.Add(t); tapLog.RemoveAll(x => t - x > 4); if (tapLog.Count < 6 && taps == null) return;
-        tapUntil = t + 2.5; tapAt[tapNext ^= 1] = t;
+        double t = Now; tapLog.Add(t); tapLog.RemoveAll(x => t - x > 4); if (taps == null ? tapLog.Count < 6 : tapLog.Count(x => t - x < 1.6) < 2) return;   // 连着敲才伸手；伸着的时候零星一下留不住它
+        tapUntil = t + 1.3; tapAt[tapNext ^= 1] = t;
     }
+    // 鼠标动没动，让系统直接报。只订鼠标，键盘的一概不要
+    [StructLayout(LayoutKind.Sequential)] struct RawFrom { public ushort Page, Kind; public int Flags; public IntPtr To; }
+    [DllImport("user32.dll")] static extern bool RegisterRawInputDevices(RawFrom[] d, int n, int size);
+    bool mice; int miceAt; uint heldTick; double heldAt = -1, tapSeen = -9; public void Mouse1() { miceAt = Environment.TickCount; if (miceAt == 0) miceAt = 1; }
+    void Mice(bool on) { if (mice == on || Blind) return; mice = on; RegisterRawInputDevices(new[] { new RawFrom { Page = 1, Kind = 2, Flags = on ? 0x100 : 1, To = on ? Handle : IntPtr.Zero } }, 1, Marshal.SizeOf(typeof(RawFrom))); }
+    // 系统说「动过了」的那一下（tick），到底是不是键盘。鼠标那边前后 60 毫秒里报过就是鼠标；隔得太匀太密的是按住不放在连发，也不算一下一下打字
+    public bool Typed(uint tick, int mouse, double sinceLast) { return (mouse == 0 || Math.Abs((int)tick - mouse) > 60) && sinceLast > .045; }
+    public int TapWait = 30;
     void TapStep(double t)
     {
         if (Watch)
         {
-            uint n = Senses.LastTick(); Point c = Cursor.Position;
-            if (n != tapTick) { if (c == tapSpot && MouseButtons == MouseButtons.None) Tap(); tapTick = n; tapSpot = c; }
+            bool may = set.Type && !dark && !Out; Mice(may && (taps != null || tapLog.Count(x => t - x < 4) > 1)); uint n = Senses.LastTick(); Point c = Cursor.Position;
+            if (heldAt >= 0) { if (Typed(heldTick, miceAt, t - tapSeen)) Tap(); tapSeen = t; heldAt = -1; }   // 晚一拍再判，等鼠标那边的消息先到
+            if (n != tapTick) { if (may && c == tapSpot && MouseButtons == MouseButtons.None) { heldTick = n; heldAt = t; } tapTick = n; tapSpot = c; }
         }
         bool on = t < tapUntil && set.Type && !Leaving && !Out && !down && !Flying && !Fleeing && !Scared && !asleep && hands == null && !Posing && !keys.Visible && slot == null && Free();
         if (!on) { if (taps != null) { foreach (Hand h in taps) h.Close(); taps = null; tapLog.Clear(); } return; }

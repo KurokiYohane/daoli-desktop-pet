@@ -85,10 +85,13 @@ class Stall
         if (n >= 9) { pokes.Clear(); shutTill = t + 30; line = null; shutShown = -1; Do("待机", 1); Said.Add("拉门"); pet.Thrown(); return "她把卷帘门拉下来了：おしまい（到此为止）。三十秒后再来"; }
         if (n == 7) Say("赶人"); else if (n == 4) Say("戳烦了"); else if (n == 1 || t > lineTill - .8) Say(n > 4 ? "戳烦了" : "戳"); return n >= 7 ? "再戳她真要关门了" : n >= 4 ? "她脸色不太好" : "你戳了掌柜一下";
     }
+    // 只是她动了一下的话，重画她站的那一块就够，气泡和货架不用跟着重画
+    string wasLine = ""; bool all = true; float reach; public bool Quiet { get { return line == null && pet.Now > until - 60 && pet.Now - lineTill > 6; } }
+    public RectangleF Dirty(RectangleF b) { string now = (Shut ? "关" + ShutLeft : "") + (line == null ? "" : line.Jp + line.Cn) + act; bool part = !all && now == wasLine && !Shut && reach > 0; wasLine = now; all = false; return part ? new RectangleF(b.X, b.Y, Math.Min(b.Width, reach), b.Height) : b; }
     // 走一格。返回 true：画面变了，要重画
     public bool Step()
     {
-        double t = pet.Now; pet.KeeperHeard(); if (Swap()) shown = -1; if (Shut) { bool tick = ShutLeft != shutShown; shutShown = ShutLeft; return tick; } if (shutShown >= 0) { shutShown = -1; shutTill = -1; shown = -1; Say("重新开门"); }
+        double t = pet.Now; pet.KeeperHeard(); if (Swap()) { shown = -1; all = true; } if (Shut) { bool tick = ShutLeft != shutShown; shutShown = ShutLeft; return tick; } if (shutShown >= 0) { shutShown = -1; shutTill = -1; shown = -1; Say("重新开门"); }
         if (act == "") Do("待机", 6); if (t >= until && (line == null || t >= lineTill)) { from = t; Next(); } bool gone = line != null && t >= lineTill; if (gone) line = null; if (line == null && t >= chatAt && chatAt > 0) Chat(); if (reel == null) return gone; int i = Frame(t); return i != shown || gone;
     }
     int Frame(double t) { double s = Math.Max(0, t - from); return act == "奶酪" || act == "笑弯" ? reel.IndexAt(Math.Min(s, (reel.Total - .5) / reel.Fps)) : reel.IndexAt(s); }
@@ -100,7 +103,7 @@ class Stall
     {
         int w = (int)b.Width, h = (int)b.Height; if (w < 8 || h < 8) return; if (Shut) { using (GraphicsPath edge = Sign.Round(b, 11 * d)) { g.SetClip(edge, CombineMode.Intersect); Roller(g, b, d); g.ResetClip(); using (System.Drawing.Pen p = new System.Drawing.Pen(Color.FromArgb(92, 58, 34), 2.4f * d)) g.DrawPath(p, edge); } return; }
         float k = Math.Max(h / 270f, Math.Min(w, h * 3.15f) / 480f), top = b.Y + 270 * k * Top - (270 * k - h); if (back == null || back.Width != w || back.Height != h) Hang(w, h, k, d);
-        GraphicsState s = g.Save(); g.InterpolationMode = InterpolationMode.Bilinear; g.PixelOffsetMode = PixelOffsetMode.Half; if (back != null) g.DrawImage(back, (int)b.X, (int)b.Y, w, h); g.IntersectClip(b); Body(g, b, d, top, Edge * 480 * k, h); g.Restore(s); if (line != null) Talk(g, b, d);
+        GraphicsState s = g.Save(); g.InterpolationMode = InterpolationMode.Bilinear; g.PixelOffsetMode = PixelOffsetMode.Half; if (back != null) g.DrawImage(back, (int)b.X, (int)b.Y, w, h); g.IntersectClip(b); Body(g, b, d, top, Edge * 480 * k, h); g.Restore(s); if (line != null && g.ClipBounds.Right > b.X + reach + 4) Talk(g, b, d);
     }
     // 布景在后台搭，搭好之前先用旧的撑着，翻页不等它
     int hung, wantW, wantH; volatile bool built;
@@ -126,7 +129,7 @@ class Stall
     {
         if (reel == null) { Do("待机", 6); if (reel == null) return; } int i = Frame(pet.Now); if (i != shown || pic == null) { reel.Decode(i, pix); if (pic != null) pic.Dispose(); pic = pix.ToBitmap(); shown = i; }
         bool sit = act == "坐着" || act == "熬夜", sticker = act.StartsWith("贴"), dance = Dances.Contains(act) && act != "蹦跶" || act == "笑弯", cheese = act == "奶酪"; float tall = dance ? h * .95f : sit ? (top - b.Y) * 1.0f : sticker ? (top - b.Y) * 1.02f : cheese ? (top - b.Y) * .98f : h * 1.06f, wide = tall * reel.W / reel.H, foot = dance ? b.Bottom - 2 * d : sit ? top + 5 * d : sticker || cheese ? top + 6 * d : b.Y + 5 * d + tall, x = cheese ? b.X : b.X + counter * .52f - wide / 2; if (x < b.X + 2 * d && !cheese) x = b.X + 2 * d;
-        g.DrawImage(pic, new RectangleF(x, foot - tall, wide, tall)); if (dance || sit || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
+        reach = Math.Max(counter, x + wide - b.X) + 2 * d; g.DrawImage(pic, new RectangleF(x, foot - tall, wide, tall)); if (dance || sit || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
     }
     static readonly StringFormat wrap = new StringFormat(StringFormat.GenericTypographic) { Trimming = StringTrimming.EllipsisCharacter };
     void Talk(Graphics g, RectangleF b, float d)

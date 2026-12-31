@@ -1,4 +1,4 @@
-// 说的道理桌宠：配着台词演的小动画。盖在道理身上的一层画，墨镜、印章、爱心……都是现画的
+﻿// 说的道理桌宠：配着台词演的小动画。盖在道理身上的一层画，墨镜、印章、爱心……都是现画的
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -20,7 +20,7 @@ class Trick : Layered
         int w = (int)(u * 2.6f), h = (int)(u * 2.1f); Point at = new Point((int)feet.X - w / 2, (int)(feet.Y - u * 1.9f));
         if (Location != at || Width != w || Height != h) SetBounds(at.X, at.Y, w, h);
         if (!Visible) { Show(); drew = -1; }
-        if (t - drew < (Lite ? .066 : .03)) return;
+        if (t - drew < (Lite ? .11 : .03)) return;
         drew = t; Frames++;
         using (Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) using (Graphics g = Pen(b))
         {

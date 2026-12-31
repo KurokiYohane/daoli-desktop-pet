@@ -53,7 +53,7 @@ if __name__ == '__main__':
     for f in [me] + sorted(glob.glob(os.path.join(HERE, '古神', '*.pet'))):
         if len(sys.argv) > 1 and not any(a in os.path.basename(f) for a in sys.argv[1:]): continue
         w, h = struct.unpack('<2i', open(f, 'rb').read(12)[4:])
-        if f == me: jobs += [(f, '.中', 320 / h, 1), (f, '.轻', 160 / h, 3)]
-        else: jobs.append((f, '.轻', 130 / max(w, h), 2))
-    with ProcessPoolExecutor(5) as ex:
+        if f == me: jobs += [(f, '.中', 320 / h, 1), (f, '.轻', 210 / h, 3)]
+        else: jobs.append((f, '.轻', 160 / max(w, h), 2))
+    with ProcessPoolExecutor(2) as ex:
         for l in ex.map(run, jobs): print(l, flush=True)

@@ -1,4 +1,4 @@
-// 说的道理桌宠的古神：屏幕上怎么画、怎么说话、变身、蚊子和电蚊拍、合唱（串门、追逐、偷吃在 Gods.cs）。素材在 古神/，由 打包古神.py 生成
+﻿// 说的道理桌宠的古神：屏幕上怎么画、怎么说话、变身、蚊子和电蚊拍、合唱（串门、追逐、偷吃在 Gods.cs）。素材在 古神/，由 打包古神.py 生成
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -37,7 +37,7 @@ class Creature : Layered
     // cx、foot：中线和脚底；floor：到这条线为止，下面的不画（从屏幕底下冒出来用）
     public void Put(double t, double cx, double foot, double sx, double sy, double angle, bool flip, double soot, int alpha, double floor)
     {
-        if (Lite && Visible && flip == was && Math.Abs(Environment.TickCount - at) < 85) { t = wt; sx = wx; sy = wy; angle = wa; }   // 轻量：位置照样跟着走，样子每秒最多换十几次
+        if (Lite && Visible && flip == was && Math.Abs(Environment.TickCount - at) < 110) { t = wt; sx = wx; sy = wy; angle = wa; }   // 轻量：位置照样跟着走，样子每秒最多换十几次
         else { at = Environment.TickCount; wt = t; wx = sx; wy = sy; wa = angle; was = flip; }
         angle = Step(angle);
         Size body = new Size(Math.Max(1, (int)(W * sx)), Math.Max(1, (int)(H * sy))), box = Pet.Turned(body, angle);
@@ -103,7 +103,7 @@ partial class Pet
     double Half { get { return BaseW * FatScale / 2; } }
 
     static string Hello(string name) { return "大家好啊，" + (name.Length > 4 ? "\n" : "") + "我是" + name; }
-    double SpeakAs(string name, Task<Clip> line) { return Utter(Hello(name), line == null ? null : line.Result, 1.8, false, name); }
+    double SpeakAs(string name, Task<Clip> line) { return Utter(Hello(name), Voice.Got(line), 1.8, false, name); }
     // 借电棍的一句话说，每只古神音高不一样
     double SayAs(string file, string words, bool angry, string who = null)
     {

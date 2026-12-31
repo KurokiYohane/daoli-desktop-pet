@@ -1,4 +1,4 @@
-// 说的道理桌宠的画图底层：读动画、挑哪一档图、缩放旋转上色一遍过
+﻿// 说的道理桌宠的画图底层：读动画、挑哪一档图、缩放旋转上色一遍过
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -122,7 +122,7 @@ class Reel
             BinaryReader r = new BinaryReader(new MemoryStream(Take(0, 24), 0, 24)); Size s; Head(r, file, out s, out Fps, out Total); W = s.Width; H = s.Height; int n = r.ReadInt32();
             r = new BinaryReader(new MemoryStream(Take(24, n * 12), 0, n * 12)); start = new int[n]; at = new int[n]; size = new int[n];
             for (int i = 0; i < n; i++) { start[i] = r.ReadInt32(); at[i] = r.ReadInt32(); size[i] = r.ReadInt32(); }
-            return;
+            Keep(file); return;
         }
         using (BinaryReader r = new BinaryReader(File.OpenRead(file)))
         {
@@ -137,7 +137,11 @@ class Reel
         for (int k = 0; k < n;) { int g = flat.Read(buf, k, n - k); if (g <= 0) throw new InvalidDataException(Path.GetFileName(flat.Name) + " 文件损坏"); k += g; }
         return buf;
     }
-    public void Close() { if (flat != null) flat.Dispose(); }
+    // 小图整份读进内存（最大的几兆，在后台读），之后每一帧都不用碰硬盘：别的程序把硬盘占满时它照样动
+    volatile byte[] whole; const int Small = 12 << 20;
+    void Keep(string file) { if (new FileInfo(file).Length > Small) return; System.Threading.Tasks.Task.Run(() => { try { whole = File.ReadAllBytes(file); } catch (IOException) { } catch (UnauthorizedAccessException) { } }); }
+    byte[] Frame(int from, int n, out int off) { byte[] a = whole; if (a != null && from + n <= a.Length) { off = from; return a; } off = 0; return Take(from, n); }
+    public void Close() { if (flat != null) flat.Dispose(); whole = null; }
     public static void Head(BinaryReader r, string file, out Size size, out int fps, out int total)
     {
         string mark = Encoding.ASCII.GetString(r.ReadBytes(4)); if (mark != "SDDL" && mark != "SDPX") throw new InvalidDataException(Path.GetFileName(file) + " 文件损坏");
@@ -152,9 +156,9 @@ class Reel
     {
         if (flat != null)
         {
-            fixed (byte* b = Take(at[index], size[index])) fixed (int* to = into.P)
+            int off; fixed (byte* b0 = Frame(at[index], size[index], out off)) fixed (int* to = into.P)
             {
-                int* pal = (int*)(b + 4); byte* p = b + 4 + *(int*)b * 4;
+                byte* b = b0 + off; int* pal = (int*)(b + 4); byte* p = b + 4 + *(int*)b * 4;
                 for (int y = 0; y < H; y++)
                 {
                     int l = *(ushort*)p, n = *(ushort*)(p + 2); p += 4; int* o = to + y * W; for (int x = 0; x < l; x++) o[x] = 0; for (int x = l + n; x < W; x++) o[x] = 0;
