@@ -1095,7 +1095,7 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         ani.Seek(0, 60); using (Bitmap b = ani.Now.ToBitmap()) faceImg = Fit(b, 54);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "轮椅.png"))) wheel = Scale(b, b.Size, 0, 0);
         using (Bitmap b = new Bitmap(Path.Combine(Program.Dir, "韭菜盒子.png"))) foodImg = Fit(b, 92);
-        coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt")); Rename.Run(memo);
+        coinImgs = Coins(); bonds = new Bonds(s.Path == null ? null : Path.Combine(Program.Dir, "古神关系.txt")); diary = new Diary(s.Path == null ? null : Path.Combine(Program.Dir, "道理日记.txt")) { Clock = () => Today() }; memo = new Memo(s.Path == null ? null : Path.Combine(Program.Dir, "道理记得的事.txt")); Rename.Run(memo); Wardrobe();
         town = new Town(s.Path == null ? null : Path.Combine(Program.Dir, "街坊.txt"), Path.Combine(Program.Dir, "街坊事.txt")); quests = new Quests(s.Path == null ? null : Path.Combine(Program.Dir, "委托.txt")); crowd = new Crowd(s.Path == null ? null : Path.Combine(Program.Dir, "街坊群.txt"), Path.Combine(Program.Dir, "群里的话.txt")); diary.Heard = Counted;
         bombImg = DrawBomb(); handImg = new Bitmap(Path.Combine(Program.Dir, "欧内的手.png")); iceImg = new Bitmap(Path.Combine(Program.Dir, "冰.png"));
         keys = new Keys(i => Note(Octave(1), i, true)) { Owner = this }; stage = new Stage(StageClick) { Owner = this };   // 认了主人，点道理的时候才不会被它盖住

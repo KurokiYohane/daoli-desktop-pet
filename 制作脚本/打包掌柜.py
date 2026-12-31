@@ -4,7 +4,7 @@ import os, sys, glob, io, struct, subprocess
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(HERE, '绿幕古神', 'nyn'); OUT = os.path.join(HERE, '掌柜'); FF = os.environ.get('FFMPEG', 'ffmpeg'); FPS = 12; BOX = 260
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(HERE, '绿幕古神', 'nyn'); OUT = os.path.join(HERE, '掌柜'); FF = os.environ.get('FFMPEG', 'ffmpeg'); FPS = 10; BOX = 236
 # 名字 BV号 起 止 裁剪 x0 y0 x1 y1 循环(1 找首尾接得上的一段，0 整段放一遍)
 ANIM = '''
 待机 BV1xANUzVE9J 14.2 19.0 .3 0 .72 1 1
@@ -20,6 +20,18 @@ ANIM = '''
 笑弯 BV1yx41177Rj .1 3.4 .2 0 .8 1 0
 奶酪 BV1NV4dedEVr 2.05 7.4 0 0 1 1 0
 熬夜 BV1bx411476N 18.4 22.4 .365 0 .69 .93 1
+慢舞 BV1Mv4y1U7bC 11.2 18.6 .25 0 .75 1 1
+怪舞二 BV1Qa4y1y7Pm 10.4 18 .22 .06 .78 1 1
+吹喇叭 sm31288821 0 3 .1 0 .95 1 1
+钻头 nynDrill 0 3 .1 0 .9 1 1
+圆蛋 nynRoundEgg 0 1.8 .1 0 .9 1 1
+绕圈 nynRoute 0 3.2 .1 0 .9 1 1
+扭扭 134619168 0 8 .1 0 .9 1 1
+扭扭二 134619168 8.5 17.5 .1 0 .9 1 1
+机械 BV1ax411V7jk 5.5 10.5 .3 0 .75 1 1
+抱抱 BV1haCMzvE3o 3 10.5 0 .02 1 .95 0
+跟牛乳 BV1S54y1Q7F7 28 29.8 .1 0 .9 1 1
+晃悠 BV1xANUzVE9J 9 9.8 .3 0 .72 1 1
 '''
 # 表情贴：一张不动的
 PASTE = '''
@@ -79,9 +91,63 @@ VOICE = '''
 笨也会 BV1GW411s7YL 173.6 177.4
 去二次元 BV1GW411s7YL 177.4 179.8
 炒冷饭 BV1GW411s7YL 179.8 182.5
+阿姆斯特丹 BV1GW411s7YL 0 1.6
+爱丽丝讨厌 BV1GW411s7YL 2.1 3.9
+兔子衣服土 BV1GW411s7YL 4.3 6.7
+饭团乌冬 BV1GW411s7YL 9.5 11.9
+线下聚会 BV1GW411s7YL 12.4 13.8
+宝可梦晃 BV1GW411s7YL 14.3 16.5
+朋友要走 BV1GW411s7YL 17.1 18.6
+打广告 BV1GW411s7YL 19.3 20.7
+高达模型 BV1GW411s7YL 24.5 25.6
+哪一种 BV1GW411s7YL 28.7 31.4
+笑起来吵 BV1GW411s7YL 37.2 39.4
+语录说话 BV1GW411s7YL 53.7 56.4
+探宝 BV1GW411s7YL 65.9 67.1
+做什么模型 BV1GW411s7YL 77.9 80.0
+帕秋莉 BV1GW411s7YL 95.8 96.9
+帕露西 BV1GW411s7YL 97.3 98.5
+靴子 BV1GW411s7YL 99.2 100.5
+宝可梦不懂 BV1GW411s7YL 108.7 110.5
+小圆 BV1GW411s7YL 115.6 117.3
+玛格丽特 BV1GW411s7YL 117.9 119.3
+想去幻想乡 BV1GW411s7YL 132.6 135.0
+十年扭蛋 BV1GW411s7YL 142.1 146.0
+旧模型 BV1GW411s7YL 146.8 150.3
+神主的画 BV1GW411s7YL 155.6 158.1
+叹气 BV1GW411s7YL 168.0 169.1
+叹气二 BV1GW411s7YL 170.5 171.6
+马肉好吃 BV1GW411s7YL 182.6 184.2
+驱魔棒 BV1GW411s7YL 184.8 186.5
+幽花 BV1GW411s7YL 186.9 188.0
+做这个 BV1GW411s7YL 188.4 190.1
+灵梦也是 BV1GW411s7YL 192.9 194.8
+视觉系 BV1GW411s7YL 195.2 197.2
+客_材料店 BV1As411U7V5 254.8 257.8
+客_看一眼 BV1As411U7V5 258.4 260.4
+客_那么 BV1As411U7V5 274.7 275.7
+客_鸡蛋 BV1As411U7V5 277.9 279.3
+客_牛奶 BV1As411U7V5 282.5 283.8
+客_小麦粉 BV1As411U7V5 285.6 286.5
+客_别干了 BV1As411U7V5 287.8 289.8
+客_骗人 BV1As411U7V5 296.7 300.9
+客_两块 BV1As411U7V5 311.3 312.7
+客_幽香 BV1As411U7V5 263.5 266.6
+客_灵梦番茶 BV1As411U7V5 84.8 88.0
+客_灵梦喝茶 BV1As411U7V5 78.1 81.3
+客_灵梦什么 BV1As411U7V5 130.1 130.9
+客_灵梦站住 BV1As411U7V5 136.0 137.1
+客_魔理沙我也要 BV1As411U7V5 81.8 84.5
+客_魔理沙香味 BV1As411U7V5 115.6 117.2
+客_魔理沙巧克力 BV1As411U7V5 193.3 195.8
+客_魔理沙好吃 BV1As411U7V5 402.0 405.1
+客_美铃吃不下 BV1As411U7V5 165.7 169.5
+客_美铃找 BV1As411U7V5 473.8 477.0
+客_咲夜偷懒 BV1As411U7V5 481.1 482.0
+客_帕秋莉走门 BV1As411U7V5 246.8 251.0
 '''
 def run(*a): return subprocess.run([FF, '-v', 'error', '-y', *a], check=True, capture_output=True).stdout
-def src(bv): return glob.glob(os.path.join(glob.escape(SRC), '*%s*.mp4' % bv))[0]
+def src(bv): return [f for f in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(SRC)), '**', '*%s*' % bv), recursive=True)) if f.endswith(('.mp4', '.avi', '.mp3'))][0]
 def soft(d, lo, hi): return np.clip((d - lo) / (hi - lo), 0, 1)
 yy = lambda p: (p * (.299, .587, .114)).sum(-1); chroma = lambda p: np.stack([(p[..., 2] - yy(p)) * .564, (p[..., 0] - yy(p)) * .713], -1)
 def grab(bv, a, b, c, fps=FPS, big=1.35):
@@ -101,7 +167,7 @@ def save(name, ims, fps):
         if len(r) and len(t): box = [min(box[0], t[0]), min(box[1], r[0]), max(box[2], t[-1] + 1), max(box[3], r[-1] + 1)]
     bw, bh = box[2] - box[0], box[3] - box[1]; s = min(1, BOX / bh, BOX * 1.3 / bw); w, h = max(2, int(bw * s)), max(2, int(bh * s)); fr = []
     for c in ims:
-        r, g, b, a = [x.resize((w, h), Image.LANCZOS) for x in Image.fromarray(c[box[1]:box[3], box[0]:box[2]], 'RGBA').split()]; o = Image.new('RGB', (w * 2, h)); o.paste(Image.merge('RGB', (r, g, b)), (0, 0)); o.paste(Image.merge('RGB', (a, a, a)), (w, 0)); e = io.BytesIO(); o.save(e, 'JPEG', quality=80, subsampling=0); fr.append(e.getvalue())
+        r, g, b, a = [x.resize((w, h), Image.LANCZOS) for x in Image.fromarray(c[box[1]:box[3], box[0]:box[2]], 'RGBA').split()]; o = Image.new('RGB', (w * 2, h)); o.paste(Image.merge('RGB', (r, g, b)), (0, 0)); o.paste(Image.merge('RGB', (a, a, a)), (w, 0)); e = io.BytesIO(); o.save(e, 'JPEG', quality=76, subsampling=0); fr.append(e.getvalue())
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name + '.pet'), 'wb') as o:
         o.write(b'SDDL' + struct.pack('<5i', w, h, fps, len(fr), len(fr)))
@@ -119,7 +185,7 @@ def voice(row):
     n, bv, a, b = row.split(); a, b = float(a), float(b); SR = 44100; clean = 'highpass=f=130,afftdn=nr=%d:nf=-38:tn=1' % (14 if bv == 'BV1As411U7V5' else 10)
     x = np.frombuffer(run('-ss', str(a), '-t', str(b - a), '-i', src(bv), '-vn', '-ac', '1', '-ar', str(SR), '-af', clean, '-f', 's16le', '-'), np.int16) / 32768; h = SR // 100; r = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)); r = np.convolve(r, np.ones(3) / 3, 'same'); on = np.where(r > max(r.max() * .06, np.percentile(r, 10) * 2.2))[0]
     i, j = max(0, on[0] - 5) * h, min(len(r), on[-1] + 12) * h; x = x[i:j]; q = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)); q = q[q > q.max() / 8]; g = 10 ** ((-17 - 20 * np.log10(np.sqrt((q ** 2).mean()))) / 20); x = np.tanh(x * g * 1.05) * .92; e = SR // 50; x[:e // 2] *= np.linspace(0, 1, e // 2); x[-e * 2:] *= np.linspace(1, 0, e * 2)
-    subprocess.run([FF, '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '112k', os.path.join(OUT, n + '.mp3')], input=(x * 32767).astype('<i2').tobytes(), check=True); print(n, '%.2f–%.2f' % (a + i / SR, a + j / SR), '%.2f 秒' % (len(x) / SR), flush=True)
+    subprocess.run([FF, '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '56k', os.path.join(OUT, n + '.mp3')], input=(x * 32767).astype('<i2').tobytes(), check=True); print(n, '%.2f–%.2f' % (a + i / SR, a + j / SR), '%.2f 秒' % (len(x) / SR), flush=True)
 def goods():   # 四样材料和掌柜头像：自己画的，跟店里那套画风一样粗黑边
     from PIL import ImageDraw
     K = 4; ink = (34, 26, 22, 255); wide = 5 * K

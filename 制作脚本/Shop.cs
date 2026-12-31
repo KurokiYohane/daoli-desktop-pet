@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Linq;
 
 class Good { public string Name, Tip, Face; public int Kind, Cost; public bool Wear; public Func<Pet, string> Use; }
@@ -15,39 +16,20 @@ class Hat : Layered
     // head：头顶中间；u：道理多宽
     public void Put(string name, PointF head, float u, double angle, Rectangle area)
     {
-        int n = (int)(u * 1.5f); int step = (int)Math.Round(angle / 4) * 4; string key = name + n + "," + step; Point at = new Point((int)head.X - n / 2, (int)head.Y - n / 2);
+        int n = (int)(u * 2.1f); int step = (int)Math.Round(angle / 4) * 4; string key = name + n + "," + step; Point at = new Point((int)head.X - n / 2, (int)head.Y - n / 2);
         if (key != drew) { drew = key; if (!Blind) using (Bitmap b = new Bitmap(n, n, PixelFormat.Format32bppPArgb)) { using (Graphics g = Pen(b)) { g.TranslateTransform(n / 2f, n / 2f); g.RotateTransform(step); g.ScaleTransform(u / 100, u / 100); Draw(g, name); } Size = b.Size; Push(b, 255); } }
         if (Location != at) Location = at; if (!Visible) Show();
     }
-    static Color C(int r, int g, int b) { return Color.FromArgb(r, g, b); }
-    static void Shape(Graphics g, Color c, params float[] p) { PointF[] q = new PointF[p.Length / 2]; for (int i = 0; i < q.Length; i++) q[i] = new PointF(p[i * 2], p[i * 2 + 1]); using (Brush b = new SolidBrush(c)) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(40, 30, 20), 2.2f) { LineJoin = LineJoin.Round }) { g.FillPolygon(b, q); g.DrawPolygon(e, q); } }
-    static void Oval(Graphics g, Color c, float x, float y, float w, float h, bool edge = true) { using (Brush b = new SolidBrush(c)) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(40, 30, 20), 2.2f)) { g.FillEllipse(b, x, y, w, h); if (edge) g.DrawEllipse(e, x, y, w, h); } }
-    static void Bar(Graphics g, Color c, float x, float y, float w, float h) { using (GraphicsPath p = Round(new RectangleF(x, y, w, h), Math.Min(w, h) * .45f)) using (Brush b = new SolidBrush(c)) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(40, 30, 20), 2.2f)) { g.FillPath(b, p); g.DrawPath(e, p); } }
+    // 名字 → 多宽、中间往右偏多少、下沿在头顶下面多少（脸算 100 宽）。图在 掌柜/行头，都是从 GB/BB 里裁的
+    static readonly Dictionary<string, float[]> fit = new Dictionary<string, float[]> {
+        { "⑨番茶罐", new float[] { 34, 0, 8 } }, { "灵梦的蝴蝶结", new float[] { 112, 0, 46 } }, { "魔理沙的帽子", new float[] { 122, 0, 20 } }, { "爱丽丝假发", new float[] { 128, 0, 82 } }, { "铃仙兔耳", new float[] { 84, 0, 12 } }, { "老鼠耳朵", new float[] { 126, 0, 24 } }, { "萃香的角", new float[] { 156, 0, 36 } }, { "牛乳水手帽", new float[] { 88, 2, 12 } }, { "小麦粉头巾", new float[] { 150, 6, 100 } }, { "大妖精假发", new float[] { 116, 0, 88 } }, { "露米娅假发", new float[] { 126, 4, 78 } },
+        { "琪露诺", new float[] { 54, 0, 6 } }, { "小萃香", new float[] { 46, 0, 6 } }, { "阿空", new float[] { 82, 0, 8 } }, { "曲奇鸡", new float[] { 46, 0, 5 } }, { "八六", new float[] { 118, 0, 9 } }, { "掌柜坐头上", new float[] { 64, 0, 12 } }, { "掌柜蛋", new float[] { 56, 0, 6 } }, { "翡翠蛋", new float[] { 42, 0, 6 } }, { "铃仙的钟", new float[] { 62, 0, 5 } }, { "ないです牌", new float[] { 86, 0, 8 } }, { "头笨笨牌", new float[] { 88, 0, 8 } } };
+    static readonly Dictionary<string, Bitmap> pics = new Dictionary<string, Bitmap>();
+    static Bitmap Pic(string name) { lock (pics) { Bitmap b; if (pics.TryGetValue(name, out b)) return b; if (pics.Count > 24) pics.Clear(); string f = Nyn.At("行头\\" + name + ".png"); if (File.Exists(f)) try { using (Bitmap r = new Bitmap(f)) { b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppPArgb); using (Graphics g = Graphics.FromImage(b)) g.DrawImage(r, 0, 0, r.Width, r.Height); } } catch (ArgumentException) { b = null; } return pics[name] = b; } }
     // 画在 100 宽的脸上，(0,0) 是头顶中间，往下是正
     public static void Draw(Graphics g, string name)
     {
-        switch (name)
-        {
-            case "圣诞帽": Shape(g, C(214, 34, 40), -34, 6, -18, -30, 10, -46, 36, -30, 44, -8, 30, -18, 34, 6); Bar(g, Color.White, -40, 0, 80, 14); Oval(g, Color.White, 36, -14, 17, 17); break;
-            case "厨师帽": Oval(g, Color.White, -40, -46, 38, 36); Oval(g, Color.White, 2, -46, 38, 36); Oval(g, Color.White, -22, -56, 44, 42); Shape(g, Color.White, -28, -20, 28, -20, 25, 8, -25, 8); using (Brush b = new SolidBrush(Color.White)) g.FillRectangle(b, -26, -28, 52, 16); break;
-            case "蝴蝶结": Shape(g, C(240, 90, 150), 4, -2, -26, -20, -30, 0, -26, 18); Shape(g, C(240, 90, 150), 4, -2, 34, -20, 38, 0, 34, 18); Oval(g, C(214, 50, 116), -5, -10, 18, 17); break;
-            case "草帽": Oval(g, C(232, 190, 96), -58, -6, 116, 24); Oval(g, C(240, 204, 116), -30, -34, 60, 44); Bar(g, C(190, 40, 40), -30, -7, 60, 9); break;
-            case "小黄帽": Oval(g, C(255, 210, 30), -36, -32, 72, 52); Shape(g, C(255, 210, 30), -40, 4, 54, 4, 58, 12, -40, 12); break;
-            case "博士帽": Shape(g, C(40, 40, 48), -26, -8, 26, -8, 24, 12, -24, 12); Shape(g, C(28, 28, 34), 0, -34, 54, -16, 0, 2, -54, -16); using (System.Drawing.Pen e = new System.Drawing.Pen(C(240, 196, 40), 3)) { g.DrawLine(e, 0, -16, 44, -10); g.DrawLine(e, 44, -10, 44, 14); } Oval(g, C(240, 196, 40), 40, 12, 8, 10, false); break;
-            case "光环": using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(120, 255, 226, 90), 13)) g.DrawEllipse(e, -34, -38, 68, 20); using (System.Drawing.Pen e = new System.Drawing.Pen(C(255, 232, 110), 6)) g.DrawEllipse(e, -34, -38, 68, 20); break;
-            case "皇冠": Shape(g, C(250, 200, 40), -34, 8, -40, -28, -18, -10, 0, -38, 18, -10, 40, -28, 34, 8); Oval(g, C(220, 40, 50), -6, -10, 12, 12); Oval(g, C(40, 120, 220), -26, -6, 9, 9); Oval(g, C(40, 120, 220), 17, -6, 9, 9); break;
-            case "竹蜻蜓": using (System.Drawing.Pen e = new System.Drawing.Pen(C(150, 110, 50), 4)) g.DrawLine(e, 0, 4, 0, -26); Oval(g, C(250, 210, 60), -44, -34, 42, 10); Oval(g, C(250, 210, 60), 2, -34, 42, 10); Oval(g, C(220, 60, 50), -5, -35, 10, 11); Oval(g, C(90, 140, 220), -13, -2, 26, 13); break;
-            case "头带": Bar(g, Color.White, -47, 12, 94, 12); Oval(g, C(220, 30, 40), -6, 12, 12, 12, false); Shape(g, Color.White, 44, 16, 66, 6, 62, 16, 68, 26); break;
-            case "韭菜": for (int i = -2; i <= 2; i++) using (System.Drawing.Pen e = new System.Drawing.Pen(i % 2 == 0 ? C(60, 160, 60) : C(90, 190, 80), 7) { StartCap = LineCap.Round, EndCap = LineCap.Triangle }) g.DrawBezier(e, i * 4, 8, i * 6, -14, i * 12, -30, i * 19, -40 + Math.Abs(i) * 9); break;
-            case "斗笠": Shape(g, C(214, 178, 104), -62, 10, 0, -44, 62, 10, 34, 16, -34, 16); using (System.Drawing.Pen e = new System.Drawing.Pen(C(150, 112, 56), 2)) { g.DrawLine(e, 0, -42, -30, 14); g.DrawLine(e, 0, -42, 0, 15); g.DrawLine(e, 0, -42, 30, 14); g.DrawLine(e, -38, -9, 38, -9); } break;
-            case "辣椒夹": foreach (int k in new[] { -1, 1 }) { Shape(g, C(222, 40, 34), k * 8, -14, k * 20, -22, k * 36, -12, k * 46, 10, k * 28, 4, k * 12, 0); Shape(g, C(70, 150, 60), k * 4, -20, k * 14, -26, k * 16, -14, k * 6, -10); } break;
-            case "鸡蛋壳": Shape(g, C(252, 240, 216), -44, 14, -40, -14, -22, -34, 0, -42, 22, -34, 40, -14, 44, 14, 32, 4, 20, 18, 8, 4, -6, 18, -20, 4, -32, 18); break;
-            case "拳击头盔": Shape(g, C(206, 30, 36), -46, 30, -46, -6, -28, -28, 28, -28, 46, -6, 46, 30, 32, 30, 30, 8, -30, 8, -32, 30); Bar(g, Color.White, -26, -18, 52, 12); break;
-            case "国王金毛": for (int i = -5; i <= 5; i++) Shape(g, i % 2 == 0 ? C(250, 206, 70) : C(236, 178, 40), i * 8 - 8, 12 - Math.Abs(i), i * 10 + i * 2, -46 + Math.Abs(i) * 6, i * 8 + 8, 12 - Math.Abs(i)); Shape(g, C(255, 224, 110), -42, 14, -30, -10, 0, -20, 30, -10, 42, 14, 26, 4, 12, 16, 0, 4, -12, 16, -26, 4); break;
-            case "房管牌": Bar(g, C(52, 120, 220), -34, -28, 68, 32); Shape(g, Color.White, -26, -22, -14, -26, -2, -22, -4, -10, -14, -2, -24, -10); Bar(g, Color.White, 4, -21, 24, 6); Bar(g, Color.White, 4, -11, 24, 6); break;
-            case "黑锅": Oval(g, C(40, 40, 46), -48, -30, 96, 40); Oval(g, C(66, 66, 76), -40, -26, 80, 24); Bar(g, C(110, 70, 40), 44, -16, 36, 10); break;
-            case "安全帽": Shape(g, C(255, 190, 0), -38, 6, -34, -18, -16, -34, 16, -34, 34, -18, 38, 6); Bar(g, C(255, 170, 0), -46, 2, 92, 9); Bar(g, C(255, 214, 80), -6, -38, 12, 40); break;
-        }
+        Bitmap b = Pic(name); float[] f; if (b == null || !fit.TryGetValue(name, out f)) return; float h = f[0] * b.Height / b.Width; g.InterpolationMode = InterpolationMode.HighQualityBilinear; lock (b) g.DrawImage(b, f[1] - f[0] / 2, f[2] - h, f[0], h);
     }
 }
 
@@ -60,11 +42,14 @@ partial class Pet
         new Good { Name = LockGood, Face = "尊尼获架", Tip = "杠精上岗一天，小偷来了先杠三小时", Kind = 0, Cost = 40, Use = p => p.LockUp(24) }, new Good { Name = "米浴香", Face = "米浴", Tip = "点上，道理的红温一下就退", Kind = 3, Cost = 30, Use = p => p.Incense() },
         new Good { Name = "哇袄喇叭", Face = "哇袄鹅窝", Tip = "哇袄一声，马上有熟人来", Kind = 2, Cost = 15, Use = p => p.Shout() }, new Good { Name = "喜欢你卡", Face = "草莓", Tip = "往一对冤家中间塞一句，剩下的它俩自己演三十秒", Kind = 2, Cost = 35, Use = p => p.Letter() },
         new Good { Name = "催更票", Face = "猿神", Tip = "小剧场的下一集马上开播", Kind = 0, Cost = 25, Use = p => p.Encore() }, new Good { Name = "拉胯茶", Face = "尊尼货架", Tip = "胖的喝了当场拉胯，瘦回来", Kind = 3, Cost = 15, Use = p => p.Tea() },
-        W("韭菜", 1, 30), W("蝴蝶结", 3, 40), W("小黄帽", 0, 40), W("草帽", 1, 50), W("头带", 0, 50), W("厨师帽", 1, 60), W("安全帽", 0, 60), W("竹蜻蜓", 2, 70), W("圣诞帽", 3, 70), W("博士帽", 2, 80), W("光环", 3, 90), W("皇冠", 2, 120), W("斗笠", 1, 45), W("辣椒夹", 0, 45), W("鸡蛋壳", 2, 55), W("拳击头盔", 0, 80), W("国王金毛", 2, 100), W("房管牌", 0, 66), W("黑锅", 1, 40) }; public const string LockGood = "雇个房管";
+        new Good { Name = "⑨番茶", Face = "喝茶灵梦", Tip = "一罐泡九回。前三泡消火，第九泡一点味都没有", Kind = 1, Cost = 18, Use = p => p.BuyTea() },
+        W("⑨番茶罐", 1, 29, "同一把茶叶泡了九回，灵梦家待客专用"), W("灵梦的蝴蝶结", 0, 60, "戴上就能理直气壮地偷懒喝茶"), W("魔理沙的帽子", 2, 80, "进别人家不走门，走墙"), W("爱丽丝假发", 1, 75, "「やめたらこの仕事！」喊得更有底气"), W("铃仙兔耳", 3, 60, "先看清楚是真铃仙还是冒牌的"), W("老鼠耳朵", 0, 70, "跟掌柜同款，戴上也说ないです"), W("萃香的角", 2, 66, "咻哇咻哇冒泡的那位。进门当心门框"), W("牛乳水手帽", 3, 45, "牛奶没货，牛乳的帽子有货"), W("小麦粉头巾", 1, 45, "小麦粉也没货，头巾倒是剩一条"), W("大妖精假发", 1, 55, "附送一个没人笑的冷笑话"), W("露米娅假发", 0, 50, "そーなのかー。画得很认真了"), W("琪露诺", 3, 69, "站头顶上喊「あたいー」，⑨斤重"), W("小萃香", 0, 58, "巴掌大一只，不吵，就是有酒味"), W("阿空", 2, 90, "自带制御棒，离原子弹远一点"), W("曲奇鸡", 1, 40, "跑得比客人快，掌柜追了三条街"), W("八六", 2, 120, "把车停头上，下坡要飘"), W("掌柜坐头上", 2, 150, "她说这也算上班"), W("掌柜蛋", 3, 88, "鸡蛋没有。掌柜牌的蛋有一个"), W("翡翠蛋", 3, 99, "说是翡翠，敲开里头是铃仙"), W("铃仙的钟", 2, 72, "走得准，就是老盯着你"), W("ないです牌", 0, 66, "谁来借钱就把头伸过去"), W("头笨笨牌", 1, 66, "あたまわるわる～，自己先承认就赢了") }; public const string LockGood = "雇个房管";
     static Good F(string name, int kind, int cost, string tip) { return new Good { Name = name, Face = name, Tip = tip, Kind = kind, Cost = cost, Use = p => { p.PutBag(name, 1); return null; } }; }
-    static Good W(string name, int kind, int cost) { return new Good { Name = name, Tip = Pitch(name), Kind = kind, Cost = cost, Wear = true, Use = p => null }; }
+    static Good W(string name, int kind, int cost, string tip) { return new Good { Name = name, Tip = tip, Kind = kind, Cost = cost, Wear = true, Use = p => null }; }
 
-    static string Pitch(string n) { switch (n) { case "国王金毛": return "吉吉国王同款，年仅三岁就能戴"; case "房管牌": return "戴上就能封人，封的是谁看心情"; case "黑锅": return "你觉得是我的锅，那就是我的锅"; case "皇冠": return "国王备用，戴着倒放也有道理"; case "头带": return "豪放派标配，戴上鬼叫大一号"; case "拳击头盔": return "跳脸专用，被跳也专用"; case "安全帽": return "谁调的牛魔，从天上掉下来得戴这个"; case "韭菜": return "头上长的，营养这块不愁"; case "鸡蛋壳": return "刚破壳，刚会哇袄"; case "博士帽": return "古神语八级才配"; case "光环": return "愉悦送走之后自动佩戴"; case "辣椒夹": return "红温的时候看不出来"; case "竹蜻蜓": return "飞头蛮入门款"; case "厨师帽": return "专做盒子，漏一个赔两个"; case "圣诞帽": return "冰块王国发的"; default: return "买了就是自己的"; } }
+    // 旧版买的行头，一件换一件，不亏
+    const string Swaps = "韭菜>⑨番茶罐 蝴蝶结>灵梦的蝴蝶结 小黄帽>曲奇鸡 草帽>魔理沙的帽子 头带>爱丽丝假发 厨师帽>牛乳水手帽 安全帽>掌柜蛋 竹蜻蜓>阿空 圣诞帽>露米娅假发 博士帽>小麦粉头巾 光环>铃仙的钟 皇冠>掌柜坐头上 斗笠>大妖精假发 辣椒夹>萃香的角 鸡蛋壳>翡翠蛋 拳击头盔>老鼠耳朵 国王金毛>铃仙兔耳 房管牌>ないです牌 黑锅>头笨笨牌";
+    public void Wardrobe() { foreach (string x in Swaps.Split(' ')) { string[] k = x.Split('>'); string had = memo["行头 " + k[0]]; if (had != null) { memo["行头 " + k[0]] = null; if (memo["行头 " + k[1]] == null) memo["行头 " + k[1]] = had; } if (memo["戴着"] == k[0]) memo["戴着"] = k[1]; } }
     // 返回 null：买成了；不然是为什么没买成，不扣钱
     public string Shop(string name)
     {

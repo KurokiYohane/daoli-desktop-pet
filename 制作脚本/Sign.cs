@@ -1,4 +1,4 @@
-// 说的道理桌宠：动物园这几个窗口共用的东西。古神头像在后台一只只读，读好了再画，不堵画面；招牌、木板、按钮都长一个样
+﻿// 说的道理桌宠：动物园这几个窗口共用的东西。古神头像在后台一只只读，读好了再画，不堵画面；招牌、木板、按钮都长一个样
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -40,7 +40,7 @@ static class Sign
     public static readonly Color Leek = Color.FromArgb(38, 84, 58), Leek2 = Color.FromArgb(22, 56, 38), LeekLit = Color.FromArgb(74, 126, 92), Crust = Color.FromArgb(216, 160, 72), Crust2 = Color.FromArgb(164, 106, 38), CrustLit = Color.FromArgb(246, 208, 132), Cream = Color.FromArgb(250, 243, 226), Wall = Color.FromArgb(244, 234, 210), Ink = Color.FromArgb(66, 44, 24), Fog = Color.FromArgb(138, 120, 96), Red = Color.FromArgb(196, 44, 36);
     public static GraphicsPath Round(RectangleF r, float k) { k = Math.Min(k, Math.Min(r.Width, r.Height) / 2); GraphicsPath p = new GraphicsPath(); p.AddArc(r.X, r.Y, k * 2, k * 2, 180, 90); p.AddArc(r.Right - k * 2, r.Y, k * 2, k * 2, 270, 90); p.AddArc(r.Right - k * 2, r.Bottom - k * 2, k * 2, k * 2, 0, 90); p.AddArc(r.X, r.Bottom - k * 2, k * 2, k * 2, 90, 90); p.CloseFigure(); return p; }
     public static void Fill(Graphics g, RectangleF r, float k, Color c, Color? edge = null, float w = 1) { using (GraphicsPath p = Round(r, k)) { using (Brush b = new SolidBrush(c)) g.FillPath(b, p); if (edge != null) using (System.Drawing.Pen e = new System.Drawing.Pen(edge.Value, w)) g.DrawPath(e, p); } }
-    public static void Fade(Graphics g, Color a, Color b, RectangleF r) { if (r.Width <= 0 || r.Height <= 0) return; using (LinearGradientBrush q = new LinearGradientBrush(new RectangleF(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), a, b, 90f)) g.FillRectangle(q, r); }
+    public static void Fade(Graphics g, Color a, Color b, RectangleF r) { if (r.Width < 1 || r.Height < 1) return; if (r.Width <= 0 || r.Height <= 0) return; using (LinearGradientBrush q = new LinearGradientBrush(new RectangleF(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), a, b, 90f)) g.FillRectangle(q, r); }
     public static void Smooth(Graphics g) { g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; }
     // 招牌字。align：0 靠左 1 居中 2 靠右；y 是字的中线；most 是最宽多少，超了自己缩
     public static float Word(Graphics g, string s, float size, Color c, float x, float y, int align = 0, float most = 9999, Color? edge = null) { return global::Board.Word(g, s, size, c, x, y, align, most, edge); }

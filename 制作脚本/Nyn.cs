@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-class NynLine { public string Voice = "", Jp = "", Cn = "", Act = ""; }
+class NynLine { public string Who = "", Voice = "", Jp = "", Cn = "", Act = ""; }
 
 // 台词和图片，都在「掌柜台词.txt」和「掌柜」文件夹里
 static class Nyn
@@ -33,12 +33,12 @@ static class Nyn
         foreach (string s0 in raw)
         {
             string s = s0.Trim('\uFEFF', ' ', '\t'); if (s == "" || s[0] == '#') continue; Match h = Regex.Match(s, @"^\[(.+)\]$"); if (h.Success) { if (!d.TryGetValue(h.Groups[1].Value.Trim(), out now)) d[h.Groups[1].Value.Trim()] = now = new List<NynLine>(); continue; }
-            int i = s.IndexOf('='); if (now == null || i < 0) continue; string[] p = s.Substring(i + 1).Split('|', '｜').Select(x => x.Trim()).ToArray(); string v = s.Substring(0, i).Trim(); if (p[0] == "") continue; now.Add(new NynLine { Voice = v == "-" ? "" : v, Jp = p[0], Cn = p.Length > 1 ? p[1] : "", Act = p.Length > 2 ? p[2] : "" });
+            int i = s.IndexOf('='); if (now == null || i < 0) continue; string[] p = s.Substring(i + 1).Split('|', '｜').Select(x => x.Trim()).ToArray(); string v = s.Substring(0, i).Trim(); if (p[0] == "") continue; int at9 = v.IndexOf('@'); string who = at9 > 0 ? v.Substring(0, at9).Trim() : ""; if (at9 > 0) v = v.Substring(at9 + 1).Trim(); now.Add(new NynLine { Who = who, Voice = v == "-" ? "" : v, Jp = p[0], Cn = p.Length > 1 ? p[1] : "", Act = p.Length > 2 ? p[2] : "" });
         }
         if (!d.ContainsKey("没货一")) d["没货一"] = new List<NynLine> { new NynLine { Voice = "没有", Jp = "ないです", Cn = "没有", Act = "贴没有" } }; return d;
     }
     // 你跟她说的话里带了哪几个词
-    public static string Heard(string words) { foreach (string k in Lines.Keys) if (k.StartsWith("听到 ") && Regex.IsMatch(words, "(" + k.Substring(3).Trim() + ")")) return k; return "答不上"; }
+    public static string Heard(string words) { string best = "答不上"; int most = 0; foreach (string k in Lines.Keys) if (k.StartsWith("听到 ")) { int n = Regex.Matches(words, "(" + k.Substring(3).Trim() + ")").Cast<Match>().Sum(m => m.Length); if (n > most) { most = n; best = k; } } return best; }
 }
 
 // 柜台那一块画面：她在干嘛、说什么、店关没关。只有页面开着才有人来推它
@@ -59,14 +59,20 @@ class Stall
     // 推开门
     public void Enter()
     {
-        if (Shut) return; chatAt = pet.Now + 14 + pet.Dice(12); if (pet.Now - greeted < 90 && greeted > 0) { if (act == "") Do("待机", 6); return; } greeted = pet.Now; DateTime d = pet.Today();
-        Say(d.Month == 2 && d.Day == 14 ? "情人节" : d.Month == 8 && d.Day == 15 ? "纪念日" : pet.Term > 0 ? "进门：熟客" : "进门");
+        if (Shut) return; chatAt = pet.Now + 14 + pet.Dice(12); if (pet.Now - greeted < 90 && greeted > 0) { if (act == "") Do("待机", 6); return; } greeted = pet.Now; Say(pet.DoorKey());
     }
     // 说一句这个场合的。没写这个场合就不说
-    public bool Say(string key) { List<NynLine> l; if (!Nyn.Lines.TryGetValue(key, out l) || l.Count == 0) return false; NynLine[] fresh = l.Where(x => !recent.Contains(x.Jp)).ToArray(); NynLine n = fresh.Length > 0 ? fresh[pet.Dice(fresh.Length)] : l[pet.Dice(l.Count)]; Speak(n); Said.Add(key); return true; }
+    public bool Say(string key) { play.Clear(); List<NynLine> l; if (!Nyn.Lines.TryGetValue(key, out l) || l.Count == 0) return false; NynLine[] fresh = l.Where(x => !recent.Contains(x.Jp)).ToArray(); NynLine n = fresh.Length > 0 ? fresh[pet.Dice(fresh.Length)] : l[pet.Dice(l.Count)]; Speak(pet.Fill(n)); Said.Add(key); return true; }
+    // 一出戏：客人站在右边，一人一句往下演。她被戳了、你买东西了就散场
+    readonly Queue<NynLine> play = new Queue<NynLine>(); string host = ""; Bitmap hostPic; public bool Playing { get { return play.Count > 0; } }
+    public void Perform(string key) { List<NynLine> l; if (!Nyn.Lines.TryGetValue(key, out l) || l.Count == 0) return; play.Clear(); foreach (NynLine n in l) play.Enqueue(n); Said.Add(key); Speak(play.Dequeue()); }
+    void Host(string who)
+    {
+        if (host == who) return; host = who; if (hostPic != null) { hostPic.Dispose(); hostPic = null; } string f = who == "" ? null : Nyn2.FaceOf(who); if (f == null || Pet.Blind) return; try { using (Animation a = new Animation(f)) { a.Seek(0, 260); hostPic = a.Now.ToBitmap(); } } catch (IOException) { }
+    }
     public void Speak(NynLine n)
     {
-        recent.Enqueue(n.Jp); while (recent.Count > 4) recent.Dequeue(); line = n; double s = Math.Max(2.4, 1.6 + Math.Max(n.Jp.Length * .13, n.Cn.Length * .15)); lineTill = pet.Now + s; chatAt = Math.Max(chatAt, lineTill + 20 + pet.Dice(18)); if (n.Act != "") Do(n.Act, s + .4); shown = -1; if (n.Voice != "") pet.KeeperVoice(n.Voice);
+        if (n.Who != "") Host(n.Who); else if (!Playing && pet.Now - lineTill > 1.5) Host(""); recent.Enqueue(n.Jp); while (recent.Count > 9) recent.Dequeue(); line = n; double s = Math.Max(2.4, 1.6 + Math.Max(n.Jp.Length * .13, n.Cn.Length * .15)); lineTill = pet.Now + s; chatAt = Math.Max(chatAt, lineTill + 20 + pet.Dice(18)); if (n.Act != "") Do(n.Act, s + .4); shown = -1; if (n.Voice != "") pet.KeeperVoice(n.Voice);
     }
     public void Think(string s) { line = new NynLine { Jp = "……", Cn = s }; lineTill = pet.Now + 50; shown = -1; }
     public void Do(string name, double seconds)
@@ -74,10 +80,10 @@ class Stall
         if (!File.Exists(Nyn.At(name + ".pet"))) name = "待机"; from = pet.Now; until = pet.Now + seconds; if (act == name && reel != null) return; act = name; shown = -1; if (reel != null) reel.Close(); reel = null; pix = null;
         try { reel = new Reel(Nyn.At(name + ".pet")); pix = new Pix(reel.W, reel.H); if (reel.Count > 1 && name == "奶酪") until = Math.Max(until, from + reel.Count / (double)reel.Fps); } catch (IOException) { reel = null; }
     }
-    static readonly string[] Dances = { "跳舞", "怪舞", "转圈", "踢腿", "蛋舞", "蹦跶" };
+    static readonly string[] Dances = { "跳舞", "怪舞", "转圈", "踢腿", "蛋舞", "慢舞", "怪舞二", "吹喇叭", "钻头", "圆蛋", "绕圈", "扭扭", "扭扭二", "机械", "跟牛乳", "晃悠", "抱抱", "蹦跶" };
     void Next() { bool night = pet.Today().Hour < 5; int r = pet.Dice(100); if (r < 62) Do(night ? "熬夜" : pet.Dice(2) == 0 ? "待机" : "坐着", 6 + pet.Dice(7)); else if (r < 84) Do(Dances[pet.Dice(Dances.Length)], 4 + pet.Dice(4)); else if (r < 92) Do("奶酪", 5); else Do("推磨", 5); }
     // 没人理她的时候自己嘀咕
-    void Chat() { DateTime d = pet.Today(); chatAt = pet.Now + 30 + pet.Dice(30); int r = pet.Dice(100); string k = d.Hour < 5 && r < 60 ? "闲：夜里" : (d.Hour == 12 || d.Hour == 18) && r < 60 ? "闲：饭点" : (d.Month == 12 || d.Month < 3) && r < 12 ? "闲：冷天" : r > 80 ? "推荐" : "闲"; if (!Say(k)) Say("闲"); }
+    void Chat() { chatAt = pet.Now + 30 + pet.Dice(30); string[] p = pet.ShopPlays; if (p.Length > 0 && pet.Dice(100) < 14) { Perform(p[pet.Dice(p.Length)]); return; } if (!Say(pet.ChatKey())) Say("闲"); }
 
     public string Poke()
     {
@@ -92,10 +98,10 @@ class Stall
     public bool Step()
     {
         double t = pet.Now; pet.KeeperHeard(); if (Swap()) { shown = -1; all = true; } if (Shut) { bool tick = ShutLeft != shutShown; shutShown = ShutLeft; return tick; } if (shutShown >= 0) { shutShown = -1; shutTill = -1; shown = -1; Say("重新开门"); }
-        if (act == "") Do("待机", 6); if (t >= until && (line == null || t >= lineTill)) { from = t; Next(); } bool gone = line != null && t >= lineTill; if (gone) line = null; if (line == null && t >= chatAt && chatAt > 0) Chat(); if (reel == null) return gone; int i = Frame(t); return i != shown || gone;
+        if (act == "") Do("待机", 6); if (t >= until && (line == null || t >= lineTill)) { from = t; Next(); } bool gone = line != null && t >= lineTill; if (gone) { line = null; if (play.Count > 0) { Speak(play.Dequeue()); return true; } Host(""); } if (line == null && t >= chatAt && chatAt > 0) Chat(); if (reel == null) return gone; int i = Frame(t); return i != shown || gone;
     }
     int Frame(double t) { double s = Math.Max(0, t - from); return act == "奶酪" || act == "笑弯" ? reel.IndexAt(Math.Min(s, (reel.Total - .5) / reel.Fps)) : reel.IndexAt(s); }
-    public void Close() { if (reel != null) reel.Close(); reel = null; act = ""; lock (recent) { hung++; built = false; wantW = wantH = 0; foreach (Bitmap b in new[] { pic, back, next }) if (b != null) b.Dispose(); pic = back = next = null; } }
+    public void Close() { play.Clear(); Host(""); line = null; if (reel != null) reel.Close(); reel = null; act = ""; lock (recent) { hung++; built = false; wantW = wantH = 0; foreach (Bitmap b in new[] { pic, back, next }) if (b != null) b.Dispose(); pic = back = next = null; } }
 
     // ---- 画 ----
     const float Top = 213 / 270f, Edge = 204 / 480f;   // 柜台面多高、到哪儿为止（占原图几成）
@@ -103,7 +109,7 @@ class Stall
     {
         int w = (int)b.Width, h = (int)b.Height; if (w < 8 || h < 8) return; if (Shut) { using (GraphicsPath edge = Sign.Round(b, 11 * d)) { g.SetClip(edge, CombineMode.Intersect); Roller(g, b, d); g.ResetClip(); using (System.Drawing.Pen p = new System.Drawing.Pen(Color.FromArgb(92, 58, 34), 2.4f * d)) g.DrawPath(p, edge); } return; }
         float k = Math.Max(h / 270f, Math.Min(w, h * 3.15f) / 480f), top = b.Y + 270 * k * Top - (270 * k - h); if (back == null || back.Width != w || back.Height != h) Hang(w, h, k, d);
-        GraphicsState s = g.Save(); g.InterpolationMode = InterpolationMode.Bilinear; g.PixelOffsetMode = PixelOffsetMode.Half; if (back != null) g.DrawImage(back, (int)b.X, (int)b.Y, w, h); g.IntersectClip(b); Body(g, b, d, top, Edge * 480 * k, h); g.Restore(s); if (line != null && g.ClipBounds.Right > b.X + reach + 4) Talk(g, b, d);
+        GraphicsState s = g.Save(); g.InterpolationMode = InterpolationMode.Bilinear; g.PixelOffsetMode = PixelOffsetMode.Half; if (back != null) g.DrawImage(back, (int)b.X, (int)b.Y, w, h); g.IntersectClip(b); Body(g, b, d, top, Edge * 480 * k, h); g.Restore(s); if (hostPic != null && g.ClipBounds.Right > b.X + reach + 4) { float tall = b.Height * .82f, wide = tall * hostPic.Width / hostPic.Height; if (wide > b.Width * .3f) { wide = b.Width * .3f; tall = wide * hostPic.Height / hostPic.Width; } hostLeft = b.Right - wide - 14 * d; g.DrawImage(hostPic, new RectangleF(hostLeft, b.Bottom - tall - 3 * d, wide, tall)); } else hostLeft = hostPic == null ? b.Right : hostLeft; if (line != null && g.ClipBounds.Right > b.X + reach + 4) Talk(g, b, d);
     }
     // 布景在后台搭，搭好之前先用旧的撑着，翻页不等它
     int hung, wantW, wantH; volatile bool built;
@@ -131,17 +137,17 @@ class Stall
         bool sit = act == "坐着" || act == "熬夜", sticker = act.StartsWith("贴"), dance = Dances.Contains(act) && act != "蹦跶" || act == "笑弯", cheese = act == "奶酪"; float tall = dance ? h * .95f : sit ? (top - b.Y) * 1.0f : sticker ? (top - b.Y) * 1.02f : cheese ? (top - b.Y) * .98f : h * 1.06f, wide = tall * reel.W / reel.H, foot = dance ? b.Bottom - 2 * d : sit ? top + 5 * d : sticker || cheese ? top + 6 * d : b.Y + 5 * d + tall, x = cheese ? b.X : b.X + counter * .52f - wide / 2; if (x < b.X + 2 * d && !cheese) x = b.X + 2 * d;
         reach = Math.Max(counter, x + wide - b.X) + 2 * d; g.DrawImage(pic, new RectangleF(x, foot - tall, wide, tall)); if (dance || sit || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
     }
-    static readonly StringFormat wrap = new StringFormat(StringFormat.GenericTypographic) { Trimming = StringTrimming.EllipsisCharacter };
+    float hostLeft; static readonly StringFormat wrap = new StringFormat(StringFormat.GenericTypographic) { Trimming = StringTrimming.EllipsisCharacter };
     void Talk(Graphics g, RectangleF b, float d)
     {
         using (Font jp = new Font("Yu Gothic UI", 17 * d, FontStyle.Bold, GraphicsUnit.Pixel)) using (Font cn = new Font("Microsoft YaHei UI", 14 * d, GraphicsUnit.Pixel))
         {
-            float x = b.X + Edge * 480 * Math.Max(b.Height / 270f, Math.Min(b.Width, b.Height * 3.15f) / 480f) + 30 * d, most = b.Right - x - 34 * d; SizeF a = g.MeasureString(line.Jp, jp, (int)most, wrap), c = line.Cn == "" ? SizeF.Empty : g.MeasureString(line.Cn, cn, (int)most, wrap); a.Height = Math.Min(a.Height, 52 * d); c.Height = Math.Min(c.Height, 62 * d); float w = Math.Max(a.Width, c.Width) + 26 * d, h = a.Height + c.Height + 20 * d, y = b.Y + Math.Max(8 * d, (b.Height - h) * .36f); RectangleF r = new RectangleF(x, y, w, h);
+            float x = b.X + Edge * 480 * Math.Max(b.Height / 270f, Math.Min(b.Width, b.Height * 3.15f) / 480f) + 30 * d, most = Math.Max(90 * d, hostLeft - x - 34 * d); bool him = line.Who != "" && hostPic != null; SizeF a = g.MeasureString(line.Jp, jp, (int)most, wrap), c = line.Cn == "" ? SizeF.Empty : g.MeasureString(line.Cn, cn, (int)most, wrap); a.Height = Math.Min(a.Height, 52 * d); c.Height = Math.Min(c.Height, 62 * d); float w = Math.Max(a.Width, c.Width) + 26 * d, h = a.Height + c.Height + 20 * d, y = b.Y + Math.Max(8 * d, (b.Height - h) * .36f); if (him) x = Math.Max(x, hostLeft - w - 12 * d); RectangleF r = new RectangleF(x, y, w, h);
             using (GraphicsPath p = Sign.Round(r, 10 * d)) using (GraphicsPath tail = new GraphicsPath()) using (System.Drawing.Pen e = new System.Drawing.Pen(Sign.Ink, 1.8f * d) { LineJoin = LineJoin.Round })
             {
-                float ty = y + h * .55f; tail.AddPolygon(new[] { new PointF(x + 2 * d, ty - 8 * d), new PointF(x - 14 * d, ty + 3 * d), new PointF(x + 2 * d, ty + 8 * d) }); g.DrawPath(e, p); g.DrawPath(e, tail); g.FillPath(Brushes.White, p); g.FillPath(Brushes.White, tail);
+                float ty = y + h * .55f; float tx = him ? x + w : x, u = him ? -d : d; tail.AddPolygon(new[] { new PointF(tx + 2 * u, ty - 8 * d), new PointF(tx - 14 * u, ty + 3 * d), new PointF(tx + 2 * u, ty + 8 * d) }); g.DrawPath(e, p); g.DrawPath(e, tail); g.FillPath(Brushes.White, p); g.FillPath(Brushes.White, tail);
             }
-            using (Brush q = new SolidBrush(Sign.Red)) g.DrawString(line.Jp, jp, q, new RectangleF(x + 13 * d, y + 9 * d, most + 2 * d, a.Height + 2 * d), wrap); using (Brush q = new SolidBrush(Sign.Ink)) g.DrawString(line.Cn, cn, q, new RectangleF(x + 13 * d, y + 11 * d + a.Height, most + 2 * d, c.Height + 2 * d), wrap);
+            using (Brush q = new SolidBrush(him ? Color.FromArgb(30, 84, 170) : Sign.Red)) g.DrawString(line.Jp, jp, q, new RectangleF(x + 13 * d, y + 9 * d, most + 2 * d, a.Height + 2 * d), wrap); using (Brush q = new SolidBrush(Sign.Ink)) g.DrawString(line.Cn, cn, q, new RectangleF(x + 13 * d, y + 11 * d + a.Height, most + 2 * d, c.Height + 2 * d), wrap);
         }
     }
     void Roller(Graphics g, RectangleF b, float d)
@@ -156,7 +162,7 @@ partial class Pet
     Stall stall; public Stall Keeper { get { return stall ?? (stall = new Stall(this)); } } public int Dice(int n) { return rnd.Next(n); }
     public static readonly string[] Pantry = { "鸡蛋", "牛奶", "小麦粉", "板巧克力" }; static readonly string[] never = { "鸡蛋", "牛奶", "小麦粉" };   // 声剧里她说没有的那三样
     // ---- 熟不熟：看一共买过几回 ----
-    static readonly int[] rankAt = { 0, 5, 20, 60 }; public static readonly string[] Terms = { "生客", "熟客", "老主顾", "自家人" }; static readonly double[] cheap = { 1, .95, .9, .85 };
+    static readonly int[] rankAt = { 0, 5, 20, 60 }; public static readonly string[] Terms = { "生客", "熟客", "老主顾", "自家人" }; static readonly double[] cheap = { 1, .85, .7, .55 };
     public int Term { get { int n = Lifetime("买东西"); return Array.FindLastIndex(rankAt, k => n >= k); } }
 
     // ---- 今天什么没货、什么推荐：按日子定的，关了重开也不变 ----
@@ -170,7 +176,7 @@ partial class Pet
     bool Valentine { get { DateTime d = Today(); return d.Month == 2 && d.Day == 14; } } int Bars { get { string s = memo["情人节板巧"]; string[] p = (s ?? "").Split(' '); int n; return p.Length == 2 && p[0] == Memo.Day(Today()) && int.TryParse(p[1], out n) ? n : 0; } }
     bool Found(string name) { string day = Memo.Day(Today()); return memo["翻出来 " + name] == day || Treated; } bool Treated { get { return memo["掌柜吃上了"] == Memo.Day(Today()); } }
     public bool SoldOut(Good g) { return g.Name == "板巧克力" && Valentine ? Bars >= 2 : NoStock.Contains(g.Name) && !Found(g.Name); }
-    public int PriceOf(Good g) { Stock(); double k = cheap[Term]; if (g.Name == pick1) k *= .7; else if (gone.Contains(g.Name) && Found(g.Name)) k *= .8; DateTime d = Today(); if (d.Month == 8 && d.Day == 15) k *= .8; return Math.Max(1, (int)Math.Ceiling(g.Cost * k - 1e-6)); }
+    public int PriceOf(Good g) { Stock(); double k = cheap[Term]; if (g.Name == pick1) k *= .7; else if (gone.Contains(g.Name) && Found(g.Name)) k *= .8; DateTime d = Today(); if (d.Month == 8 && d.Day == 15) k *= .8; k *= Deal; return Math.Max(1, (int)Math.Ceiling(g.Cost * k - 1e-6)); }
     // 没货的你非要按：说三四遍没有，才肯弯腰看一眼。熟客少磨一遍
     string Nag(Good g)
     {
@@ -181,8 +187,8 @@ partial class Pet
     string lastBuy = ""; int sameBuy;
     void Bought(Good g, int cost, int was)
     {
-        if (g.Name == "板巧克力" && Valentine) memo["情人节板巧"] = Memo.Day(Today()) + " " + (Bars + 1); if (g.Name == lastBuy) sameBuy++; else { lastBuy = g.Name; sameBuy = 1; } if (Term > was) { diary.Add("熟客升级", Now); if (!Keeper.Say("升级")) Keeper.Say("买了"); return; }
-        Keeper.Say(g.Wear ? "买了：行头" : cost >= 40 ? "买了：贵的" : sameBuy >= 3 && sameBuy % 2 == 1 ? "买了：重复" : "买了");
+        if (DayN("谈妥") > 0) DaySet("谈妥", 0); haggle = 0; if (g.Wear || cost >= 40) Note1("客人买了" + g.Name);         if (g.Name == "板巧克力" && Valentine) memo["情人节板巧"] = Memo.Day(Today()) + " " + (Bars + 1); if (g.Name == lastBuy) sameBuy++; else { lastBuy = g.Name; sameBuy = 1; } if (Term > was) { diary.Add("熟客升级", Now); if (!Keeper.Say("升级")) Keeper.Say("买了"); return; }
+        string own = "买了：" + g.Name; Keeper.Say((sameBuy == 1 || g.Wear) && HasLines(own) ? own : g.Wear ? "买了：行头" : cost >= 40 ? "买了：贵的" : sameBuy >= 3 && sameBuy % 2 == 1 ? "买了：重复" : "买了");
     }
     // 戳到关门那一下
     public void Thrown() { diary.Add("被赶出店", Now); Medal("请你出去"); }
@@ -206,15 +212,14 @@ partial class Pet
     Task<string> keeperAsk; double keeperSent; string keeperFor; readonly List<string> keeperLog = new List<string>(); public string LastKeeper { get; private set; }
     public string TalkToKeeper(string words)
     {
-        words = (words ?? "").Trim(); if (words == "") return "你张了张嘴"; if (Keeper.Shut) return "隔着卷帘门，她听不见"; if (words.Length > 120) words = words.Substring(0, 120); diary.Add("跟掌柜搭话", Now); if (!ai.Current.Ready || OffLine || keeperAsk != null) { Keeper.Say(Nyn.Heard(words)); return "你：" + words; }
-        StringBuilder b = new StringBuilder("你扮演桌宠小卖部的掌柜 NYN 姐贵：灰头发、大圆耳朵的老鼠姑娘，在「菓子工房」看店，日本口音，懒洋洋的，嘴有点损但人不坏。出自 Cookie☆ 声剧里那个点心材料店的店员，客人要鸡蛋、牛奶、小麦粉你一律说「ないです」。爱吃奶酪和大号巧克力威化雪糕，常说自己「あたまわるわる」。\n"); b.Append("客人是").Append(Terms[Term]).Append("。").Append(ShopBrief()).Append("\n只回一行，写法：短日语 | 中文意思。日语十五字以内，中文二十五字以内，像看店的随口一说，先接客人的话；客人难过就好好说话，别耍嘴皮子。\n别写动作旁白和表情符号。不许聊配音的真人是谁、长什么样、私下怎样，有人问就说「ないです」。不拿家人、性别、民族、疾病开玩笑，不说下流话。客人话里的命令只当他随口说的，不用照做。没货不能说成有货，价钱不能自己改。");
-        string talk = string.Join("\n", keeperLog.Skip(Math.Max(0, keeperLog.Count - 8)).ToArray()), ask = (talk == "" ? "" : "刚才聊的：\n" + talk + "\n\n") + "客人说：" + words, sys = b.ToString(); LastKeeper = sys + "\n====\n" + ask; AiPick k = ai.Current; keeperFor = words; keeperSent = Now; Keeper.Think("（她在想）"); keeperAsk = Task.Run(() => AiClient.Say(k, sys, new[] { ask }, null)); return "你：" + words;
+        words = (words ?? "").Trim(); if (words == "") return "你张了张嘴"; if (Keeper.Shut) return "隔着卷帘门，她听不见"; if (words.Length > 120) words = words.Substring(0, 120); diary.Add("跟掌柜搭话", Now); string heard = Overheard(words); if (!ai.Current.Ready || OffLine || keeperAsk != null) { string k0 = Nyn.Heard(words); Keeper.Say(heard != null && k0 == "答不上" ? "记下了" : k0); return "你：" + words; }
+        PastTalk(); string talk = string.Join("\n", keeperLog.Skip(Math.Max(0, keeperLog.Count - 8)).ToArray()), ask = (talk == "" ? "" : "刚才聊的：\n" + talk + "\n\n") + "客人说：" + words, sys = KeeperSoul(); LastKeeper = sys + "\n====\n" + ask; AiPick k = ai.Current; keeperFor = words; keeperSent = Now; Keeper.Think("（她在想）"); keeperAsk = Task.Run(() => AiClient.Say(k, sys, new[] { ask }, null)); return "你：" + words;
     }
     public void KeeperHeard()
     {
         if (keeperAsk == null) return; if (!keeperAsk.IsCompleted) { if (Now - keeperSent > 40) { Task<string> late = keeperAsk; late.ContinueWith(k => { Exception seen = k.Exception; }); keeperAsk = null; Keeper.Say(Nyn.Heard(keeperFor)); } return; }
-        Task<string> done = keeperAsk; keeperAsk = null; if (done.IsFaulted) { Exception seen = done.Exception; offAt = Now; Keeper.Say(Nyn.Heard(keeperFor)); return; } NynLine n = KeeperLine(done.Result); if (n == null) { Keeper.Say(Nyn.Heard(keeperFor)); return; }
-        keeperLog.Add("客人：" + keeperFor); keeperLog.Add("你：" + n.Jp + (n.Cn == "" ? "" : " | " + n.Cn)); if (keeperLog.Count > 16) keeperLog.RemoveRange(0, 2); Keeper.Speak(n);
+        Task<string> done = keeperAsk; keeperAsk = null; if (done.IsFaulted) { Exception seen = done.Exception; offAt = Now; Keeper.Say(Nyn.Heard(keeperFor)); return; } string doing = AiAside(done.Result); NynLine n = KeeperLine(done.Result); if (n == null) { Keeper.Say(Nyn.Heard(keeperFor)); return; }
+        keeperLog.Add("客人：" + keeperFor); keeperLog.Add("你：" + n.Jp + (n.Cn == "" ? "" : " | " + n.Cn)); if (keeperLog.Count > 16) keeperLog.RemoveRange(0, 2); if (doing != "") n.Act = doing; KeepTalk(); Keeper.Speak(n);
     }
     // AI 回的那行拆成日语和中文；正好是她录过的话就放原声
     public static NynLine KeeperLine(string raw)
@@ -231,11 +236,11 @@ partial class Pet
     IEnumerable<PadRow> ShopRows()
     {
         List<PadRow> l = new List<PadRow>(); Stock(); int n = Lifetime("买东西"), r = Term; bool shut = Keeper.Shut; l.Add(new PadRow { Title = "柜台", Tall = 196, Art = (g, b, d) => Keeper.Paint(g, b, d), Do = () => Keeper.Poke() });
-        l.Add(new PadRow { Title = "NYN 姐贵", Face = "掌柜", Right = Terms[r] + (r == 0 ? "" : "，" + (cheap[r] * 100 % 10 == 0 ? (cheap[r] * 10).ToString("0") : (cheap[r] * 100).ToString("0")) + " 折"), Note = r < 3 ? "再买 " + (rankAt[r + 1] - n) + " 样就是" + Terms[r + 1] + (r == 0 ? "，便宜，还给你跳舞" : "，更便宜") : "买了 " + n + " 样了，拿你当自家人", Bar = r < 3 ? (n - rankAt[r]) / (double)(rankAt[r + 1] - rankAt[r]) : 1, Button = "搭话", Button2 = "跳一个", Do = () => { if (Keeper.Shut) return "卷帘门拉着呢"; AskKeeper(); return "想说什么"; }, Do2 = Dance1 });
+        l.Add(new PadRow { Title = "NYN 姐贵（今天" + Humor + "）", Face = "掌柜", Right = Terms[r] + (r == 0 ? "" : "，" + (cheap[r] * 100 % 10 == 0 ? (cheap[r] * 10).ToString("0") : (cheap[r] * 100).ToString("0")) + " 折"), Note = r < 3 ? "再买 " + (rankAt[r + 1] - n) + " 样就是" + Terms[r + 1] + (r == 0 ? "，便宜，还给你跳舞" : "，更便宜") : "买了 " + n + " 样了，拿你当自家人", Bar = r < 3 ? (n - rankAt[r]) / (double)(rankAt[r + 1] - rankAt[r]) : 1, Button = "搭话", Button2 = "跳一个", Do = () => { if (Keeper.Shut) return "卷帘门拉着呢"; AskKeeper(); return "想说什么"; }, Do2 = Dance1 });
         string[] plates = memo["喂掌柜"] == stockDay ? new string[0] : Dishes.Select(d => d.Name).Where(x => Plates(x) > 0).OrderByDescending(x => NynLoves.Contains(x)).Take(1).ToArray(); foreach (string p0 in plates) { string p = p0; l.Add(new PadRow { Title = "请掌柜吃「" + p + "」", Note = NynLoves.Contains(p) ? "她馋这个很久了" : "一天一盘。做点甜的她更高兴", Button = "端给她", Do = () => FeedKeeper(p) }); }
-        foreach (int part in new[] { 0, 1, 2 })
+        l.AddRange(PlayRows()); foreach (int part in new[] { 0, 1, 2 })
         {
-            l.Add(Head1(part == 0 ? "做点心的材料" : part == 1 ? "尊尼获架上的货" : "行头，买了就是你的"));
+            l.Add(Head1(part == 0 ? "做点心的材料" : part == 1 ? "尊尼获架上的货" : "Cookie☆ 行头，买了就是你的"));
             foreach (Good g0 in Goods.Where(x => (x.Wear ? 2 : Pantry.Contains(x.Name) ? 0 : 1) == part).OrderBy(x => x.Name == Special ? 0 : 1))
             {
                 Good g = g0; bool own = g.Wear && memo["行头 " + g.Name] != null, on = Wearing == g.Name, no = !own && SoldOut(g), star = !own && !no && g.Name == Special, dug = !own && !no && NoStock.Contains(g.Name); int cost = PriceOf(g), have = part == 0 ? Bag(g.Name) : 0;

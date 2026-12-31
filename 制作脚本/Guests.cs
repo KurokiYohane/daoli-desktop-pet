@@ -102,7 +102,11 @@ partial class Pet
     static double Back(double p) { double q = Clamp(p, 0, 1) - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; }   // 冲过头一点再回来
     double Half { get { return BaseW * FatScale / 2; } }
 
-    static string Hello(string name) { return "大家好啊，" + (name.Length > 4 ? "\n" : "") + "我是" + name; }
+    // Cookie☆ 那几位不说「大家好啊」，说自己的
+    static readonly Dictionary<string, string> Own = new Dictionary<string, string> {
+        { "喝茶灵梦", "お茶でも飲んで落ち着きましょう\n先喝口茶，冷静一下" }, { "逃跑魔理沙", "霊夢が怒った！ハハハ☆\n灵梦生气啦！回头见！" }, { "正拳爱丽丝", "やめたらこの仕事！！\n这活你别干了！！" }, { "劈叉爱丽丝", "あら、お菓子作りの材料屋さん\n哎呀，这儿也卖做点心的？" }, { "冒泡萃香", "しゅわしゅわしゅわしゅわ\n咻哇咻哇咻哇咻哇" }, { "开车萃香", "ハチロクに乗るわよ\n86 来了，让一让" }, { "跑步铃仙", "走ってきました\n跑着来的，没迟到吧" }, { "冒牌铃仙", "本物です\n我就是铃仙，别看脸" }, { "小麦粉", "小麦粉です、あります\n小麦粉，今天有货，我就是" }, { "牛乳", "牛乳です、あります\n牛奶，这回真有" }, { "大妖精", "隣の垣根に、囲いができたんですって！\n隔壁的围栏，围起来啦！" }, { "露米娅", "そーなのかー\n是——这样啊——" }, { "炸毛灵梦", "こんな手作りチョコなんて！！\n这种手工巧克力……！！" } };
+    public static bool Cookie(string name) { return name != null && Own.ContainsKey(name); }
+    static string Hello(string name) { string own; if (Own.TryGetValue(name, out own)) return own; return "大家好啊，" + (name.Length > 4 ? "\n" : "") + "我是" + name; }
     double SpeakAs(string name, Task<Clip> line) { return Utter(Hello(name), Voice.Got(line), 1.8, false, name); }
     // 借电棍的一句话说，每只古神音高不一样
     double SayAs(string file, string words, bool angry, string who = null)
