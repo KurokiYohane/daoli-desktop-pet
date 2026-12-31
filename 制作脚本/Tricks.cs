@@ -20,7 +20,7 @@ class Trick : Layered
         int w = (int)(u * 2.6f), h = (int)(u * 2.1f); Point at = new Point((int)feet.X - w / 2, (int)(feet.Y - u * 1.9f));
         if (Location != at || Width != w || Height != h) SetBounds(at.X, at.Y, w, h);
         if (!Visible) { Show(); drew = -1; }
-        if (t - drew < (Lite ? .19 : .03)) return;
+        if (t - drew < .029) return;
         drew = t; Frames++;
         using (Bitmap b = Sheet(w, h)) using (Graphics g = Pen(b))   // 直接画在交给屏幕的那块画布上
         {

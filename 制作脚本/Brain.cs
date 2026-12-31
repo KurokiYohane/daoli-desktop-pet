@@ -32,7 +32,7 @@ class Hand : Layered
     {
         float cx = Width / 2f, cy = Height * .9f; size = Math.Max(.02, size); double r = side * angle * Math.PI / 180, mx = (img.W / 2f - px) * size, my = (img.H / 2f - py) * size; Moved();
         int x = (int)Math.Round(wristX - cx), y = (int)Math.Round(wristY - cy), now = Environment.TickCount; angle = Math.Round(angle); size = Math.Round(size, 2); r = side * angle * Math.PI / 180; mx = (img.W / 2f - px) * size; my = (img.H / 2f - py) * size;
-        bool draw = (size != drewSize || angle != drewAngle) && (!Lite || Math.Abs(now - drewAt) >= 60 || size < .1); Go(x, y, Width, Height, draw); if (!draw) return;
+        bool draw = (size != drewSize || angle != drewAngle); Go(x, y, Width, Height, draw); if (!draw) return;
         drewSize = size; drewAngle = angle; drewAt = now;
         unsafe { img.Draw(Canvas(Width, Height), Stride, Width, Height, cx + mx * Math.Cos(r) - my * Math.Sin(r), cy + mx * Math.Sin(r) + my * Math.Cos(r), img.W * size, img.H * size, side * angle, false, null); }
         Flush(Width, Height, 255);

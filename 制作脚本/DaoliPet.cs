@@ -590,7 +590,7 @@ class Layered : Form
     public new bool Visible { get { return Blind && !Real ? ghost : base.Visible; } set { base.Visible = value; } }
     protected override void SetVisibleCore(bool on) { if (Blind && !Real) ghost = on; else base.SetVisibleCore(on); }
     public new void Close() { if (!Blind || Real || IsHandleCreated) { base.Close(); return; } if (IsDisposed) return; ghost = false; OnFormClosed(new FormClosedEventArgs(CloseReason.UserClosing)); Dispose(); }
-    protected static double Step(double angle) { return Lite ? Math.Round(angle / 4) * 4 : Math.Round(angle * 2) / 2; }   // 转不到半度就不重画，轻量时 4 度一格
+    protected static double Step(double angle) { return Lite ? Math.Round(angle) : Math.Round(angle * 2) / 2; }   // 转不到半度就不重画，轻量时 1 度一格
     protected static void Moved() { MovedAt = Environment.TickCount; }
     protected override void OnMove(EventArgs e) { Moved(); base.OnMove(e); }
     protected override void OnResize(EventArgs e) { Moved(); base.OnResize(e); }
@@ -619,7 +619,7 @@ class Layered : Form
     protected void Go(int x, int y, int w, int h, bool draw)   // draw：紧接着就要画，位置跟图一起交
     {
         if (Left == x && Top == y && Width == w && Height == h) return;
-        if (Lite && !draw && Width == w && Height == h && Math.Abs(Left - x) <= 2 && Math.Abs(Top - y) <= 2 && Environment.TickCount - MovedAt < 400) return;   // 轻量：差一两个点的先不挪，挪一次窗要等系统半毫秒多
+        if (Lite && !draw && Width == w && Height == h && Math.Abs(Left - x) + Math.Abs(Top - y) <= 1 && Environment.TickCount - MovedAt < 400) return;   // 轻量：只差一个点的先不挪
         drawing = draw; try { SetBounds(x, y, w, h); } finally { drawing = false; }
     }
 
@@ -754,7 +754,7 @@ class Cube : Layered
 
     public void Spin(double t)
     {
-        int i = (int)(t * (Lite ? 17 : 34)) % N; if (Lite) i -= i % 6;   // 约 3.5 秒一圈；轻量时转慢一半，一圈 20 张
+        int i = (int)(t * (Lite ? 17 : 34)) % N; if (Lite) i -= i % 2;   // 约 3.5 秒一圈；轻量时转慢一半，一圈 60 张
         if (i == shown) return;
         shown = i; Turn(i); Flush(size, size, 255, 0, i * size);
     }
@@ -840,7 +840,7 @@ class Bubble : Layered
     {
         if (img == null || t > until + .25) { if (Visible) Hide(); return; }
         int x = Math.Max(area.Left, Math.Min(area.Right - img.Width, tip.X - img.Width / 2)), y = Math.Max(area.Top, tip.Y - img.Height);
-        int near = Lite ? 6 : 0; if (Math.Abs(Left - x) > near || Math.Abs(Top - y) > near || Width != img.Width || Height != img.Height) SetBounds(x, y, img.Width, img.Height);   // 轻量：字别跟着一颠一颠，也省得老挪
+        int near = Lite ? 1 : 0; if (Math.Abs(Left - x) > near || Math.Abs(Top - y) > near || Width != img.Width || Height != img.Height) SetBounds(x, y, img.Width, img.Height);   // 轻量：字别跟着一颠一颠，也省得老挪
         if (!Visible) Show();
         double a = Math.Min(Math.Min(1, (t - from) / .06 + .3), 1 - (t - until) / .25);
         int al = (int)(255 * Math.Max(0, Math.Min(1, a))); if (Lite && al > 0 && t < until) al = 255; if (al == pushed) return;   // 没变就不用再交一遍
@@ -966,7 +966,7 @@ class Slot : Layered
     public void Step(double t, Point bottom)
     {
         Location = new Point(bottom.X - Width / 2, bottom.Y - Height);
-        int k = (int)(t * (Lite ? 9 : 16)); double age = t - born;
+        int k = (int)(t * (Lite ? 14 : 16)); double age = t - born;
         int[] now = Enumerable.Range(0, 3).Select(i => age > Stop[i] ? result[i] : (k * (i + 1) + i) % sym.Length).ToArray();
         string key = string.Join(",", now) + (age > Stop[2] && Win && k / 3 % 2 == 0);
         if (key == drawn) return;
@@ -1581,14 +1581,13 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         if (!dark || down || Hovering || Leaving) { Render(); HatStep(t); } TagStep(t); HeartStep(t); TapStep(t); TrickStep(t); HandsStep(t); KeysStep(t); if (!Leaving) HoldStep(t);
         // 有东西在动才跑满，站着笑就跟着视频的帧率走。弹琴的拍子靠这个计时，不能慢
         bool quick = down || !asleep && Environment.TickCount - MovedAt < 250; double spent = (Wall - wall) * 1000; Worst = Math.Max(Worst, spent);
-        if (t > calmAt) { calmAt = t + 2; int n; dark = SHQueryUserNotificationState(out n) == 0 && (n == 1 || n == 3 || n == 4) && Watch; calm = dark || senses.Away || Lite && !Free(); }   // 人走开了，或者轻量模式下有全屏的游戏、视频、幻灯片：再慢一档
+        if (t > calmAt) { calmAt = t + 2; int n; dark = SHQueryUserNotificationState(out n) == 0 && (n == 1 || n == 3 || n == 4) && Watch; calm = dark || senses.Away; }   // 人走开了，或者轻量模式下有全屏的游戏、视频、幻灯片：再慢一档
         bool busy = quick || Playing || performing; if (busy || Hovering || guest != null) livelyAt = t;
         int next = (int)Math.Ceiling(ani.Wait(aniTime) * 1000);   // 站着的时候，等到视频下一张再醒
         // 飞、追、拖、掉、走进来：跑满。站着聊天、做小动作：一半就够
         bool fast = Flying || Fleeing || Scared || homeward || Fetching || merging || heist != 0 || bat != null || bomb != null || boom != null || rainLeft > 0 || guest != null && (visit == 0 || visit == 4 || visit == 5 || visit == 8 && going) || matePhase != 0 && mate != null || foods.Any(f => !f.Landed || f.Held) || rain.Any(p => !p.Landed) || bug != null || outPhase != 0;
-        int gap = down || Playing && !performing ? Lite ? 33 : 15 : quick && fast ? Lite ? 66 : 15 : quick || performing ? Lite ? 170 : 30 : dark ? 1000 : Lite ? calm ? 1000 : t - livelyAt > 40 ? 330 : t - livelyAt > 6 ? 250 : 130 : calm ? 125 : t - livelyAt > 15 ? Math.Max(30, Math.Min(60, next)) : 30;
-        if (Lite && !fast && !down && !Playing && pad != null && pad.Visible) gap = Math.Max(gap, 330);   // 你在看动物园，它自己动慢点
-        if (strained && !down) gap = Math.Max(gap, 150);   // 电脑忙不过来：少动几下，每一下都跟得上
+        // 帧率不许压：轻量、开着小卖部、古神在场、全屏、电脑忙，都是做动作一秒三十下、站着跟着视频一张不落。要省就省在每一下画得便宜
+        int gap = down || Playing && !performing ? 15 : quick && fast ? Lite ? 30 : 15 : quick || performing ? 30 : dark ? 1000 : senses.Away ? 250 : guest != null ? 30 : t - livelyAt > (Lite ? 1 : 15) ? Math.Max(30, Math.Min(60, next)) : 30;
         cap = gap / 1000.0 + .1;
         if (timer.Interval != gap) timer.Interval = gap;
     }
@@ -1599,12 +1598,14 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         if (Math.Abs(q) < .004) q = 0;
         Look k = LookNow(t); k.Angle = Step(k.Angle + comboTilt); double sx = FatScale * (1 + q * .7) * k.Size, sy = (1 - q) * k.Size;
         if (t < chewUntil) sy *= 1 - .1 * Math.Abs(Math.Sin((chewUntil - t) * 14));
-        double heat = t < rageUntil ? 1 : Math.Max(0, (Heat - 10) / 90), shake = t < rageUntil ? 12 * dpi : Math.Max(0, (Heat - 32) / 68) * 7 * dpi; shake += k.Shake; lookX = fx + k.X; lookY = fy + k.Y - hop; shownTilt = k.Angle; shownHigh = baseH * bodyK * sy;
+        double heat = t < rageUntil ? 1 : Math.Max(0, (Heat - 10) / 90), shake = t < rageUntil ? 12 * dpi : Math.Max(0, (Heat - 32) / 68) * 7 * dpi; shake += k.Shake; lookX = fx + k.X; lookY = fy + k.Y - hop; shownTilt = k.Angle;
         int w = Math.Max(1, (int)(BaseW * sx)), h = Math.Max(1, (int)(baseH * bodyK * sy)), hot = (int)(heat * 40), soot = (int)(20 * Math.Max(0, Math.Min(1, (sootUntil - t) / 2)));
         Size body = new Size(w, h), box = Turned(body, k.Angle); w = box.Width; h = box.Height;
-        int x = (int)Math.Round(lookX - w / 2.0 + (rnd.NextDouble() * 2 - 1) * shake), y = (int)Math.Round(lookY) - h + (int)((rnd.NextDouble() * 2 - 1) * shake * .5);
+        int x = (int)Math.Round(lookX - w / 2.0 + (rnd.NextDouble() * 2 - 1) * shake), y = (int)Math.Round(lookY) - h + (int)((rnd.NextDouble() * 2 - 1) * shake * .5), tall = h;
+        // 歪着晃、压扁弹起的时候窗口大小取整：大小一变系统就换一块显存，比画一帧还贵。四周多出来的是透明的
+        if (k.Angle != 0 || q != 0) { int ew = (w + 63) / 64 * 64, eh = (h + 63) / 64 * 64; x -= (ew - w) / 2; y -= (eh - h) / 2; w = ew; h = eh; }
 
-        string i = Blind ? "" : ani.Seek(aniTime, baseH * bodyK);
+        shownBody = body; shownMid = new PointF(x + w / 2f, y + h / 2f); string i = Blind ? "" : ani.Seek(aniTime, baseH * bodyK);
         string key = i + "," + w + "," + h + "," + hot + "," + alpha + "," + soot + "," + k.Angle.ToString("0.0") + "," + k.Grey.ToString("0.00") + "," + k.Ice.ToString("0.00") + "," + k.Purple.ToString("0.00") + "," + k.Gold.ToString("0.00") + k.Mosaic + Sulking;
         Go(x, y, w, h, key != drawn);
         if (key != drawn)
@@ -1620,8 +1621,8 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
             if (cube.Location != c) cube.Location = c;
             cube.Spin(spin);
         }
-        if (tag != null) tag.Follow(t, new Point((int)(lookX + BaseW * .34), (int)(lookY - h * .8)), area, !Out && !Leaving);
-        bubble.Follow(t, new Point((int)(lookX + BaseW * .1), (int)(lookY - h - 2 * dpi) - (slot != null ? slot.Height + (int)(10 * dpi) : 0)), area);
+        if (tag != null) tag.Follow(t, new Point((int)(lookX + BaseW * .34), (int)(lookY - tall * .8)), area, !Out && !Leaving);
+        bubble.Follow(t, new Point((int)(lookX + BaseW * .1), (int)(lookY - tall - 2 * dpi) - (slot != null ? slot.Height + (int)(10 * dpi) : 0)), area);
     }
 
     unsafe void Blit(int w, int h, Size body, double angle, float[] tint, bool mosaic) { if (Blind) { Flush(w, h, alpha); return; } ani.Now.Draw(Canvas(w, h), Stride, w, h, w / 2.0, h / 2.0, body.Width, body.Height, angle, Sulking, tint); if (mosaic) Blur(Canvas(w, h), Stride, w, h, Math.Max(6, h / 13)); Flush(w, h, alpha); }   // 怄气时背过身去

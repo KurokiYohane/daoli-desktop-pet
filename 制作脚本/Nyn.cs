@@ -144,7 +144,7 @@ class Stall
     public void Close() { wall = comp = self = new int[0]; wallOf = null; play.Clear(); Host(""); line = null; if (reel != null) reel.Close(); reel = null; act = ""; lock (recent) { hung++; built = false; wantW = wantH = 0; foreach (Bitmap b in new[] { pic, back, next }) if (b != null) b.Dispose(); pic = back = next = null; } }
 
     // ---- 画 ----
-    const float Top = 213 / 270f, Edge = 204 / 480f;   // 柜台面多高、到哪儿为止（占原图几成）
+    const float Top = 216.5f / 270f, Edge = 204 / 480f;   // 柜台面多高、到哪儿为止（占原图几成）
     public void Paint(Graphics g, RectangleF b, float d)
     {
         int w = (int)b.Width, h = (int)b.Height; if (w < 8 || h < 8) return; if (Shut) { using (GraphicsPath edge = Sign.Round(b, 11 * d)) { g.SetClip(edge, CombineMode.Intersect); Roller(g, b, d); g.ResetClip(); using (System.Drawing.Pen p = new System.Drawing.Pen(Color.FromArgb(92, 58, 34), 2.4f * d)) g.DrawPath(p, edge); } return; }
@@ -170,17 +170,17 @@ class Stall
         }
         return o;
     }
-    // 站着的在柜台后面只露上半身；坐着的坐在柜台上；跳舞的跳到柜台前面来
+    // 她一直在柜台后面：站着、坐着、跳舞都只露上半身，柜台盖在她前头
     void Body(Graphics g, RectangleF b, float d, float top, float counter, int h)
     {
         if (reel == null) { Do("待机", 6); if (reel == null) return; } int i = Frame(pet.Now); if (i != shown || pic == null) { reel.Decode(i, pix); if (pic != null) pic.Dispose(); pic = pix.ToBitmap(); shown = i; }
         RectangleF r; bool front = Place(b, d, top, counter, h, out r); g.DrawImage(pic, r); if (front || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
     }
-    // 她站哪、多大。返回 true：在柜台前面，柜台不用盖上来
+    // 她站哪、多大。返回 true：在柜台前面，柜台不用盖上来（现在没有这种）
     bool Place(RectangleF b, float d, float top, float counter, int h, out RectangleF r)
     {
-        bool half = act == "打瞌睡" || act == "睡着" || act == "拍桌", sit = act == "坐着" || act == "熬夜" || act == "敬礼" || act == "纸片" || act == "揽客", sticker = act.StartsWith("贴") || half, dance = Dances.Contains(act) && act != "蹦跶" || act == "笑弯" || act == "跑来" || act == "摔倒", cheese = act == "奶酪"; float tall = act == "睡着" ? (top - b.Y) * .56f : half ? (top - b.Y) * .86f : act == "摔倒" ? h * .36f : act == "一起走" ? h * .74f : dance ? h * .95f : sit ? (top - b.Y) * 1.0f : sticker ? (top - b.Y) * 1.02f : cheese ? (top - b.Y) * .98f : h * 1.06f, wide = tall * reel.W / reel.H, foot = dance ? b.Bottom - 2 * d : sit ? top + 5 * d : sticker || cheese ? top + 6 * d : b.Y + 5 * d + tall, x = cheese ? b.X : b.X + counter * .52f - wide / 2; if (x < b.X + 2 * d && !cheese) x = b.X + 2 * d;
-        reach = Math.Max(counter, x + wide - b.X) + 2 * d; r = new RectangleF(x, foot - tall, wide, tall); return dance || sit;
+        bool half = act == "打瞌睡" || act == "睡着" || act == "拍桌", sit = act == "坐着" || act == "熬夜" || act == "敬礼" || act == "纸片" || act == "揽客", sticker = act.StartsWith("贴") || half, dance = Dances.Contains(act) && act != "蹦跶" || act == "笑弯" || act == "跑来" || act == "摔倒", cheese = act == "奶酪"; float tall = act == "睡着" ? (top - b.Y) * .56f : half ? (top - b.Y) * .86f : act == "摔倒" ? h * .36f : act == "一起走" ? h * .9f : dance ? h * 1.04f : sit ? (top - b.Y) * 1.24f : sticker ? (top - b.Y) * 1.02f : cheese ? (top - b.Y) * .98f : h * 1.06f, wide = tall * reel.W / reel.H; if (!cheese && wide > counter * .97f) { wide = counter * .97f; tall = wide * reel.H / reel.W; } float foot = act == "摔倒" ? top + tall * .15f : dance || sit ? Math.Max(b.Y + 5 * d + tall, top + tall * .18f) : sticker || cheese ? top + 6 * d : b.Y + 5 * d + tall, x = cheese ? b.X : b.X + counter * .52f - wide / 2; if (x < b.X + 2 * d && !cheese) x = b.X + 2 * d;
+        reach = Math.Max(counter, x + wide - b.X) + 2 * d; r = new RectangleF(x, foot - tall, wide, tall); return false;
     }
     // 轻量模式：她只是换了一帧，就自己把那一小块拼好直接贴上窗口，不走整套重画（省九成）。拼不了返回 false，照老办法画
     int[] wall = new int[0], comp = new int[0], self = new int[0]; Bitmap wallOf; int wallW;
@@ -260,7 +260,7 @@ partial class Pet
     }
     // 戳到关门那一下
     public void Thrown() { diary.Add("被赶出店", Now); Medal("请你出去"); }
-    string Dance1() { if (Keeper.Shut) return "门关着呢"; if (Term == 0) { Keeper.Say("不跳"); return "再买 " + (rankAt[1] - Lifetime("买东西")) + " 样，混成熟客她就跳"; } Keeper.Say("跳舞"); diary.Add("看掌柜跳舞", Now); return "她从柜台后面出来了"; }
+    string Dance1() { if (Keeper.Shut) return "门关着呢"; if (Term == 0) { Keeper.Say("不跳"); return "再买 " + (rankAt[1] - Lifetime("买东西")) + " 样，混成熟客她就跳"; } Keeper.Say("跳舞"); diary.Add("看掌柜跳舞", Now); return "她在柜台后面跳起来了"; }
     // 端菜给她，一天一回。吃到爱吃的，今天没有「没货」
     public static readonly string[] NynLoves = { "巧克力大雪糕", "曲奇☆", "手作巧克力", "蛋奶布丁" };
     public string FeedKeeper(string dish)

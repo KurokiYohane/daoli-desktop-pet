@@ -9,33 +9,38 @@ using System.Linq;
 
 class Good { public string Name, Tip, Face; public int Kind, Cost; public bool Wear; public Func<Pet, string> Use; }
 
-// 头上的行头。窗口跟着它走，角度变了才重画
+// 头上的行头。它的头每一帧高矮胖瘦都不一样，所以每一帧都从画面上现找头顶在哪
 class Hat : Layered
 {
     string drew = ""; protected override bool ClickThrough { get { return true; } } public Hat() { Text = "行头"; }
-    // head：头顶中间；u：道理多宽
-    public void Put(string name, PointF head, float u, double angle, Rectangle area)
+    // face：现在这一帧；mid：身子中间在屏幕哪儿；body：身子画多大；angle：歪多少度
+    public void Put(string name, Pix face, PointF mid, Size body, double angle)
     {
-        int n = (int)(u * 2.1f); int step = (int)Math.Round(angle / 4) * 4; string key = name + n + "," + step; Point at = new Point((int)head.X - n / 2, (int)head.Y - n / 2);
-        if (key != drew) { drew = key; if (!Blind) using (Bitmap b = new Bitmap(n, n, PixelFormat.Format32bppPArgb)) { using (Graphics g = Pen(b)) { g.TranslateTransform(n / 2f, n / 2f); g.RotateTransform(step); g.ScaleTransform(u / 100, u / 100); Draw(g, name); } Size = b.Size; Push(b, 255); } }
-        if (Location != at) Location = at; if (!Visible) Show();
+        Bitmap b = Pic(name); float[] f; if (b == null || !fit.TryGetValue(name, out f)) { if (Visible) Hide(); return; } PointF c = Rest(face, f[3]); double r = angle * Math.PI / 180, dx = (c.X - .5) * body.Width, dy = (c.Y - .5) * body.Height; float ax = (float)(mid.X + dx * Math.Cos(r) - dy * Math.Sin(r)), ay = (float)(mid.Y + dx * Math.Sin(r) + dy * Math.Cos(r));
+        int u = Math.Max(8, (body.Width + 4) / 8 * 8), step = (int)Math.Round(angle / 2) * 2; float w = f[0] / 100 * u, h = w * b.Height / b.Width, far = (float)Math.Sqrt(Math.Pow(Math.Max(f[1], 1 - f[1]) * w, 2) + Math.Pow(Math.Max(f[2], 1 - f[2]) * h, 2)); int n = ((int)(far * 2) + 34) / 32 * 32, x = (int)Math.Round(ax) - n / 2, y = (int)Math.Round(ay) - n / 2;
+        string key = name + u + "," + step; bool draw = key != drew; Go(x, y, n, n, draw);
+        if (draw) { drew = key; if (!Blind) using (Bitmap o = Sheet(n, n)) using (Graphics g = Pen(o)) { g.TranslateTransform(n / 2, n / 2); g.RotateTransform(step); lock (b) g.DrawImage(b, -f[1] * w, -f[2] * h, w, h); g.Flush(FlushIntention.Sync); } Flush(n, n, 255); }
+        if (!Visible) Show();
     }
-    // 名字 → 多宽、中间往右偏多少、下沿在头顶下面多少（脸算 100 宽）。图在 掌柜/行头，都是从 GB/BB 里裁的
-    static readonly Dictionary<string, float[]> fit = new Dictionary<string, float[]> {
-        { "⑨番茶罐", new float[] { 34, 0, 8 } }, { "灵梦的蝴蝶结", new float[] { 74, 0, 26 } }, { "魔理沙的帽子", new float[] { 122, 0, 20 } }, { "爱丽丝假发", new float[] { 128, 0, 82 } }, { "铃仙兔耳", new float[] { 72, 0, 12 } }, { "老鼠耳朵", new float[] { 92, 0, 18 } }, { "萃香的角", new float[] { 104, 0, 34 } }, { "牛乳水手帽", new float[] { 88, 2, 12 } }, { "小麦粉头巾", new float[] { 150, 6, 100 } }, { "大妖精假发", new float[] { 116, 0, 88 } }, { "露米娅假发", new float[] { 126, 4, 78 } },
-        { "琪露诺", new float[] { 54, 0, 6 } }, { "小萃香", new float[] { 46, 0, 6 } }, { "阿空", new float[] { 82, 0, 8 } }, { "曲奇鸡", new float[] { 46, 0, 5 } }, { "八六", new float[] { 118, 0, 9 } }, { "掌柜坐头上", new float[] { 64, 0, 12 } }, { "掌柜蛋", new float[] { 56, 0, 6 } }, { "翡翠蛋", new float[] { 42, 0, 6 } }, { "铃仙的钟", new float[] { 62, 0, 5 } }, { "ないです牌", new float[] { 86, 0, 8 } }, { "头笨笨牌", new float[] { 88, 0, 8 } } };
+    // 从头顶往下找，头有 wide（占整张脸宽的百分之几）那么宽的那一圈：帽口多大就卡在哪。返回这一圈的中间在图上几成的地方
+    static PointF Rest(Pix p, float wide)
+    {
+        float need = wide / 100 * p.W; for (int y = 0; y < p.H; y++) if (p.R[y] - p.L[y] >= need) { int y0 = y; float mid = (p.L[y] + p.R[y]) / 2f; return new PointF(mid / p.W, (float)y0 / p.H); } return new PointF(.55f, .1f);
+    }
+    // 名字 → 画多宽（整张脸算 100）、挨着头的那一点在图上横竖几成的地方、那儿的头有多宽。图在 掌柜/行头，都是从 GB/BB 里裁的
+    static readonly Dictionary<string, float[]> fit = new Dictionary<string, float[]> { { "⑨番茶罐", new[] { 26f, 0.5f, 0.97f, 18f } }, { "灵梦的蝴蝶结", new[] { 36f, 0.58f, 0.27f, 9f } }, { "魔理沙的帽子", new[] { 88f, 0.5f, 0.82f, 37f } }, { "爱丽丝假发", new[] { 96f, 0.5f, 0.49f, 30f } }, { "铃仙兔耳", new[] { 62f, 0.515f, 0.96f, 28f } }, { "老鼠耳朵", new[] { 58f, 0.515f, 0.93f, 36f } }, { "萃香的角", new[] { 80f, 0.43f, 0.84f, 30f } }, { "牛乳水手帽", new[] { 54f, 0.5f, 0.86f, 34f } }, { "小麦粉头巾", new[] { 112f, 0.5f, 0.24f, 14f } }, { "大妖精假发", new[] { 98f, 0.47f, 0.56f, 30f } }, { "露米娅假发", new[] { 104f, 0.43f, 0.47f, 32f } }, { "琪露诺", new[] { 40f, 0.82f, 0.98f, 8f } }, { "小萃香", new[] { 34f, 0.5f, 0.98f, 14f } }, { "阿空", new[] { 64f, 0.55f, 0.95f, 14f } }, { "曲奇鸡", new[] { 36f, 0.96f, 0.99f, 5f } }, { "八六", new[] { 92f, 0.5f, 0.8f, 16f } }, { "掌柜坐头上", new[] { 48f, 0.43f, 0.97f, 24f } }, { "掌柜蛋", new[] { 40f, 0.5f, 0.97f, 18f } }, { "翡翠蛋", new[] { 30f, 0.5f, 0.98f, 14f } }, { "铃仙的钟", new[] { 46f, 0.5f, 0.985f, 13f } }, { "ないです牌", new[] { 60f, 0.5f, 0.97f, 18f } }, { "头笨笨牌", new[] { 62f, 0.5f, 0.97f, 18f } } };
     static readonly Dictionary<string, Bitmap> pics = new Dictionary<string, Bitmap>();
     static Bitmap Pic(string name) { lock (pics) { Bitmap b; if (pics.TryGetValue(name, out b)) return b; if (pics.Count > 24) pics.Clear(); string f = Nyn.At("行头\\" + name + ".png"); if (File.Exists(f)) try { using (Bitmap r = new Bitmap(f)) { b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppPArgb); using (Graphics g = Graphics.FromImage(b)) g.DrawImage(r, 0, 0, r.Width, r.Height); } } catch (ArgumentException) { b = null; } return pics[name] = b; } }
-    // 画在 100 宽的脸上，(0,0) 是头顶中间，往下是正
-    public static void Draw(Graphics g, string name)
+    // 画在一张静止的脸上（货架上看样子用）
+    public static void Draw(Graphics g, string name, Bitmap face, RectangleF box)
     {
-        Bitmap b = Pic(name); float[] f; if (b == null || !fit.TryGetValue(name, out f)) return; float h = f[0] * b.Height / b.Width; g.InterpolationMode = InterpolationMode.HighQualityBilinear; lock (b) g.DrawImage(b, f[1] - f[0] / 2, f[2] - h, f[0], h);
+        Bitmap b = Pic(name); float[] f; if (b == null || !fit.TryGetValue(name, out f)) return; PointF c; lock (face) c = Rest(new Pix(face), f[3]); float w = f[0] / 100 * box.Width, h = w * b.Height / b.Width; g.InterpolationMode = InterpolationMode.HighQualityBilinear; lock (b) g.DrawImage(b, box.X + c.X * box.Width - f[1] * w, box.Y + c.Y * box.Height - f[2] * h, w, h);
     }
 }
 
 partial class Pet
 {
-    double shownTilt, shownHigh;   // 画出来的道理歪了多少、多高，帽子跟着走
+    double shownTilt; Size shownBody; PointF shownMid;   // 画出来的道理歪了多少、多大、中间在哪，帽子跟着走
     public static readonly Good[] Goods = {
         F("鸡蛋", 1, 6, "曲奇☆的一半。掌柜的口头禅就是为它说的"), F("牛奶", 3, 6, "日晒久了会变成咖啡牛奶，据说"), F("小麦粉", 1, 5, "跟牛奶总是一块出现"), F("板巧克力", 2, 9, "做手作巧克力用。每年情人节只剩两块"),
         new Good { Name = "韭菜盒子", Face = "韭菜盒子", Tip = "现煎一个，这家不漏送", Kind = 1, Cost = 20, Use = p => p.Buy1(false) }, new Good { Name = "铜钱盒子", Face = "铜钱韭菜盒子", Tip = "发光的，吃了抽奖包中", Kind = 1, Cost = 60, Use = p => p.Buy1(true) },
@@ -76,7 +81,6 @@ partial class Pet
     void HatStep(double t)
     {
         string w = Wearing; bool show = w != null && !Leaving && !Out && !Sulking && alpha > 200 && !poses.ContainsKey("皇冠") && !poses.ContainsKey("打码"); if (!show) { if (hat != null && hat.Visible) hat.Hide(); return; }
-        if (hat == null) hat = new Hat { Owner = this }; hat.TopMost = set.Top; double a = shownTilt * Math.PI / 180, up = shownHigh * .455, cx = lookX, cy = lookY - shownHigh * .5;   // 绕着身子中间转
-        hat.Put(w, new PointF((float)(cx + Math.Sin(a) * up), (float)(cy - Math.Cos(a) * up)), (float)(BaseW * FatScale * .58), shownTilt, Scr.Bounds);
+        if (hat == null) hat = new Hat { Owner = this }; hat.TopMost = set.Top; if (ani.Now != null) hat.Put(w, ani.Now, shownMid, shownBody, shownTilt);
     }
 }

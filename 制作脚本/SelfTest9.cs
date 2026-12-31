@@ -60,7 +60,11 @@ static partial class SelfTest
         }
         if (part == "hats")   // 每件行头戴在脸上什么样
         {
-            Good[] hats = Pet.Goods.Where(g => g.Wear).ToArray(); using (Bitmap sheet = new Bitmap(8 * 200, 3 * 230)) using (Graphics g = Graphics.FromImage(sheet)) using (Animation a = new Animation(Path.Combine(Program.Dir, "说的道理.pet"))) { g.Clear(Color.FromArgb(120, 150, 170)); a.Seek(0, 160); using (Bitmap face = a.Now.ToBitmap()) for (int i = 0; i < hats.Length; i++) { int x = i % 8 * 200, y = i / 8 * 230; float h = 120f * face.Height / face.Width; g.DrawImage(face, x + 40, y + 100, 120, h); System.Drawing.Drawing2D.GraphicsState s = g.Save(); g.TranslateTransform(x + 100, y + 100 + h * .04f); g.ScaleTransform(1.2f, 1.2f); Hat.Draw(g, hats[i].Name); g.Restore(s); g.DrawString(hats[i].Name, SystemFonts.DefaultFont, Brushes.Black, x + 4, y + 2); } sheet.Save(Path.Combine(into, "hats.png")); } return true;
+            Good[] hats = Pet.Goods.Where(g => g.Wear).ToArray(); using (Bitmap sheet = new Bitmap(11 * 170, 4 * 200)) using (Graphics g = Graphics.FromImage(sheet)) using (Animation a = new Animation(Path.Combine(Program.Dir, "说的道理.pet"))) { g.Clear(Color.FromArgb(120, 150, 170)); for (int i = 0; i < hats.Length * 2; i++) { a.Seek(i < hats.Length ? 0 : 12, 160); using (Bitmap face = a.Now.ToBitmap()) { int x = i % 11 * 170, y = i / 11 * 200; RectangleF q = new RectangleF(x + 30, y + 80, 110, 110f * face.Height / face.Width); g.DrawImage(face, q); Hat.Draw(g, hats[i % hats.Length].Name, face, q); } } sheet.Save(Path.Combine(into, "hats.png")); }
+            set.Volume = 0; set.Fuss = set.Drop = set.Gods = false; p.SetLight(true); Pump(1500, () => false); int shots = 0; using (Bitmap sheet = new Bitmap(6 * 420, 3 * 470)) using (Graphics g = Graphics.FromImage(sheet))   // 真戴着，边晃边拍
+            {
+                g.Clear(Color.FromArgb(120, 150, 170)); foreach (string n in new[] { "魔理沙的帽子", "爱丽丝假发", "琪露诺", "小麦粉头巾", "老鼠耳朵", "大妖精假发" }) { p.memo["戴着"] = n; foreach (string act in new[] { "", "摇晃", "扭" }) { if (act != "") p.Act(act, true); Pump(act == "" ? 700 : 600, () => false); using (Bitmap me = p.Picture()) using (Bitmap h = p.HatWindow.Picture()) { int cx = shots / 3 * 420 + 40, cy = shots % 3 * 470 + 110; g.DrawImage(me, cx, cy, me.Width, me.Height); if (h != null) g.DrawImage(h, cx + p.HatWindow.Left - p.Left, cy + p.HatWindow.Top - p.Top, h.Width, h.Height); shots++; } Pump(900, () => false); } } sheet.Save(Path.Combine(into, "worn.png"));
+            } return true;
         }
         if (part == "nynpics")
         {

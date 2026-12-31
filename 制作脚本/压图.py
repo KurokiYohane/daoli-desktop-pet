@@ -1,6 +1,6 @@
 # 说的道理.pet 和 古神/*.pet → 压缩图/*.px：同样的动画，图更小，读出来不用解 JPEG。原文件不动
 #   .中.px  高 320，正常模式、个头不大时用（只有说的道理有）
-#   .轻.px  轻量模式用：尺寸不到一半，每秒约 10 帧
+#   .轻.px  轻量模式用：尺寸不到一半，道理一张不少（每秒 20 帧），古神 12 帧
 # 每帧自带 255 色色表，每行只存有东西的那一段。
 # python 压图.py [名字…]。重做过 .pet 之后要再跑一次；没有压缩图时程序会用原图
 import os, sys, glob, struct, io
@@ -53,7 +53,7 @@ if __name__ == '__main__':
     for f in [me] + sorted(glob.glob(os.path.join(HERE, '古神', '*.pet'))):
         if len(sys.argv) > 1 and not any(a in os.path.basename(f) for a in sys.argv[1:]): continue
         w, h = struct.unpack('<2i', open(f, 'rb').read(12)[4:])
-        if f == me: jobs += [(f, '.中', 320 / h, 1), (f, '.轻', 210 / h, 3)]
+        if f == me: jobs += [(f, '.中', 320 / h, 1), (f, '.轻', 210 / h, 1)]
         else: jobs.append((f, '.轻', 160 / max(w, h), 2))
     with ProcessPoolExecutor(2) as ex:
         for l in ex.map(run, jobs): print(l, flush=True)

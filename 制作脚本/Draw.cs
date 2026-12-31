@@ -52,18 +52,49 @@ class Pix
         fixed (int* p = half)
         {
             Draw(p, hw, hw, hh, (cx + .5) / 2, (cy + .5) / 2, bw / 2, bh / 2, angle, flip, tint);
-            for (int y = 0; y < h; y += 2)
+            // 先把每一格横着摊成两个点写到隔行上，中间那行拿上下两行一次平均两个点
+            int rows = (h + 1) / 2, tail = w / 2;
+            for (int j = 0; j < rows; j++)
             {
-                uint* a = (uint*)p + y / 2 * hw, b = a + hw; int* o = to + y * stride, q = y + 1 < h ? o + stride : null; uint a0 = a[0], b0 = b[0]; int n = w / 2;
-                for (int x = 0; x < n; x++, o += 2)
-                {
-                    uint a1 = a[x + 1], b1 = b[x + 1]; if ((a0 | a1 | b0 | b1) == 0) { *(long*)o = 0; if (q != null) { *(long*)q = 0; q += 2; } continue; }
-                    uint m = (a0 & a1) + ((a0 ^ a1) >> 1 & 0x7F7F7F7F); *(ulong*)o = (ulong)m << 32 | a0;
-                    if (q != null) { uint k = (b0 & b1) + ((b0 ^ b1) >> 1 & 0x7F7F7F7F); *(ulong*)q = (ulong)((m & k) + ((m ^ k) >> 1 & 0x7F7F7F7F)) << 32 | (a0 & b0) + ((a0 ^ b0) >> 1 & 0x7F7F7F7F); q += 2; }
-                    a0 = a1; b0 = b1;
-                }
-                if ((w & 1) == 1) { *o = (int)a0; if (q != null) *q = (int)((a0 & b0) + ((a0 ^ b0) >> 1 & 0x7F7F7F7F)); }
+                uint* a = (uint*)p + j * hw; int* o = to + 2 * j * stride;
+                uint a0 = a[0]; ulong* z = (ulong*)o; for (int x = 0; x < tail; x++) { uint a1 = a[x + 1]; if ((a0 | a1) == 0) { z[x] = 0; continue; } z[x] = (ulong)((a0 & a1) + ((a0 ^ a1) >> 1 & 0x7F7F7F7F)) << 32 | a0; a0 = a1; } if ((w & 1) == 1) o[w - 1] = (int)a0;
+                if (j == 0) continue; ulong* up = (ulong*)(o - 2 * stride), mid = (ulong*)(o - stride); for (int x = 0; x < tail; x++) { ulong m = up[x], k = z[x]; mid[x] = (m | k) == 0 ? 0 : (m & k) + ((m ^ k) >> 1 & 0x7F7F7F7F7F7F7F7F); } if ((w & 1) == 1) { uint m = (uint)o[w - 1 - 2 * stride], k = (uint)o[w - 1]; o[w - 1 - stride] = (int)((m & k) + ((m ^ k) >> 1 & 0x7F7F7F7F)); }
             }
+            if ((h & 1) == 0)   // 最后一行下面没有整行了，跟格子里再下一行平均
+            {
+                uint* a = (uint*)p + h / 2 * hw; int* o = to + (h - 1) * stride, up = o - stride; for (int x = 0; x < w; x++) { uint k = (x & 1) == 0 ? a[x / 2] : (a[x / 2] & a[x / 2 + 1]) + ((a[x / 2] ^ a[x / 2 + 1]) >> 1 & 0x7F7F7F7F), m = (uint)up[x]; o[x] = (int)((m & k) + ((m ^ k) >> 1 & 0x7F7F7F7F)); }
+            }
+        }
+    }
+
+    // 四个颜色拆进一个 64 位数，一次乘法全混好：比两个两个地乘省一半
+    const ulong Mix = 0x00FF00FF00FF00FF;
+    [ThreadStatic] static ulong[] rowA, rowB;
+    // 正着放大：每行原图只横着缩一回，留着给下面几行用，每个点只剩一次上下混
+    unsafe void Upright(int* to, int stride, int w, int h, double cx, double cy, double kx, double ky, int ux)
+    {
+        if (rowA == null || rowA.Length < w) { rowA = new ulong[w + 64]; rowB = new ulong[w + 64]; } int H1 = H - 1, ia = -9, ib = -9, la = 0, ra = 0, lb = 0, rb = 0; long u0 = (long)((.5 - cx) * kx + W * 32768.0) - 32768;
+        fixed (int* src = P) fixed (ulong* f0 = rowA, f1 = rowB)
+        {
+            ulong* A = f0, B = f1;
+            for (int y = 0; y < h; y++)
+            {
+                int* o = to + y * stride; long v0 = (long)((y + .5 - cy) * ky + H * 32768.0) - 32768; int iy = (int)(v0 >> 16); if (iy < -1 || iy > H1) { Clear(o, w); continue; } int t = Math.Max(0, iy), q = Math.Min(H1, iy + 1);
+                if (ia != t) { if (ib == t) { ulong* z = A; A = B; B = z; int k = ia; ia = ib; ib = k; k = la; la = lb; lb = k; k = ra; ra = rb; rb = k; } else { Across(src, t, A, w, u0, ux, out la, out ra); ia = t; } }
+                if (ib != q) { Across(src, q, B, w, u0, ux, out lb, out rb); ib = q; }
+                int l = ra <= la ? lb : rb <= lb ? la : Math.Min(la, lb), r = Math.Max(ra, rb); if (r <= l) { Clear(o, w); continue; } Clear(o, l); Clear(o + r, w - r); ulong fy = (ulong)(v0 >> 8) & 255, gy = 256 - fy;
+                for (int x = l; x < r; x++) { ulong a = A[x], b = B[x]; if ((a | b) == 0) { o[x] = 0; continue; } a = (a * gy + b * fy) >> 8 & Mix; o[x] = (int)(a | a >> 24); }
+            }
+        }
+    }
+    unsafe void Across(int* src, int y, ulong* to, int w, long u0, int ux, out int x0, out int x1)
+    {
+        int l = L[y], n = R[y], W1 = W - 1; if (l >= n) { x0 = x1 = 0; for (int x = 0; x < w; x++) to[x] = 0; return; } double e0 = ((l - 1) * 65536.0 - u0) / ux, e1 = (n * 65536.0 - u0) / ux; x0 = Math.Max(0, Math.Min(w, (int)Math.Floor(Math.Min(e0, e1)))); x1 = Math.Max(x0, Math.Min(w, (int)Math.Ceiling(Math.Max(e0, e1)) + 1));
+        for (int x = 0; x < x0; x++) to[x] = 0; for (int x = x1; x < w; x++) to[x] = 0; int* s = src + y * W; long u = u0 + (long)ux * x0;
+        for (int x = x0; x < x1; x++, u += ux)
+        {
+            int ix = (int)(u >> 16), i2 = ix + 1; if (ix < 0) ix = 0; else if (ix > W1) ix = W1; if (i2 > W1) i2 = W1; else if (i2 < 0) i2 = 0; ulong a = (uint)s[ix], b = (uint)s[i2];
+            if (a == b) { to[x] = (a | a << 24) & Mix; continue; } ulong f = (ulong)(u >> 8) & 255; to[x] = (((a | a << 24) & Mix) * (256 - f) + ((b | b << 24) & Mix) * f) >> 8 & Mix;
         }
     }
 
@@ -75,6 +106,7 @@ class Pix
         double r = angle * Math.PI / 180, c = Math.Cos(r), s = Math.Sin(r), kx = W / bw * 65536, ky = H / bh * 65536; if (flip) kx = -kx;
         int ux = (int)(c * kx), vx = (int)(-s * ky), W1 = W - 1, H1 = H - 1; bool level = angle == 0; int[] m = null;   // 不转的时候边缘按边上的像素补，转了就淡出去当抗锯齿
         if (tint != null) { m = new int[9]; for (int i = 0; i < 9; i++) m[i] = (int)Math.Round(tint[i] * 256); }
+        if (level && m == null && bh > H * 1.1) { Upright(to, stride, w, h, cx, cy, kx, ky, ux); return; }
         fixed (int* src = P)
             for (int y = 0; y < h; y++)
             {
@@ -95,9 +127,8 @@ class Pix
                             int ix = (int)(u >> 16), i2 = ix + 1; if (ix < 0) ix = 0; else if (ix > W1) ix = W1; if (i2 > W1) i2 = W1; else if (i2 < 0) i2 = 0;
                             uint a = (uint)ta[ix], b = (uint)ta[i2], d = (uint)qa[ix], e = (uint)qa[i2]; if ((a | b | d | e) == 0) { *o = 0; continue; }
                             uint fx = (uint)(u >> 8) & 255, gx = 256 - fx;
-                            uint rb = (((a & 0xFF00FF) * gx + (b & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + (((d & 0xFF00FF) * gx + (e & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
-                            uint ag = ((((a >> 8) & 0xFF00FF) * gx + ((b >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + ((((d >> 8) & 0xFF00FF) * gx + ((e >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
-                            *o = (int)(rb >> 8 & 0xFF00FF | ag & 0xFF00FF00);
+                            ulong A = a, B = b, D = d, E = e; A = ((((A | A << 24) & Mix) * gx + ((B | B << 24) & Mix) * fx) >> 8 & Mix) * gy + ((((D | D << 24) & Mix) * gx + ((E | E << 24) & Mix) * fx) >> 8 & Mix) * fy;
+                            A = A >> 8 & Mix; *o = (int)(A | A >> 24);
                         }
                         continue;
                     }
@@ -119,9 +150,8 @@ class Pix
                         {
                             int* p = src + (v >> 16) * W + (u >> 16); uint a = (uint)p[0], b = (uint)p[1], d = (uint)p[W], e = (uint)p[W + 1]; if ((a | b | d | e) == 0) { *o = 0; continue; }
                             uint fx = (uint)(u >> 8) & 255, fy = (uint)(v >> 8) & 255, gx = 256 - fx, gy = 256 - fy;
-                            uint rb = (((a & 0xFF00FF) * gx + (b & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + (((d & 0xFF00FF) * gx + (e & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
-                            uint ag = ((((a >> 8) & 0xFF00FF) * gx + ((b >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + ((((d >> 8) & 0xFF00FF) * gx + ((e >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
-                            *o = (int)(rb >> 8 & 0xFF00FF | ag & 0xFF00FF00);
+                            ulong A = a, B = b, D = d, E = e; A = ((((A | A << 24) & Mix) * gx + ((B | B << 24) & Mix) * fx) >> 8 & Mix) * gy + ((((D | D << 24) & Mix) * gx + ((E | E << 24) & Mix) * fx) >> 8 & Mix) * fy;
+                            A = A >> 8 & Mix; *o = (int)(A | A >> 24);
                         }
                         xs = i1;
                     }
@@ -192,7 +222,7 @@ class Reel
         return buf;
     }
     // 小图整份读进内存（最大的几兆，在后台读），之后每一帧都不用碰硬盘：别的程序把硬盘占满时它照样动
-    volatile byte[] whole; const int Small = 12 << 20;
+    volatile byte[] whole; const int Small = 20 << 20;
     void Keep(string file) { if (new FileInfo(file).Length > Small) return; System.Threading.Tasks.Task.Run(() => { try { whole = File.ReadAllBytes(file); } catch (IOException) { } catch (UnauthorizedAccessException) { } }); }
     byte[] Frame(int from, int n, out int off) { byte[] a = whole; if (a != null && from + n <= a.Length) { off = from; return a; } off = 0; return Take(from, n); }
     public void Close() { if (flat != null) flat.Dispose(); whole = null; }
