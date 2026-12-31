@@ -1,4 +1,4 @@
-// 占用：几种平常的场面各占一个核多少。按 CPU 周期算，等消息时真睡着。PET_PROF=1 再报每条线各占多少、主线程忙在哪个函数
+﻿// 占用：几种平常的场面各占一个核多少。按 CPU 周期算，等消息时真睡着。PET_PROF=1 再报每条线各占多少、主线程忙在哪个函数
 using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Windows.Forms; using System.Collections.Generic; using System.Linq; using System.Threading;
 static class Costs
 {
@@ -22,6 +22,17 @@ static class Costs
         if (Environment.GetEnvironmentVariable("PET_SCENE") == "客人")   // 三位古神，进门方式定死，从进门到待着各八秒
         {
             wait(6000); foreach (string[] a in new[] { new[] { "奶龙", "走进来" }, new[] { "炫狗", "掉下来" }, new[] { "哈比虾", "走进来" } }) { p.Preset = "聊过"; p.Fate = "聊过"; p.Summon(a[0]); p.How = a[1]; see(a[0], 8000); p.DropAll(); wait(1200); } return;
+        }
+        if (Environment.GetEnvironmentVariable("PET_SCENE") == "退") { wait(6000); return; }
+        if (Environment.GetEnvironmentVariable("PET_SCENE") == "占满")   // 外面的脚本把 CPU 占满，这里量每一拍比该来的时候晚了多少、点一下隔多久有反应
+        {
+            Action<string, int, Action> jam = (n, ms, go) =>
+            {
+                List<double> late = new List<double>(); Stopwatch q = Stopwatch.StartNew(); double at = 0; int tick = p.Ticks, gap = p.TickGap; if (go != null) go(); double first = q.Elapsed.TotalMilliseconds;
+                while (q.ElapsedMilliseconds < ms) { WaitMessage(); Application.DoEvents(); if (p.Ticks == tick) continue; double now = q.Elapsed.TotalMilliseconds; late.Add(Math.Max(0, now - at - gap)); at = now; tick = p.Ticks; gap = p.TickGap; }
+                double[] s = late.OrderBy(x => x).ToArray(); if (s.Length > 0) log(n + "：" + s.Length + " 拍，晚了 中位 " + s[s.Length / 2].ToString("0") + " / 95% " + s[s.Length * 95 / 100].ToString("0") + " / 最长 " + s.Last().ToString("0") + " ms，晚过 0.2 秒的 " + s.Count(x => x > 200) + " 次；动手本身 " + first.ToString("0") + " ms" + (p.Strained ? "（已临时转省）" : ""));
+            };
+            log("从点开到能动 " + (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds.ToString("0.0") + " 秒"); wait(11000); log("先编好 " + Pet.EarlyDone); jam("站着", 6000, null); jam("戳一下", 2500, () => p.Poke()); p.Preset = "聊过"; jam("古神进来", 6000, () => p.Summon("炫狗")); p.DropAll(); wait(500); jam("打开小卖部", 4000, () => p.OpenPad(3)); jam("翻页", 3000, () => ((Pad)p.PadWindow).Go(0)); p.PadWindow.Close(); return;
         }
         if (Environment.GetEnvironmentVariable("PET_SCENE") == "平时")
         {

@@ -23,7 +23,7 @@ static class Faces
     }
     static void Work()
     {
-        Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+        // 别调低优先级：电脑占满时低的那条会饿上好几秒，它手里攥着画图的锁、回收内存又要等它，画面就跟着停
         while (true)
         {
             string k; lock (got) { if (wait.Count == 0) { busy = false; return; } k = wait.Dequeue(); } string[] p = k.Split('|'); Bitmap b = null;

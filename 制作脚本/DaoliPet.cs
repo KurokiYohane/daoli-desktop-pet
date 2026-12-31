@@ -20,12 +20,15 @@ static class Program
 {
     public static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
 
+    // 关掉以后别拖着：电脑占满时系统一条条拆线程能拆十几秒，这期间安装包换不了文件。该存的都存完了，直接结束
+    [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr p, int code);
+    static void Gone() { Disk.Flush(); TerminateProcess((IntPtr)(-1), 0); }
     [STAThread]
     static void Main(string[] args)
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        if (args.Length == 3 && args[0] == "--selftest") { Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException); Application.ThreadException += (o, e) => { SelfTest.Died(e.Exception); Environment.Exit(3); }; SelfTest.Run(args[1], args[2]); return; }
+        if (args.Length == 3 && args[0] == "--selftest") { Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException); Application.ThreadException += (o, e) => { SelfTest.Died(e.Exception); Environment.Exit(3); }; SelfTest.Run(args[1], args[2]); Gone(); return; }
         bool first; Fault.Watch();
         using (new Mutex(true, "DaoliDesktopPet", out first))
         {
@@ -42,6 +45,7 @@ static class Program
             }
             catch (Exception e) { Fault.Note(e, false); MessageBox.Show(e.Message + "\n\n详细的记在旁边的「出错记录.txt」里。", "说的道理桌宠"); }
         }
+        Gone();
     }
 }
 
@@ -1168,11 +1172,31 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         return Screen.AllScreens.Any(s => s.Bounds.Contains(c));
     }
 
+    // 程序里的代码头一回用到才现编译，电脑忙的时候这一下能顿半秒：头一次戳它、头一次开小卖部都赶上。站稳以后在后台一点点先编好
+    public static string EarlyDone = "";
+    static void Early()
+    {
+        Thread th = new Thread(() =>
+        {
+            Thread.Sleep(2500); Stopwatch all = Stopwatch.StartNew(), w = Stopwatch.StartNew(); int n = 0;
+            foreach (Type k in typeof(Pet).Assembly.GetTypes().OrderBy(k => k == typeof(Pet) ? 0 : k.Name == "Pad" || k.Name == "Stall" || k.Name == "Creature" ? 1 : 2))
+            {
+                if (k.ContainsGenericParameters || k.IsInterface || k.FullName.StartsWith("SelfTest") || k.FullName.StartsWith("Costs")) continue;
+                foreach (System.Reflection.MethodInfo m in k.GetMethods(System.Reflection.BindingFlags.DeclaredOnly | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                {
+                    if (m.IsAbstract || m.ContainsGenericParameters || (m.Attributes & System.Reflection.MethodAttributes.PinvokeImpl) != 0) continue;
+                    try { System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle); n++; } catch (Exception) { }
+                    if (w.ElapsedMilliseconds > 4) { Thread.Sleep(12); w.Restart(); }
+                }
+            }
+            EarlyDone = n + " 个，" + all.ElapsedMilliseconds + " ms";
+        }) { IsBackground = true, Name = "先编好", Priority = ThreadPriority.AboveNormal }; th.Start();
+    }
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
         last = Now; fussAt = Now + FussWait();
-        Step(); cube.Show(); timer.Start();
+        Step(); cube.Show(); timer.Start(); if (!Blind) Early();
         if (set.Greet) { voice.Say("你好", 0); Squash(.25); Hands(3.6); Mark("出场", false); }
     }
 
@@ -1524,11 +1548,12 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         return (int)(255 * Math.Min(1, (1 - p) / .35));
     }
 
+    public int Ticks; public int TickGap { get { return timer.Interval; } }   // 自测量卡不卡用
     double calmAt, livelyAt; bool calm, dark;   // dark：锁屏、全屏独占的游戏、放幻灯片，根本看不见它
     // ---- 每一拍 ----
     void Step()
     {
-        double wall = Wall, t = Now, dt = Math.Min(.1, t - last), skip = wall - lost - t; last = beat = t;
+        Ticks++; double wall = Wall, t = Now, dt = Math.Min(.1, t - last), skip = wall - lost - t; last = beat = t;
         if (skip > 0) { lost += skip; if (piece != null && band.Tuning) pieceAt -= skip; }   // 曲子没停，琴键跟上去
         StrainStep(wall, skip);
         if (!Leaving && OutStep(t, dt)) { timer.Interval = 250; cap = .5; return; }
@@ -1614,11 +1639,11 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
     }
     // 现在演了你看得见吗：没全屏、没锁屏、人在、电脑不卡
     bool Seen { get { return !strained && !senses.Away && Free(); } }
-// 别的程序把 CPU、内存吃满的时候也别僵住：画面这条线程稍微靠前排（它一秒只干几毫秒，抢不了谁的），后台的重活自己靠后；再请系统给它留住四十兆内存，不用每动一下都从硬盘捞回来
+// 别的程序把 CPU、内存吃满的时候也别僵住：画面这条线程稍微靠前排（它一秒只干几毫秒，抢不了谁的），整个程序也稍微靠前，后台的线不能调低：低的那条会饿上几秒，画面要等它；再请系统给它留住四十兆内存，不用每动一下都从硬盘捞回来
     static void Manners(bool light)
     {
         Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; if (Blind) return;
-        try { using (Process me = Process.GetCurrentProcess()) { me.PriorityClass = ProcessPriorityClass.Normal; me.MinWorkingSet = (IntPtr)(40 << 20); } } catch (Exception e) { if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is ArgumentException)) throw; }
+        try { using (Process me = Process.GetCurrentProcess()) { me.PriorityClass = ProcessPriorityClass.AboveNormal; me.MinWorkingSet = (IntPtr)(40 << 20); } } catch (Exception e) { if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is ArgumentException)) throw; }
     }
 
     // ---- 菜单在 Board.cs（只放设置，玩法都靠动作触发）----

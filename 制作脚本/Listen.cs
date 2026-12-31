@@ -103,7 +103,7 @@ class Listen : IDisposable
 {
     readonly Thread th; volatile bool stop; volatile string why = ""; public string Why { get { return why; } } public volatile bool On = true; public Func<bool> Mine = () => false; public float Quietest = .004f; public string Trace = "";
     readonly int me = Process.GetCurrentProcess().Id; Ear ear; Tap tap; IDevs devs; double video, silent, tapRetry; readonly Queue<double> heard = new Queue<double>(); double lastEar; long fed; bool talking; double talkedAt;
-    public Listen(string weights) { try { ear = new Ear(weights); } catch (IOException) { } catch (ArgumentException) { } th = new Thread(Loop) { IsBackground = true, Name = "听人声", Priority = ThreadPriority.BelowNormal }; th.SetApartmentState(ApartmentState.MTA); th.Start(); }
+    public Listen(string weights) { try { ear = new Ear(weights); } catch (IOException) { } catch (ArgumentException) { } th = new Thread(Loop) { IsBackground = true, Name = "听人声" }; th.SetApartmentState(ApartmentState.MTA); th.Start(); }
     public void Dispose() { stop = true; bell.Set(); th.Join(1500); }
 
     // 播放器一开着出声就算看视频；浏览器要窗口标题是某个视频的页面，首页、搜索页不算
