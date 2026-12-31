@@ -10,6 +10,15 @@ static partial class SelfTest
 {
     static bool Later9(string part, string into, Pet p, Settings set)
     {
+        if (part == "third") { set.Volume = 0; set.Fuss = set.Drop = false; set.Gods = true; p.SetLight(Env("PET_LIGHT", 1) == 1); Costs.Run(p, Log); return true; }
+        if (part == "patch")   // 轻量模式自己拼的那一小块，跟整套重画的比
+        {
+            set.Volume = 0; set.Fuss = set.Drop = set.Gods = false; p.SetLight(true); p.OpenPad(3); Pump(3500, () => false); int k = 0; foreach (string a in new[] { "待机", "坐着", "打瞌睡", "跳舞", "奶酪", "摔倒" })
+            {
+                p.Keeper.Do(a, 6); Pump(1500, () => false); using (Bitmap q = p.Keeper.Patch()) using (Bitmap w = new Bitmap(p.PadWindow.ClientSize.Width, 420)) { if (q == null) { Log(a + " 没走这条路"); continue; } using (Graphics g = Graphics.FromImage(w)) p.Keeper.Paint(g, new RectangleF(0, 0, w.Width - 24 * Layered.dpi, q.Height), Layered.dpi); using (Bitmap o = new Bitmap(q.Width * 2 + 10, q.Height)) { using (Graphics g = Graphics.FromImage(o)) { g.DrawImage(q, 0, 0, q.Width, q.Height); g.DrawImage(w, new Rectangle(q.Width + 10, 0, q.Width, q.Height), new Rectangle(0, 0, q.Width, q.Height), GraphicsUnit.Pixel); } o.Save(Path.Combine(into, "patch" + k++ + ".png")); } }
+            }
+            p.Act("爱心", true); Pump(700, () => false); using (Bitmap b = Application.OpenForms.OfType<Trick>().First().Picture()) b.Save(Path.Combine(into, "trick.png")); return true;
+        }
         if (part == "nyn")
         {
             bad6 = 0; set.Fuss = set.Gods = set.Drop = false; DateTime day = new DateTime(2027, 1, 5, 15, 0, 0); p.Today = () => day; Dictionary<string, List<NynLine>> l = Nyn.Lines; NynLine[] every = l.Values.SelectMany(x => x).ToArray();

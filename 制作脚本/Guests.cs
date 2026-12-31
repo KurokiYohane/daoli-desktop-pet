@@ -37,11 +37,11 @@ class Creature : Layered
     // cx、foot：中线和脚底；floor：到这条线为止，下面的不画（从屏幕底下冒出来用）
     public void Put(double t, double cx, double foot, double sx, double sy, double angle, bool flip, double soot, int alpha, double floor)
     {
-        if (Lite && Visible && flip == was && Math.Abs(Environment.TickCount - at) < 110) { t = wt; sx = wx; sy = wy; angle = wa; }   // 轻量：位置照样跟着走，样子每秒最多换十几次
+        if (Lite && Visible && flip == was && Math.Abs(Environment.TickCount - at) < 160) { t = wt; sx = wx; sy = wy; angle = wa; }   // 轻量：位置照样跟着走，样子每秒最多换十几次
         else { at = Environment.TickCount; wt = t; wx = sx; wy = sy; wa = angle; was = flip; }
         angle = Step(angle);
         Size body = new Size(Math.Max(1, (int)(W * sx)), Math.Max(1, (int)(H * sy))), box = Pet.Turned(body, angle);
-        int x = (int)Math.Round(cx - box.Width / 2.0), y = (int)Math.Round(foot - body.Height / 2.0 - box.Height / 2.0), h = (int)Math.Min(box.Height, floor - y);
+        box = new Size(Even(box.Width), Even(box.Height)); int x = (int)Math.Round(cx - box.Width / 2.0), y = (int)Math.Round(foot - body.Height / 2.0 - box.Height / 2.0), h = (int)Math.Min(box.Height, floor - y);
         if (h < 2 || alpha <= 0 || sx < .02 || sy < .02) { if (Visible) Hide(); return; }
         string i = Blind ? "" : ani.Seek(t, H);
         string key = i + "," + body.Width + "," + body.Height + "," + h + "," + angle.ToString("0.0") + "," + flip + "," + soot.ToString("0.0") + "," + alpha + "," + Red;

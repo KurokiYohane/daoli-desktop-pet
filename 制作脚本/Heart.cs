@@ -1,4 +1,4 @@
-// 说的道理桌宠的心：心情为什么变（红字标在右上角）、古神送的盒子当场吃、古神和道理之间的人情、没人管时自己安静待着
+﻿// 说的道理桌宠的心：心情为什么变（红字标在右上角）、古神送的盒子当场吃、古神和道理之间的人情、没人管时自己安静待着
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -65,9 +65,9 @@ class MoodTag : Layered
     void Draw(string s)
     {
         drew = s; pushed = -1; float k = dpi;
-        using (GraphicsPath p = new GraphicsPath()) using (FontFamily f = new FontFamily("Microsoft YaHei UI")) using (Pen e = new Pen(Color.White, 3.2f * k) { LineJoin = LineJoin.Round }) using (Brush red = new SolidBrush(ink))
+        using (GraphicsPath p = new GraphicsPath()) using (Pen e = new Pen(Color.White, 3.2f * k) { LineJoin = LineJoin.Round }) using (Brush red = new SolidBrush(ink))
         {
-            p.AddString(s, f, (int)FontStyle.Bold, 15 * k, new PointF(0, 0), StringFormat.GenericTypographic); RectangleF b = p.GetBounds();
+            p.AddString(s, Layered.Hei, (int)FontStyle.Bold, 15 * k, new PointF(0, 0), StringFormat.GenericTypographic); RectangleF b = p.GetBounds();
             Bitmap n = new Bitmap((int)(b.Width + 6 * k) + 2, (int)(b.Height + 6 * k) + 2, PixelFormat.Format32bppPArgb);
             using (Matrix m = new Matrix(1, 0, 0, 1, 3 * k + 1 - b.X, 3 * k + 1 - b.Y)) p.Transform(m);
             using (Graphics g = Pen(n)) { g.DrawPath(e, p); g.FillPath(red, p); }

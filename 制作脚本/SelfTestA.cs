@@ -1,0 +1,34 @@
+// 占用：几种平常的场面各占一个核多少。按 CPU 周期算，等消息时真睡着。PET_PROF=1 再报每条线各占多少、主线程忙在哪个函数
+using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Windows.Forms; using System.Collections.Generic; using System.Linq; using System.Threading;
+static class Costs
+{
+    [DllImport("kernel32.dll")] static extern bool QueryProcessCycleTime(IntPtr p, out ulong c); [DllImport("user32.dll")] static extern bool WaitMessage();
+    [DllImport("kernel32.dll")] static extern bool QueryThreadCycleTime(IntPtr t, out ulong c); [DllImport("kernel32.dll")] static extern IntPtr OpenThread(int a, bool i, int id); [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h); [DllImport("kernel32.dll")] static extern int GetCurrentThreadId();
+    static Dictionary<int, ulong> Threads() { Dictionary<int, ulong> d = new Dictionary<int, ulong>(); foreach (ProcessThread t in Process.GetCurrentProcess().Threads) { IntPtr h = OpenThread(0x40, false, t.Id); if (h == IntPtr.Zero) continue; ulong c; if (QueryThreadCycleTime(h, out c)) d[t.Id] = c; CloseHandle(h); } return d; }
+    public static void Run(Pet p, Action<string> log)
+    {
+        IntPtr me = (IntPtr)(-1); Func<ulong> cyc = () => { ulong c; QueryProcessCycleTime(me, out c); return c; }; Stopwatch w = Stopwatch.StartNew(); ulong c0 = cyc(); while (w.ElapsedMilliseconds < 250) { } double hz = (cyc() - c0) / w.Elapsed.TotalSeconds;
+        bool prof = Environment.GetEnvironmentVariable("PET_PROF") == "1", over = false, idle = false; string scene = ""; Dictionary<string, int> hot = new Dictionary<string, int>(); Thread main = Thread.CurrentThread; int mine = GetCurrentThreadId(), beats = 0;
+#pragma warning disable 618
+        if (prof) new Thread(() => { while (!over) { Thread.Sleep(1); if (idle || scene == "") continue; StackTrace st = null; main.Suspend(); try { st = new StackTrace(main, false); } catch (Exception) { } finally { main.Resume(); } if (st == null || idle) continue; HashSet<string> had = new HashSet<string>(); for (int i = 0; i < st.FrameCount; i++) { var m = st.GetFrame(i).GetMethod(); if (m == null || m.DeclaringType == null) continue; string k = scene + "｜" + m.DeclaringType.Name + "." + m.Name; if (!had.Add(k)) continue; int n; hot.TryGetValue(k, out n); hot[k] = n + 1; } } }) { IsBackground = true, Priority = ThreadPriority.Highest }.Start();
+#pragma warning restore 618
+        Action<int> wait = ms => { Stopwatch q = Stopwatch.StartNew(); while (q.ElapsedMilliseconds < ms) { idle = true; WaitMessage(); idle = false; beats++; Application.DoEvents(); } };
+        Action<string, int> see = (n, ms) =>
+        {
+            Dictionary<int, ulong> t0 = prof || Environment.GetEnvironmentVariable("PET_THREADS") == "1" ? Threads() : null; ulong a = cyc(); beats = 0; Stopwatch q = Stopwatch.StartNew(); scene = n; wait(ms); scene = ""; double s = q.Elapsed.TotalSeconds; log(n + " " + ((cyc() - a) / hz / s * 100).ToString("0.00") + "%" + (prof ? " 醒 " + (beats / s).ToString("0") + "/秒" : "")); if (Environment.GetEnvironmentVariable("PET_THREADS") != "1" && !prof) return;
+            Dictionary<int, ulong> t1 = Threads(); log("    各线程 " + string.Join(" ", t1.Select(k => new { k.Key, V = (k.Value - (t0.ContainsKey(k.Key) ? t0[k.Key] : 0)) / hz / s * 100 }).Where(k => k.V > .03).OrderByDescending(k => k.V).Select(k => (k.Key == mine ? "主" : k.Key.ToString()) + "=" + k.V.ToString("0.00")).ToArray()));
+            log("    " + string.Join(" ", hot.Where(k => k.Key.StartsWith(n + "｜") && !k.Key.Contains("DisplayClass") && !k.Key.Contains("SelfTest") && !k.Key.Contains("Costs") && !k.Key.Contains("Program.")).OrderByDescending(k => k.Value).Take(38).Select(k => k.Key.Substring(n.Length + 1) + "=" + k.Value).ToArray()));
+        };
+        if (Environment.GetEnvironmentVariable("PET_SCENE") == "客人")   // 三位古神，进门方式定死，从进门到待着各八秒
+        {
+            wait(6000); foreach (string[] a in new[] { new[] { "奶龙", "走进来" }, new[] { "炫狗", "掉下来" }, new[] { "哈比虾", "走进来" } }) { p.Preset = "聊过"; p.Fate = "聊过"; p.Summon(a[0]); p.How = a[1]; see(a[0], 8000); p.DropAll(); wait(1200); } return;
+        }
+        if (Environment.GetEnvironmentVariable("PET_SCENE") == "平时")
+        {
+            wait(12000); p.bubble.Hush(0); see("站着", 5000); p.Act("摇晃", true); wait(300); see("自己晃", 3000); p.OpenPad(3); wait(2500); see("开着小卖部", 7000); return;
+        }
+        wait(3000); p.bubble.Say("大家好啊，我是奶龙", p.Seconds, 2, false); wait(9000); p.bubble.Hush(0); see("站着", 5000); p.Act("摇晃", true); wait(300); see("自己晃", 3000);
+        p.Preset = "聊过"; p.Summon("奶龙"); see("古神进来", 2500); wait(2500); see("古神在旁边", 5000); p.DropAll(); wait(600);
+        p.OpenPad(3); wait(2500); see("开着小卖部", 5000); p.PadWindow.Close(); wait(500); p.Free = () => false; wait(2200); see("开着全屏的东西", 4000); GC.Collect(); log("托管 " + GC.GetTotalMemory(true) / 1048576 + " 内存 " + Process.GetCurrentProcess().PrivateMemorySize64 / 1048576 + " MB"); over = true;
+    }
+}

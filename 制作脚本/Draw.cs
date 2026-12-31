@@ -32,10 +32,46 @@ class Pix
         a /= step; b /= step; lo = Math.Max(lo, Math.Min(a, b)); hi = Math.Min(hi, Math.Max(a, b));
     }
 
+    static void Inner(double from, double step, int last, ref double lo, ref double hi)   // from + step*x 落在 [0, last) 里的那段 x
+    {
+        double a = 1 - from, b = last * 65536.0 - 2 - from; if (step == 0) { if (a > 0 || b < 0) hi = lo - 1; return; } a /= step; b /= step; lo = Math.Max(lo, Math.Min(a, b)); hi = Math.Min(hi, Math.Max(a, b));
+    }
+    unsafe int Edge(int* src, long u, long v)   // 边上的一个点：出了图的算透明
+    {
+        int ix = (int)(u >> 16), iy = (int)(v >> 16), W1 = W - 1, H1 = H - 1; if (ix < -1 || iy < -1 || ix > W1 || iy > H1) return 0; bool l = ix >= 0, n = ix < W1, t = iy >= 0, q = iy < H1; int i = iy * W + ix;
+        uint a = l && t ? (uint)src[i] : 0, b = n && t ? (uint)src[i + 1] : 0, d = l && q ? (uint)src[i + W] : 0, e = n && q ? (uint)src[i + W + 1] : 0, fx = (uint)(u >> 8) & 255, fy = (uint)(v >> 8) & 255, gx = 256 - fx, gy = 256 - fy;
+        uint rb = (((a & 0xFF00FF) * gx + (b & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + (((d & 0xFF00FF) * gx + (e & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
+        uint ag = ((((a >> 8) & 0xFF00FF) * gx + ((b >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + ((((d >> 8) & 0xFF00FF) * gx + ((e >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy; return (int)(rb >> 8 & 0xFF00FF | ag & 0xFF00FF00);
+    }
+
+    // 轻量模式下小图要放大一倍多才够大：一个个点算太费，先按一半的格子算好，中间缺的拿左右上下取平均，边上照样是顺的
+    [ThreadStatic] static int[] half;
+    unsafe void Half(int* to, int stride, int w, int h, double cx, double cy, double bw, double bh, double angle, bool flip, float[] tint)
+    {
+        int hw = (w + 1) / 2 + 1, hh = (h + 1) / 2 + 1; if (half == null || half.Length < hw * hh || half.Length > 4 * hw * hh + 65536) half = new int[hw * hh + 4096];
+        fixed (int* p = half)
+        {
+            Draw(p, hw, hw, hh, (cx + .5) / 2, (cy + .5) / 2, bw / 2, bh / 2, angle, flip, tint);
+            for (int y = 0; y < h; y += 2)
+            {
+                uint* a = (uint*)p + y / 2 * hw, b = a + hw; int* o = to + y * stride, q = y + 1 < h ? o + stride : null; uint a0 = a[0], b0 = b[0]; int n = w / 2;
+                for (int x = 0; x < n; x++, o += 2)
+                {
+                    uint a1 = a[x + 1], b1 = b[x + 1]; if ((a0 | a1 | b0 | b1) == 0) { *(long*)o = 0; if (q != null) { *(long*)q = 0; q += 2; } continue; }
+                    uint m = (a0 & a1) + ((a0 ^ a1) >> 1 & 0x7F7F7F7F); *(ulong*)o = (ulong)m << 32 | a0;
+                    if (q != null) { uint k = (b0 & b1) + ((b0 ^ b1) >> 1 & 0x7F7F7F7F); *(ulong*)q = (ulong)((m & k) + ((m ^ k) >> 1 & 0x7F7F7F7F)) << 32 | (a0 & b0) + ((a0 ^ b0) >> 1 & 0x7F7F7F7F); q += 2; }
+                    a0 = a1; b0 = b1;
+                }
+                if ((w & 1) == 1) { *o = (int)a0; if (q != null) *q = (int)((a0 & b0) + ((a0 ^ b0) >> 1 & 0x7F7F7F7F)); }
+            }
+        }
+    }
+
     // 把整张图画成 bw×bh，中心放在 (cx, cy)，转 angle 度；没画到的地方清成透明。
     // tint：九个数，出红、出绿、出蓝各要多少红绿蓝，null = 原色
     public unsafe void Draw(int* to, int stride, int w, int h, double cx, double cy, double bw, double bh, double angle, bool flip, float[] tint)
     {
+        if (Layered.Lite && bh >= H * 1.4 && w > 32 && h > 32) { Half(to, stride, w, h, cx, cy, bw, bh, angle, flip, tint); return; }
         double r = angle * Math.PI / 180, c = Math.Cos(r), s = Math.Sin(r), kx = W / bw * 65536, ky = H / bh * 65536; if (flip) kx = -kx;
         int ux = (int)(c * kx), vx = (int)(-s * ky), W1 = W - 1, H1 = H - 1; bool level = angle == 0; int[] m = null;   // 不转的时候边缘按边上的像素补，转了就淡出去当抗锯齿
         if (tint != null) { m = new int[9]; for (int i = 0; i < 9; i++) m[i] = (int)Math.Round(tint[i] * 256); }
@@ -71,8 +107,26 @@ class Pix
                     double lo = 0, hi = w; Span(u0, ux, W, ref lo, ref hi); Span(v0, vx, H, ref lo, ref hi); if (hi <= lo) { Clear(o, w); continue; }
                     x0 = Math.Max(0, (int)lo - 1); x1 = Math.Min(w, (int)hi + 2); Clear(o, x0); Clear(o + x1, w - x1);
                 }
-                o += x0;
-                for (int x = x0; x < x1; x++, o++)
+                o += x0; int xs = x0;
+                if (!level && m == null)   // 转着画、不上色：四个点都在图里的那一段不用挨个查边界，用加法往前走
+                {
+                    double p0 = x0, p1 = x1; Inner(u0, ux, W1, ref p0, ref p1); Inner(v0, vx, H1, ref p0, ref p1); int i0 = Math.Max(x0, (int)Math.Ceiling(p0)), i1 = Math.Min(x1, (int)Math.Floor(p1));
+                    if (i1 - i0 > 8)
+                    {
+                        for (; xs < i0; xs++, o++) *o = Edge(src, u0 + (long)ux * xs, v0 + (long)vx * xs);
+                        int u = (int)(u0 + (long)ux * i0), v = (int)(v0 + (long)vx * i0); int* z = o + (i1 - i0);
+                        for (; o < z; o++, u += ux, v += vx)
+                        {
+                            int* p = src + (v >> 16) * W + (u >> 16); uint a = (uint)p[0], b = (uint)p[1], d = (uint)p[W], e = (uint)p[W + 1]; if ((a | b | d | e) == 0) { *o = 0; continue; }
+                            uint fx = (uint)(u >> 8) & 255, fy = (uint)(v >> 8) & 255, gx = 256 - fx, gy = 256 - fy;
+                            uint rb = (((a & 0xFF00FF) * gx + (b & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + (((d & 0xFF00FF) * gx + (e & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
+                            uint ag = ((((a >> 8) & 0xFF00FF) * gx + ((b >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * gy + ((((d >> 8) & 0xFF00FF) * gx + ((e >> 8) & 0xFF00FF) * fx) >> 8 & 0xFF00FF) * fy;
+                            *o = (int)(rb >> 8 & 0xFF00FF | ag & 0xFF00FF00);
+                        }
+                        xs = i1;
+                    }
+                }
+                for (int x = xs; x < x1; x++, o++)
                 {
                     long u = u0 + (long)ux * x, v = v0 + (long)vx * x; int ix = (int)(u >> 16), iy = (int)(v >> 16);
                     if (ix < -1 || iy < -1 || ix > W1 || iy > H1) { *o = 0; continue; }

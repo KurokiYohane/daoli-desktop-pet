@@ -126,9 +126,9 @@ class Plate : Layered
         if (words != shown)
         {
             shown = words; float d = dpi;
-            using (GraphicsPath p = new GraphicsPath()) using (FontFamily f = new FontFamily("Microsoft YaHei UI")) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), 4.5f * d))
+            using (GraphicsPath p = new GraphicsPath()) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), 4.5f * d))
             {
-                e.LineJoin = LineJoin.Round; p.AddString(words, f, (int)FontStyle.Bold, 15 * d, PointF.Empty, StringFormat.GenericTypographic); RectangleF r = p.GetBounds();
+                e.LineJoin = LineJoin.Round; p.AddString(words, Layered.Hei, (int)FontStyle.Bold, 15 * d, PointF.Empty, StringFormat.GenericTypographic); RectangleF r = p.GetBounds();
                 using (Bitmap b = new Bitmap((int)(r.Width + 8 * d), (int)(r.Height + 8 * d), PixelFormat.Format32bppPArgb))
                 {
                     using (Graphics g = Pen(b)) { g.TranslateTransform(4 * d - r.X, 4 * d - r.Y); g.DrawPath(e, p); g.FillPath(Brushes.White, p); }

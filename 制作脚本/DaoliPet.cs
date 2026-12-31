@@ -660,6 +660,7 @@ class Layered : Form
         return g;
     }
 
+    [ThreadStatic] static FontFamily hei; public static FontFamily Hei { get { return hei ?? (hei = new FontFamily("Microsoft YaHei UI")); } }   // 按名字找字体要好几毫秒，每条线程留一个反复用
     public static GraphicsPath Round(RectangleF r, float d)
     {
         GraphicsPath p = new GraphicsPath();
@@ -706,6 +707,13 @@ class Layered : Form
         for (int y = r.Top; y < r.Bottom; y += step) for (int x = r.Left; x < r.Right; x += step) if (Solid(x, y) && o.Solid(x, y) && ++hit > 3) return true;
         return false;
     }
+    // 把画布当成一张图来画，擦干净了给你。盲跑时给张小的，画了也没人看
+    protected unsafe Bitmap Sheet(int w, int h)
+    {
+        if (Blind) return new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+        int* to = Canvas(w, h); for (int y = 0; y < h; y++) { long* o = (long*)(to + y * cw); for (int x = 0; x < (w + 1) / 2; x++) o[x] = 0; } return new Bitmap(w, h, cw * 4, PixelFormat.Format32bppPArgb, (IntPtr)to);
+    }
+    protected static int Even(int n) { return Lite ? (n + 31) / 32 * 32 : n; }   // 轻量：窗口大小取整到 32。大小一变系统就得换一块新的显存，转着晃的时候每一帧都在换
     protected unsafe void Push(Bitmap b, int alpha)
     {
         int w = b.Width, h = b.Height; if (Blind) { Flush(w, h, alpha); return; } int* to = Canvas(w, h);
@@ -729,7 +737,7 @@ class Layered : Form
 // 一直转的轮椅 cube（贴图就是 PV 里那张 轮椅方块_面），点它出菜单
 class Cube : Layered
 {
-    const int N = 120, SS = 3;
+    const int N = 120; static int SS { get { return Lite ? 2 : 3; } }
     readonly Bitmap face; readonly int size; readonly bool[] made = new bool[N]; int shown = -1;   // 所有角度竖着排在一张画布上，转到哪就从哪取，不用拷
 
     public Action<int> Wheeled = v => { };
@@ -783,7 +791,7 @@ class Cube : Layered
 // 带轮椅符号的对话框，尾巴指着头顶。鼠标可以穿过去
 class Bubble : Layered
 {
-    readonly Bitmap icon; Bitmap img; double from, until; int tail, pushed = -1;
+    readonly Bitmap icon; Bitmap img; double from, until; int tail, pushed = -1; bool put;
     protected override bool ClickThrough { get { return true; } }
     public string Words = "";
     public Bubble(Bitmap tex) { icon = Scale(tex, new Size((int)(30 * dpi), (int)(30 * dpi)), 0, 0); Text = "对话框"; }
@@ -793,11 +801,11 @@ class Bubble : Layered
     {
         Words = words; from = t; until = t + Math.Max(1.3, seconds);
         float k = dpi, pad = 10 * k, th = 13 * k; tail = (int)th;
-        using (FontFamily ff = new FontFamily("Microsoft YaHei UI")) using (GraphicsPath text = new GraphicsPath()) using (StringFormat sf = new StringFormat())
+        using (GraphicsPath text = new GraphicsPath()) using (StringFormat sf = new StringFormat())
         using (System.Drawing.Pen edge = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), 5.5f * k))   // 鬼畜字幕：白字、亮绿粗边
         {
             edge.LineJoin = LineJoin.Round;
-            text.AddString(words, ff, (int)FontStyle.Bold, 21 * k, new RectangleF(0, 0, 270 * k, 2000 * k), sf);
+            text.AddString(words, Layered.Hei, (int)FontStyle.Bold, 21 * k, new RectangleF(0, 0, 270 * k, 2000 * k), sf);
             RectangleF tb = text.PointCount == 0 ? new RectangleF(0, 0, 1, 1) : text.GetBounds();
             float tw = tb.Width + edge.Width, thigh = tb.Height + edge.Width;
             int w = (int)(tw + icon.Width + pad * 2 + 8 * k), h = (int)(Math.Max(thigh, icon.Height) + pad * 1.6f);
@@ -817,7 +825,7 @@ class Bubble : Layered
                 g.DrawPath(edge, text); g.FillPath(Brushes.White, text);
             }
             if (img != null) img.Dispose();
-            img = b; pushed = -1;
+            img = b; pushed = -1; put = false;
         }
     }
 
@@ -831,8 +839,8 @@ class Bubble : Layered
         int near = Lite ? 6 : 0; if (Math.Abs(Left - x) > near || Math.Abs(Top - y) > near || Width != img.Width || Height != img.Height) SetBounds(x, y, img.Width, img.Height);   // 轻量：字别跟着一颠一颠，也省得老挪
         if (!Visible) Show();
         double a = Math.Min(Math.Min(1, (t - from) / .06 + .3), 1 - (t - until) / .25);
-        int al = (int)(255 * Math.Max(0, Math.Min(1, a))); if (al == pushed) return;   // 没变就不用再交一遍
-        pushed = al; Moved(); Push(img, al);
+        int al = (int)(255 * Math.Max(0, Math.Min(1, a))); if (Lite && al > 0 && t < until) al = 255; if (al == pushed) return;   // 没变就不用再交一遍
+        pushed = al; Moved(); if (put && !Blind) Flush(img.Width, img.Height, al); else { Push(img, al); put = true; }   // 只是变淡：图已经在画布上，不用再拷
     }
 }
 
@@ -972,8 +980,8 @@ class Slot : Layered
                     Bitmap s = sym[now[i]]; g.DrawImage(s, r.X + (c - s.Width) / 2f, r.Y + (c - s.Height) / 2f, s.Width, s.Height);
                 }
             }
-            if (Note != "") using (Graphics g = Pen(b)) using (GraphicsPath p = new GraphicsPath()) using (FontFamily f = new FontFamily("Microsoft YaHei UI")) using (StringFormat m = new StringFormat { Alignment = StringAlignment.Center }) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), 5 * d))
-            { e.LineJoin = LineJoin.Round; p.AddString(Note, f, (int)FontStyle.Bold, 18 * d, new RectangleF(0, c + 17 * d, Width, 30 * d), m); g.DrawPath(e, p); g.FillPath(Brushes.White, p); }
+            if (Note != "") using (Graphics g = Pen(b)) using (GraphicsPath p = new GraphicsPath()) using (StringFormat m = new StringFormat { Alignment = StringAlignment.Center }) using (System.Drawing.Pen e = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), 5 * d))
+            { e.LineJoin = LineJoin.Round; p.AddString(Note, Layered.Hei, (int)FontStyle.Bold, 18 * d, new RectangleF(0, c + 17 * d, Width, 30 * d), m); g.DrawPath(e, p); g.FillPath(Brushes.White, p); }
             Push(b, 255);
         }
     }
@@ -1553,8 +1561,8 @@ ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋�
         int next = (int)Math.Ceiling(ani.Wait(aniTime) * 1000);   // 站着的时候，等到视频下一张再醒
         // 飞、追、拖、掉、走进来：跑满。站着聊天、做小动作：一半就够
         bool fast = Flying || Fleeing || Scared || homeward || Fetching || merging || heist != 0 || bat != null || bomb != null || boom != null || rainLeft > 0 || guest != null && (visit == 0 || visit == 4 || visit == 5 || visit == 8 && going) || matePhase != 0 && mate != null || foods.Any(f => !f.Landed || f.Held) || rain.Any(p => !p.Landed) || bug != null || outPhase != 0;
-        int gap = down || Playing && !performing ? Lite ? 33 : 15 : quick && fast ? Lite ? 66 : 15 : quick || performing ? Lite ? 125 : 30 : dark ? 1000 : Lite ? calm ? 500 : t - livelyAt > 6 ? 180 : 130 : calm ? 125 : t - livelyAt > 15 ? Math.Max(30, Math.Min(60, next)) : 30;
-        if (Lite && !fast && !down && !Playing && pad != null && pad.Visible) gap = Math.Max(gap, 200);   // 你在看动物园，它自己动慢点
+        int gap = down || Playing && !performing ? Lite ? 33 : 15 : quick && fast ? Lite ? 66 : 15 : quick || performing ? Lite ? 170 : 30 : dark ? 1000 : Lite ? calm ? 1000 : t - livelyAt > 40 ? 330 : t - livelyAt > 6 ? 250 : 130 : calm ? 125 : t - livelyAt > 15 ? Math.Max(30, Math.Min(60, next)) : 30;
+        if (Lite && !fast && !down && !Playing && pad != null && pad.Visible) gap = Math.Max(gap, 330);   // 你在看动物园，它自己动慢点
         if (strained && !down) gap = Math.Max(gap, 150);   // 电脑忙不过来：少动几下，每一下都跟得上
         cap = gap / 1000.0 + .1;
         if (timer.Interval != gap) timer.Interval = gap;

@@ -20,13 +20,13 @@ class Trick : Layered
         int w = (int)(u * 2.6f), h = (int)(u * 2.1f); Point at = new Point((int)feet.X - w / 2, (int)(feet.Y - u * 1.9f));
         if (Location != at || Width != w || Height != h) SetBounds(at.X, at.Y, w, h);
         if (!Visible) { Show(); drew = -1; }
-        if (t - drew < (Lite ? .11 : .03)) return;
+        if (t - drew < (Lite ? .19 : .03)) return;
         drew = t; Frames++;
-        using (Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) using (Graphics g = Pen(b))
+        using (Bitmap b = Sheet(w, h)) using (Graphics g = Pen(b))   // 直接画在交给屏幕的那块画布上
         {
             g.TranslateTransform(w / 2f, u * 1.9f);
             foreach (KeyValuePair<string, double[]> e in acts) { GraphicsState s = g.Save(); string word; words.TryGetValue(e.Key, out word); Draw(g, e.Key, (float)e.Value[0], (float)e.Value[1], u, word, side); g.Restore(s); }
-            Push(b, 255); Moved();
+            g.Flush(FlushIntention.Sync); Flush(w, h, 255); Moved();
         }
     }
 
@@ -44,9 +44,9 @@ class Trick : Layered
 
     static void Word(Graphics g, string s, float size, float x, float y, Color fill, Color edge, float wide)
     {
-        using (GraphicsPath p = new GraphicsPath()) using (FontFamily f = new FontFamily("Microsoft YaHei UI")) using (StringFormat c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+        using (GraphicsPath p = new GraphicsPath()) using (StringFormat c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
         {
-            p.AddString(s, f, (int)FontStyle.Bold, size, new PointF(x, y), c);
+            p.AddString(s, Layered.Hei, (int)FontStyle.Bold, size, new PointF(x, y), c);
             if (wide > 0) using (Pen e = new Pen(edge, wide) { LineJoin = LineJoin.Round }) g.DrawPath(e, p);
             using (Brush b = new SolidBrush(fill)) g.FillPath(b, p);
         }

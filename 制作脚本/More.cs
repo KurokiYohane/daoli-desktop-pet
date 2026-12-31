@@ -1,4 +1,4 @@
-// 说的道理桌宠：长按锐评的轮椅进度条、吃完抽奖和中奖狂喜、闹铃跳脸、逗它、摇晕
+﻿// 说的道理桌宠：长按锐评的轮椅进度条、吃完抽奖和中奖狂喜、闹铃跳脸、逗它、摇晕
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -89,8 +89,8 @@ class Scare : Layered
                 if (z == 1) g.DrawImage(img, new Rectangle((int)x, (int)y, img.Width, img.Height)); else g.DrawImage(img, x, y, (float)(img.Width * z), (float)(img.Height * z));
                 if (z >= .999)
                 {
-                    if (text == null) using (FontFamily f = new FontFamily("Microsoft YaHei UI")) using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Far })
-                    { text = new GraphicsPath(); text.AddString(words, f, (int)FontStyle.Bold, Height * .062f, new RectangleF(room, room, Width, Height * .94f), sf); }
+                    if (text == null) using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Far })
+                    { text = new GraphicsPath(); text.AddString(words, Layered.Hei, (int)FontStyle.Bold, Height * .062f, new RectangleF(room, room, Width, Height * .94f), sf); }
                     g.SmoothingMode = SmoothingMode.AntiAlias; using (System.Drawing.Pen edge = new System.Drawing.Pen(Color.FromArgb(0, 200, 40), Height * .016f)) { edge.LineJoin = LineJoin.Round; g.DrawPath(edge, text); } g.FillPath(Brushes.White, text);
                 }
             }

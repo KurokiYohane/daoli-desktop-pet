@@ -7,6 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -132,7 +133,7 @@ class Stall
     }
     // 只是她动了一下的话，重画她站的那一块就够，气泡和货架不用跟着重画
     string wasLine = ""; bool all = true; float reach; public bool Quiet { get { return line == null && pet.Now > until - 60 && pet.Now - lineTill > 6; } }
-    public RectangleF Dirty(RectangleF b) { string now = (Shut ? "关" + ShutLeft : "") + (line == null ? "" : line.Jp + line.Cn) + act; bool part = !all && now == wasLine && !Shut && reach > 0; wasLine = now; all = false; return part ? new RectangleF(b.X, b.Y, Math.Min(b.Width, reach), b.Height) : b; }
+    public RectangleF Dirty(RectangleF b) { string now = (Shut ? "关" + ShutLeft : "") + (line == null ? "" : line.Jp + line.Cn) + act; bool part = !all && now == wasLine && !Shut && reach > 0 && (line == null || reach <= Edge * 480 * Math.Max(b.Height / 270f, Math.Min(b.Width, b.Height * 3.15f) / 480f) + 14 * Layered.dpi); wasLine = now; all = false; return part ? new RectangleF(b.X, b.Y, Math.Min(b.Width, reach), b.Height) : b; }
     // 走一格。返回 true：画面变了，要重画
     public bool Step()
     {
@@ -140,7 +141,7 @@ class Stall
         if (act == "") Do("待机", 6); if (t >= until && (line == null || t >= lineTill)) { from = t; Next(); } bool gone = line != null && t >= lineTill; if (gone) { line = null; if (play.Count > 0) { Speak(play.Dequeue()); return true; } Host(""); } if (line == null && t >= chatAt && chatAt > 0) Chat(); if (reel == null) return gone; int i = Frame(t); return i != shown || gone;
     }
     int Frame(double t) { double s = Math.Max(0, t - from); return act == "奶酪" || act == "笑弯" ? reel.IndexAt(Math.Min(s, (reel.Total - .5) / reel.Fps)) : reel.IndexAt(s); }
-    public void Close() { play.Clear(); Host(""); line = null; if (reel != null) reel.Close(); reel = null; act = ""; lock (recent) { hung++; built = false; wantW = wantH = 0; foreach (Bitmap b in new[] { pic, back, next }) if (b != null) b.Dispose(); pic = back = next = null; } }
+    public void Close() { wall = comp = self = new int[0]; wallOf = null; play.Clear(); Host(""); line = null; if (reel != null) reel.Close(); reel = null; act = ""; lock (recent) { hung++; built = false; wantW = wantH = 0; foreach (Bitmap b in new[] { pic, back, next }) if (b != null) b.Dispose(); pic = back = next = null; } }
 
     // ---- 画 ----
     const float Top = 213 / 270f, Edge = 204 / 480f;   // 柜台面多高、到哪儿为止（占原图几成）
@@ -173,8 +174,36 @@ class Stall
     void Body(Graphics g, RectangleF b, float d, float top, float counter, int h)
     {
         if (reel == null) { Do("待机", 6); if (reel == null) return; } int i = Frame(pet.Now); if (i != shown || pic == null) { reel.Decode(i, pix); if (pic != null) pic.Dispose(); pic = pix.ToBitmap(); shown = i; }
+        RectangleF r; bool front = Place(b, d, top, counter, h, out r); g.DrawImage(pic, r); if (front || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
+    }
+    // 她站哪、多大。返回 true：在柜台前面，柜台不用盖上来
+    bool Place(RectangleF b, float d, float top, float counter, int h, out RectangleF r)
+    {
         bool half = act == "打瞌睡" || act == "睡着" || act == "拍桌", sit = act == "坐着" || act == "熬夜" || act == "敬礼" || act == "纸片" || act == "揽客", sticker = act.StartsWith("贴") || half, dance = Dances.Contains(act) && act != "蹦跶" || act == "笑弯" || act == "跑来" || act == "摔倒", cheese = act == "奶酪"; float tall = act == "睡着" ? (top - b.Y) * .56f : half ? (top - b.Y) * .86f : act == "摔倒" ? h * .36f : act == "一起走" ? h * .74f : dance ? h * .95f : sit ? (top - b.Y) * 1.0f : sticker ? (top - b.Y) * 1.02f : cheese ? (top - b.Y) * .98f : h * 1.06f, wide = tall * reel.W / reel.H, foot = dance ? b.Bottom - 2 * d : sit ? top + 5 * d : sticker || cheese ? top + 6 * d : b.Y + 5 * d + tall, x = cheese ? b.X : b.X + counter * .52f - wide / 2; if (x < b.X + 2 * d && !cheese) x = b.X + 2 * d;
-        reach = Math.Max(counter, x + wide - b.X) + 2 * d; g.DrawImage(pic, new RectangleF(x, foot - tall, wide, tall)); if (dance || sit || back == null) return; Rectangle from1 = new Rectangle(0, (int)(top - b.Y), (int)counter, h - (int)(top - b.Y)); g.PixelOffsetMode = PixelOffsetMode.None; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.DrawImage(back, new Rectangle((int)b.X, (int)b.Y + from1.Y, from1.Width, from1.Height), from1, GraphicsUnit.Pixel);
+        reach = Math.Max(counter, x + wide - b.X) + 2 * d; r = new RectangleF(x, foot - tall, wide, tall); return dance || sit;
+    }
+    // 轻量模式：她只是换了一帧，就自己把那一小块拼好直接贴上窗口，不走整套重画（省九成）。拼不了返回 false，照老办法画
+    int[] wall = new int[0], comp = new int[0], self = new int[0]; Bitmap wallOf; int wallW;
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr w); [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr w, IntPtr dc); [DllImport("gdi32.dll")] static extern int SetDIBitsToDevice(IntPtr dc, int x, int y, int w, int h, int sx, int sy, int first, int lines, int[] bits, int[] head, int use);
+    public Bitmap Patch() { if (comp.Length == 0 || wallW == 0) return null; Bitmap b = new Bitmap(wallW, comp.Length / wallW, PixelFormat.Format32bppRgb); BitmapData l = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.WriteOnly, b.PixelFormat); for (int y = 0; y < b.Height; y++) Marshal.Copy(comp, y * b.Width, l.Scan0 + y * l.Stride, b.Width); b.UnlockBits(l); return b; }   // 自测看图用
+    public unsafe bool Quick(IntPtr window, RectangleF b, float d)
+    {
+        int w = (int)b.Width, h = (int)b.Height; if (Shut || reel == null || pix == null || back == null || back.Width != w || back.Height != h || hostPic != null && hostLeft < b.X + reach) return false;
+        float k = Math.Max(h / 270f, Math.Min(w, h * 3.15f) / 480f), top = b.Y + 270 * k * Top - (270 * k - h), counter = Edge * 480 * k; RectangleF r; bool front = Place(b, d, top, counter, h, out r); int rw = Math.Min(w, (int)reach + 1), bx = (int)b.X, by = (int)b.Y;
+        if (wallOf != back || wallW != rw) { wallOf = back; wallW = rw; wall = new int[rw * h]; BitmapData l = back.LockBits(new Rectangle(0, 0, rw, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb); for (int y = 0; y < h; y++) Marshal.Copy(l.Scan0 + y * l.Stride, wall, y * rw, rw); back.UnlockBits(l); }
+        int i = Frame(pet.Now); if (i != shown) { reel.Decode(i, pix); shown = i; if (pic != null) pic.Dispose(); pic = null; }
+        int x0 = Math.Max(0, (int)Math.Floor(r.X) - bx), x1 = Math.Min(rw, (int)Math.Ceiling(r.Right) - bx + 1), y0 = Math.Max(0, (int)Math.Floor(r.Y) - by), y1 = Math.Min(h, (int)Math.Ceiling(r.Bottom) - by + 1), cut = front ? h : (int)(top - b.Y), n = x1 - x0; if (!front && r.Right <= bx + (int)counter) y1 = Math.Min(y1, cut); int m = y1 - y0; if (n < 1 || m < 1) return false;
+        if (comp.Length != wall.Length) comp = new int[wall.Length]; Buffer.BlockCopy(wall, 0, comp, 0, wall.Length * 4); if (self.Length < n * m) self = new int[n * m];
+        fixed (int* s0 = self) fixed (int* c0 = comp)
+        {
+            pix.Draw(s0, n, n, m, r.X + r.Width / 2 - bx - x0, r.Y + r.Height / 2 - by - y0, r.Width, r.Height, 0, false, null);
+            for (int y = 0; y < m; y++)
+            {
+                uint* s = (uint*)s0 + y * n, o = (uint*)c0 + (y + y0) * rw + x0; int stop = n, x = 0; if (y + y0 >= cut) x = Math.Max(0, (int)counter - x0);
+                for (; x < stop; x++) { uint v = s[x], a = v >> 24; if (a == 0) continue; if (a == 255) { o[x] = v; continue; } uint u = 256 - a, z = o[x]; o[x] = v + (((z & 0xFF00FF) * u >> 8 & 0xFF00FF) | ((z >> 8 & 0xFF00FF) * u & 0xFF00FF00)); }
+            }
+        }
+        IntPtr dc = GetDC(window); if (dc == IntPtr.Zero) return false; int done = SetDIBitsToDevice(dc, bx, by, rw, h, 0, 0, 0, h, comp, new[] { 40, rw, -h, 1 | 32 << 16, 0, 0, 0, 0, 0, 0 }, 0); ReleaseDC(window, dc); return done != 0;
     }
     float hostLeft; static readonly StringFormat wrap = new StringFormat(StringFormat.GenericTypographic) { Trimming = StringTrimming.EllipsisCharacter };
     void Talk(Graphics g, RectangleF b, float d)

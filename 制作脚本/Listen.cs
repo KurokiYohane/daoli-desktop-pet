@@ -1,4 +1,4 @@
-// 说的道理桌宠：你在看视频、电脑里正放着有人声的东西，它就把自己的声音减六成
+﻿// 说的道理桌宠：你在看视频、电脑里正放着有人声的东西，它就把自己的声音减六成
 // 全在本机算：只看「哪个程序在出声」「窗口标题像不像在放视频」，和最近两秒声音的形状；不录音、不存盘、不上网
 using System;
 using System.Collections.Generic;
@@ -104,7 +104,7 @@ class Listen : IDisposable
     readonly Thread th; volatile bool stop; volatile string why = ""; public string Why { get { return why; } } public volatile bool On = true; public Func<bool> Mine = () => false; public float Quietest = .004f; public string Trace = "";
     readonly int me = Process.GetCurrentProcess().Id; Ear ear; Tap tap; IDevs devs; double video, silent, tapRetry; readonly Queue<double> heard = new Queue<double>(); double lastEar; long fed; bool talking; double talkedAt;
     public Listen(string weights) { try { ear = new Ear(weights); } catch (IOException) { } catch (ArgumentException) { } th = new Thread(Loop) { IsBackground = true, Name = "听人声", Priority = ThreadPriority.BelowNormal }; th.SetApartmentState(ApartmentState.MTA); th.Start(); }
-    public void Dispose() { stop = true; th.Join(1500); }
+    public void Dispose() { stop = true; bell.Set(); th.Join(1500); }
 
     // 播放器一开着出声就算看视频；浏览器要窗口标题是某个视频的页面，首页、搜索页不算
     static readonly Regex Players = new Regex(@"^(PotPlayer.*|vlc|mpv.*|mpc-(hc|be).*|wmplayer|Video\.UI|Microsoft\.Media\.Player|SMPlayer|KMPlayer.*|QQLive|QyClient|QyPlayer|YoukuDesktop|哔哩哔哩|bilibili|QQPlayer|XLPlayer|StormPlayer)$", RegexOptions.IgnoreCase);
@@ -125,14 +125,25 @@ class Listen : IDisposable
         while (!stop)
         {
             double t = w.Elapsed.TotalSeconds, dt = t - last; last = t; if (!On) { Shut(); why = ""; video = 0; talking = false; Nap(1000); continue; }
-            try { Once(t, dt); } catch (Exception e) { Trace = e.Message; Shut(); devs = null; Nap(3000); }   // 拔耳机、换声卡：过一会儿重来
-            Nap(tap != null ? 250 : 700);
+            try { Once(t, dt); } catch (Exception e) { Trace = e.Message; Shut(); devs = null; meter = null; Nap(3000); }   // 拔耳机、换声卡：过一会儿重来
+            Nap(tap != null ? 250 : 1000);
         }
         Shut();
     }
-    void Nap(int ms) { for (int i = 0; i < ms && !stop; i += 50) Thread.Sleep(50); }
+    readonly ManualResetEvent bell = new ManualResetEvent(false); void Nap(int ms) { bell.WaitOne(ms); }
     void Shut() { if (tap != null) { tap.Dispose(); tap = null; } heard.Clear(); }
 
+    // 先问声卡一句「现在响不响」，一点声都没有就不用挨个去问程序。十五秒重新认一次默认声卡，换了耳机也跟得上
+    IMeter meter; double meterAt = -99;
+    bool Still(double t)
+    {
+        if (meter == null || t - meterAt > 15)
+        {
+            meterAt = t; if (meter != null) Marshal.ReleaseComObject(meter); meter = null; if (devs == null) devs = (IDevs)new DevsClass(); IDev d; if (devs.GetDefault(0, 1, out d) != 0) return true;
+            Guid id = typeof(IMeter).GUID; object o; int hr = d.Activate(ref id, 23, IntPtr.Zero, out o); Marshal.ReleaseComObject(d); if (hr != 0) return false; meter = (IMeter)o;
+        }
+        float v; if (meter.Peak(out v) != 0) { Marshal.ReleaseComObject(meter); meter = null; return false; } return v < 1e-5f;
+    }
     Dictionary<string, float> Loud()   // 正在出声的程序（不算自己和系统提示音）
     {
         Dictionary<string, float> r = new Dictionary<string, float>(); if (devs == null) devs = (IDevs)new DevsClass(); IDev d; if (devs.GetDefault(0, 1, out d) != 0) return r; Guid id = typeof(ISessions).GUID; object o; if (d.Activate(ref id, 23, IntPtr.Zero, out o) != 0) return r;
@@ -149,10 +160,10 @@ class Listen : IDisposable
     double lookAt = -9; Dictionary<string, float> loud = new Dictionary<string, float>();
     void Once(double t, double dt)
     {
-        if (t - lookAt > .95)
+        if (t - lookAt > (Layered.Lite && loud.Count > 0 ? 1.9 : .95))
         {
             if (t - namesAt > 60) { namesAt = t; names.Clear(); }
-            double gone = Math.Min(2, t - lookAt); lookAt = t; loud = Loud(); silent = loud.Count > 0 ? 0 : silent + gone;
+            double gone = Math.Min(2, t - lookAt); lookAt = t; loud = Still(t) ? new Dictionary<string, float>() : Loud(); silent = loud.Count > 0 ? 0 : silent + gone;
             string v = loud.Count == 0 ? null : Watching(loud.Keys); video = v != null ? Math.Min(8, video + gone) : Math.Max(0, video - gone);   // 连着出声三秒才算，停下八秒才算完
             if (v != null && video >= 3) { why = "在看视频（" + v + "）"; watching = true; } else if (video <= 0) watching = false;
         }

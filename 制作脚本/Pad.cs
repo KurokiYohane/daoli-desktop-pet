@@ -33,7 +33,7 @@ class Pad : Form
     // 小卖部开着才有掌柜：只重画柜台那一块，滚出去了、最小化了就不画
     public void Roll(int y) { page.AutoScrollPosition = new Point(0, y); } public bool Tap(string title) { int i = rows.FindIndex(r => r.Title == title); Roll((int)Math.Max(0, tops[i] - 40)); RectangleF q = rows[i].Art != null ? RowBox(i) : Btn(i, false); Point at = Point.Round(new PointF(q.X + q.Width / 2, q.Y + q.Height / 2)); int hit = Hit(at); if (hit != i * 2) return false; Press(i); return true; }   // 自测用
     void Door() { if (tab == Shop) { pet.Keeper.Enter(); live.Start(); } else if (live.Enabled) { live.Stop(); pet.Keeper.Close(); } }
-    void Alive() { if (tab != Shop || !Visible || WindowState == FormWindowState.Minimized || rows.Count == 0 || tops.Length == 0 || rows[0].Art == null) return; bool moved = pet.Keeper.Step(); RectangleF b = RowBox(0); if (moved && b.Bottom > 0) page.Invalidate(Rectangle.Round(RectangleF.Inflate(pet.Keeper.Dirty(b), 2, 2))); int gap = !Layered.Lite ? 80 : pet.Keeper.Quiet ? 330 : 200; if (live.Interval != gap) live.Interval = gap; }
+    void Alive() { if (tab != Shop || !Visible || WindowState == FormWindowState.Minimized || rows.Count == 0 || tops.Length == 0 || rows[0].Art == null) return; bool moved = pet.Keeper.Step(); RectangleF b = RowBox(0); if (moved && b.Bottom > 0) { RectangleF part = pet.Keeper.Dirty(b); if (!Layered.Lite || part.Width >= b.Width || !pet.Keeper.Quick(page.Handle, b, d)) page.Invalidate(Rectangle.Round(RectangleF.Inflate(part, 2, 2))); } int gap = !Layered.Lite ? 80 : pet.Keeper.Quiet ? 480 : 300; if (live.Interval != gap) live.Interval = gap; }
     // 三分之一秒看一眼：有头像读好了就画上；内容一秒对一次，没变就一笔不动
     void Beat()
     {
