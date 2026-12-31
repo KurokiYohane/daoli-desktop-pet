@@ -31,6 +31,7 @@ class Pad : Form
         tick.Tick += delegate { Beat(); }; tick.Start(); live.Tick += delegate { Alive(); }; Load1(true); Stall.Warm(); Door();
     }
     // 小卖部开着才有掌柜：只重画柜台那一块，滚出去了、最小化了就不画
+    public void Roll(int y) { page.AutoScrollPosition = new Point(0, y); } public bool Tap(string title) { int i = rows.FindIndex(r => r.Title == title); Roll((int)Math.Max(0, tops[i] - 40)); RectangleF q = rows[i].Art != null ? RowBox(i) : Btn(i, false); Point at = Point.Round(new PointF(q.X + q.Width / 2, q.Y + q.Height / 2)); int hit = Hit(at); if (hit != i * 2) return false; Press(i); return true; }   // 自测用
     void Door() { if (tab == Shop) { pet.Keeper.Enter(); live.Start(); } else if (live.Enabled) { live.Stop(); pet.Keeper.Close(); } }
     void Alive() { if (tab != Shop || !Visible || WindowState == FormWindowState.Minimized || rows.Count == 0 || tops.Length == 0 || rows[0].Art == null) return; bool moved = pet.Keeper.Step(); RectangleF b = RowBox(0); if (moved && b.Bottom > 0) page.Invalidate(Rectangle.Round(RectangleF.Inflate(b, 2, 2))); }
     // 三分之一秒看一眼：有头像读好了就画上；内容一秒对一次，没变就一笔不动

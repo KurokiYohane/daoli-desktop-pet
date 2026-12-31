@@ -57,7 +57,7 @@ partial class Pet
 {
     public int Met { get { return bonds.All.Count(k => k.Value.Met > 0 || k.Value.Saw); } } public int Bros { get { return bonds.All.Count(k => k.Value.Love >= Bro); } } public int Friends { get { return bonds.All.Count(k => k.Value.Love >= Pally); } } public int Foes { get { return bonds.All.Count(k => k.Value.Love <= -20); } } public int Closet { get { return memo.With("行头 ").Length; } }
     int Tallied(string e) { int v; return int.TryParse(memo["共 " + e] ?? "0", out v) ? v : 0; }
-    int Lifetime(string e) { return Math.Max(diary.Total(e), Tallied(e)); }
+    public int Lifetime9(string e) { return Lifetime(e); } int Lifetime(string e) { return Math.Max(diary.Total(e), Tallied(e)); }
     public int Has(Badge b) { return b.Need == 0 ? HasMedal(b.Name) ? 1 : 0 : b.Count != null ? b.Count(this) : Lifetime(b.Event); }
     public bool HasMedal(string name) { return memo["奖状 " + name] != null; }
     public int Medals { get { return memo.With("奖状 ").Length; } }

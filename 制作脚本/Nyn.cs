@@ -236,7 +236,7 @@ partial class Pet
             foreach (Good g0 in Goods.Where(x => (x.Wear ? 2 : Pantry.Contains(x.Name) ? 0 : 1) == part).OrderBy(x => x.Name == Special ? 0 : 1))
             {
                 Good g = g0; bool own = g.Wear && memo["行头 " + g.Name] != null, on = Wearing == g.Name, no = !own && SoldOut(g), star = !own && !no && g.Name == Special, dug = !own && !no && NoStock.Contains(g.Name); int cost = PriceOf(g), have = part == 0 ? Bag(g.Name) : 0;
-                l.Add(new PadRow { Title = g.Name, Face = g.Face, Hat = g.Wear ? g.Name : null, Right = star ? "今日推荐" : dug ? "柜台底下翻的" : have > 0 ? "有 " + have + " 份" : "", Note = own ? on ? "正戴着" : "在柜子里" : no ? "掌柜说没有。真没有？多问两遍" : g.Name == LockGood && Locked ? "在岗，到 " + Clock(DateTime.ParseExact(memo["锁到"], "yyyyMMddHHmm", null), Today()) : g.Tip, Kind = own || no ? -1 : g.Kind, Button = own ? on ? "摘下来" : "戴上" : no ? "ないです" : cost.ToString(), Can = !shut && (own || no || Coffer[g.Kind] >= cost), Nag = !shut, Do = () => Shop(g.Name) });
+                l.Add(new PadRow { Title = g.Name, Face = g.Face, Hat = g.Wear ? g.Name : null, Right = star ? "今日推荐" : dug ? "柜台底下翻的" : have > 0 ? "有 " + have + " 份" : "", Note = own ? on ? "正戴着" : "在柜子里" : no ? "掌柜说没有。真没有？多问两遍" : g.Name == LockGood && Locked ? "在岗，到 " + Clock(DateTime.ParseExact(memo["锁到"], "yyyyMMddHHmm", null), Today()) : g.Tip, Kind = own || no ? -1 : g.Kind, Button = own ? on ? "摘下来" : "戴上" : no ? "ないです" : cost.ToString(), Can = !shut && (own || !no && Coffer[g.Kind] >= cost), Nag = !shut, Do = () => Shop(g.Name) });
             }
         }
         return l;
