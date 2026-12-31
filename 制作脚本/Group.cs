@@ -189,7 +189,7 @@ partial class Pet
         else { Exception seen = done.Exception; if (groupFor != null) offAt = Now; }
         if (got.Count > 0) { dues.AddRange(got); Threads++; } else if (groupFor != null) GroupLocal(groupFor); else { threadAt = -9999; Post("闲聊", null, null); }
     }
-    string MindFacts() { return TownBrief() + QuestBrief() + SagaBrief(true) + FarmBrief() + RingBrief(); }
+    string MindFacts() { return TownBrief() + QuestBrief() + SagaBrief(true) + FarmBrief() + RingBrief() + ShopBrief(); }
     string GroupBrief() { Msg[] m = crowd == null ? new Msg[0] : crowd.Log.Skip(Math.Max(0, crowd.Log.Count - 4)).Where(x => x.Who != Crowd.Sys && x.Gift == 0 && (Today() - x.At).TotalHours < 12).ToArray(); return m.Length == 0 ? "" : "\n动物园群里最近的话：" + string.Join("；", m.Select(x => (x.Who == Crowd.You ? "主人" : x.Who) + "说" + x.Text).ToArray()) + "。"; }
 
     public int GroupSize { get { return Members().Length + 1; } }

@@ -27,6 +27,8 @@ class Job
         new Job { Kind = "尝菜", Event = "请客吃饭", Low = 1, High = 2, Say = "都说你做的饭是答辩，端一盘出去，我听个响", Brief = "给来串门的端 {n} 盘菜", Thanks = "没人说是答辩，说的是「有想法」" },
         new Job { Kind = "研究", Event = "新菜", Low = 1, High = 1, Say = "你就不能炼点没人炼过的吗，整点抽象的", Brief = "试出 {n} 道新菜", Thanks = "这菜名我得倒着念才念得顺" },
         new Job { Kind = "押擂", Event = "擂台赢了", Low = 1, High = 3, Say = "我参加 ottomania，缺个手快的，你替我打几首", Brief = "打歌赢 {n} 首", Thanks = "过审了！简介里写你名字，字很小" },
+        new Job { Kind = "代购", Event = "买东西", Low = 1, High = 3, Say = "我去小卖部问了八样，掌柜回了我八句「ないです」。你脸熟，你去", Brief = "在小卖部买 {n} 样东西", Thanks = "你买得到我买不到，这店看脸的吧" },
+        new Job { Kind = "磨货", Event = "磨出货", Low = 1, High = 1, Say = "掌柜说没有，我不信。你去磨她，磨到她弯腰", Brief = "把小卖部说没有的货磨出来 {n} 样", Thanks = "我就说柜台底下有！" },
         new Job { Kind = "想吃铜钱", Event = "铜钱盒子", Low = 1, High = 1, Mine = true, Say = "我缺的营养这一块，得铜钱的才补得上", Brief = "让道理吃到 1 个铜钱盒子", Thanks = "补上了，就是硌牙" },
         new Job { Kind = "想听琴", Event = "弹音", Low = 30, High = 60, Each = 10, Mine = true, Say = "今天想听你弹琴，弹错了我就说是新调的", Brief = "弹 {n} 个音给道理听", Thanks = "弹错七个，我给调成鼓点了" },
         new Job { Kind = "想见人", Event = "见:*", Low = 1, High = 1, Mine = true, Say = "我想{他}了，就一句话的事，你别让我演三十秒", Brief = "等{他}来，或者请它来", Thanks = "来了就行，我喜欢你，你喜欢我，散会" },
@@ -35,6 +37,7 @@ class Job
         new Job { Kind = "想赢", Event = "中奖", Low = 1, High = 2, Mine = true, Say = "今天手感热，这把 all in", Brief = "喂道理抽奖，中 {n} 次", Thanks = "看见没，All in，倒着念是没有" },
         new Job { Kind = "想干活", Event = "干活分钟", Low = 25, High = 50, Each = 5, Mine = true, Say = "你今天开个工，我给你当指挥，运筹帷幄那种", Brief = "开工，干满 {n} 分钟", Thanks = "指挥完了，主要是我指挥得好" },
         new Job { Kind = "想吃热的", Event = "吃你做的", Low = 1, High = 1, Mine = true, Say = "盒子吃腻了，你炼点东西给我尝尝，答辩也行", Brief = "做一盘菜给道理吃", Thanks = "热的，烫脸，我脸大，烫了一片" },
+        new Job { Kind = "想吃甜的", Event = "买东西", Low = 1, High = 2, Mine = true, Say = "掌柜那儿有巧克力，我闻见了，隔着三个页面闻见的", Brief = "在小卖部买 {n} 样东西", Thanks = "甜的，倒着吃也是甜的" },
         new Job { Kind = "想看打架", Event = "擂台赢了", Low = 1, High = 2, Mine = true, Say = "今天想听你打歌，我给你和声，嘟嘟嘟那种", Brief = "打歌赢 {n} 首", Thanks = "好听，我听着像我" },
         new Job { Kind = "想热闹", Event = "群里说话", Low = 2, High = 4, Mine = true, Say = "群里没人带节奏，太冷清了，你去说两句", Brief = "在动物园群里说 {n} 句话", Thanks = "热闹了，就是带的是我的节奏" } };
     public static Job Of(string kind) { return All.FirstOrDefault(j => j.Kind == kind); }

@@ -1,4 +1,4 @@
-﻿// 说的道理桌宠：杂货铺和衣柜。货币有了去处：吃的、用的当场见效；行头买了就是自己的，戴着满屏跑
+﻿// 说的道理桌宠：货架和衣柜（看店的是 Nyn.cs 里那位）。货币有了去处：吃的、用的当场见效；行头买了就是自己的，戴着满屏跑
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -55,11 +55,13 @@ partial class Pet
 {
     double shownTilt, shownHigh;   // 画出来的道理歪了多少、多高，帽子跟着走
     public static readonly Good[] Goods = {
+        F("鸡蛋", 1, 6, "曲奇☆的一半。掌柜的口头禅就是为它说的"), F("牛奶", 3, 6, "日晒久了会变成咖啡牛奶，据说"), F("小麦粉", 1, 5, "跟牛奶总是一块出现"), F("板巧克力", 2, 9, "做手作巧克力用。每年情人节只剩两块"),
         new Good { Name = "韭菜盒子", Face = "韭菜盒子", Tip = "现煎一个，这家不漏送", Kind = 1, Cost = 20, Use = p => p.Buy1(false) }, new Good { Name = "铜钱盒子", Face = "铜钱韭菜盒子", Tip = "发光的，吃了抽奖包中", Kind = 1, Cost = 60, Use = p => p.Buy1(true) },
         new Good { Name = LockGood, Face = "尊尼获架", Tip = "杠精上岗一天，小偷来了先杠三小时", Kind = 0, Cost = 40, Use = p => p.LockUp(24) }, new Good { Name = "米浴香", Face = "米浴", Tip = "点上，道理的红温一下就退", Kind = 3, Cost = 30, Use = p => p.Incense() },
         new Good { Name = "哇袄喇叭", Face = "哇袄鹅窝", Tip = "哇袄一声，马上有熟人来", Kind = 2, Cost = 15, Use = p => p.Shout() }, new Good { Name = "喜欢你卡", Face = "草莓", Tip = "往一对冤家中间塞一句，剩下的它俩自己演三十秒", Kind = 2, Cost = 35, Use = p => p.Letter() },
         new Good { Name = "催更票", Face = "猿神", Tip = "小剧场的下一集马上开播", Kind = 0, Cost = 25, Use = p => p.Encore() }, new Good { Name = "拉胯茶", Face = "尊尼货架", Tip = "胖的喝了当场拉胯，瘦回来", Kind = 3, Cost = 15, Use = p => p.Tea() },
         W("韭菜", 1, 30), W("蝴蝶结", 3, 40), W("小黄帽", 0, 40), W("草帽", 1, 50), W("头带", 0, 50), W("厨师帽", 1, 60), W("安全帽", 0, 60), W("竹蜻蜓", 2, 70), W("圣诞帽", 3, 70), W("博士帽", 2, 80), W("光环", 3, 90), W("皇冠", 2, 120), W("斗笠", 1, 45), W("辣椒夹", 0, 45), W("鸡蛋壳", 2, 55), W("拳击头盔", 0, 80), W("国王金毛", 2, 100), W("房管牌", 0, 66), W("黑锅", 1, 40) }; public const string LockGood = "雇个房管";
+    static Good F(string name, int kind, int cost, string tip) { return new Good { Name = name, Face = name, Tip = tip, Kind = kind, Cost = cost, Use = p => { p.PutBag(name, 1); return null; } }; }
     static Good W(string name, int kind, int cost) { return new Good { Name = name, Tip = Pitch(name), Kind = kind, Cost = cost, Wear = true, Use = p => null }; }
 
     static string Pitch(string n) { switch (n) { case "国王金毛": return "吉吉国王同款，年仅三岁就能戴"; case "房管牌": return "戴上就能封人，封的是谁看心情"; case "黑锅": return "你觉得是我的锅，那就是我的锅"; case "皇冠": return "国王备用，戴着倒放也有道理"; case "头带": return "豪放派标配，戴上鬼叫大一号"; case "拳击头盔": return "跳脸专用，被跳也专用"; case "安全帽": return "谁调的牛魔，从天上掉下来得戴这个"; case "韭菜": return "头上长的，营养这块不愁"; case "鸡蛋壳": return "刚破壳，刚会哇袄"; case "博士帽": return "古神语八级才配"; case "光环": return "愉悦送走之后自动佩戴"; case "辣椒夹": return "红温的时候看不出来"; case "竹蜻蜓": return "飞头蛮入门款"; case "厨师帽": return "专做盒子，漏一个赔两个"; case "圣诞帽": return "冰块王国发的"; default: return "买了就是自己的"; } }
@@ -67,7 +69,8 @@ partial class Pet
     public string Shop(string name)
     {
         Good g = Goods.FirstOrDefault(x => x.Name == name); if (g == null) return "没有这个货"; if (g.Wear && memo["行头 " + name] != null) { memo["戴着"] = memo["戴着"] == name ? null : name; memo.Save(); return null; }
-        if (Coffer[g.Kind] < g.Cost) return Purse.Names[g.Kind] + "不够，还差 " + (g.Cost - Coffer[g.Kind]) + " 个"; string no = g.Use(this); if (no != null) return no; Pay(g.Kind, g.Cost); diary.Add("买东西", Now);
+        if (Keeper.Shut) return "掌柜拉了卷帘门，" + Keeper.ShutLeft + " 秒后开"; if (SoldOut(g)) return Nag(g); int cost = PriceOf(g), was = Term;
+        if (Coffer[g.Kind] < cost) { Keeper.Say("钱不够"); return Purse.Names[g.Kind] + "不够，还差 " + (cost - Coffer[g.Kind]) + " 个"; } string no = g.Use(this); if (no != null) return no; Pay(g.Kind, cost); diary.Add("买东西", Now); Bought(g, cost, was);
         if (g.Wear) { memo.Mark("行头 " + name, Today()); memo["戴着"] = name; if (Idle && !Sulking) { Feel(6, "新行头"); bubble.Say(Any(rnd, "换皮肤了，战力不变", "怎么样，标致不标致", "这顶戴上，隔三个直播间都看得见"), Now, 2.6, false); Act("扭", true); } } memo.Save(); return null;
     }
     public string Wearing { get { return memo["戴着"]; } }

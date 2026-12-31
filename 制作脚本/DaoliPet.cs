@@ -967,7 +967,7 @@ partial class Pet : Layered
 接活：古神来串门会开口托你办事，办成了它带货币来谢；道理自己每天也有个心愿。三天没办成就算了，不罚。
 新闻：古神之间每天都出点事，早中晚各一件，交情跟着变。闹翻的那几件两天之内能请道理评理，你说谁占理就是谁，说得服气就和好。好友能闹翻，冤家能和好，以后谁跟谁来、谁抓谁都按这个来。
 小剧场：古神上门连着演好几集，到岔路口问你怎么办，你选什么后面就演什么。剧本是「连续剧.txt」，能自己写；接了 AI 也能让它写。
-小卖部：货币买盒子、雇房管看门、点米浴香消气这些，还有十九顶行头，买了就是你的。
+小卖部：掌柜是 NYN 姐贵。她说「ないです」就是没货，多按几下她会从柜台底下翻出来，还便宜。买多了是熟客，有折扣。鸡蛋牛奶这些拿去韭菜地那页下锅。别老戳她，会关门。
 认证：九十来个大红章，攒着看。
 韭菜地：三个花盆，六样菜，按真实时间长，关了机也长。浇水、施肥、收菜，好友会来帮浇，馋的会来拔。收的菜两样一配就是一道菜，配方靠试。
 ottomania：下落式音游。拿你曲库里的 MIDI 现扒谱，哇袄主旋律，嘟乐器伴奏，古神的头落到圈里按 D F J K。跟对面的古神比达成率，从初投稿打到古神段；输了能补档重打一回。每天前五首算分，一个月一届。不想打也能看它自己打。
@@ -1707,7 +1707,7 @@ static partial class SelfTest
         Func<bool> floor = () => Math.Abs(p.Bottom - wa.Bottom) <= 3;
         string png = Path.Combine(dir, part + ".png");
         p.Show(); Pump(900, () => false);
-        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set) || Later7(part, dir, p, set) || Later8(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
+        if (Later4(part, dir, p, set, lines, png) || Later5(part, p, set) || Later6(part, dir, p, set) || Later7(part, dir, p, set) || Later8(part, dir, p, set) || Later9(part, dir, p, set)) { } else if (Later(part, dir, p, set, said, lines, png, wa)) { }
         else if (part == "heat")
         {
             int n = 0; bool shook = false;

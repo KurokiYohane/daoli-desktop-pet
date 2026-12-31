@@ -48,7 +48,7 @@ class Board : Layered
     }
     public static Bitmap Look(string n, int box)
     {
-        string png = Path.Combine(Program.Dir, n + ".png"), pet = n == "说的道理" ? Path.Combine(Program.Dir, "说的道理.pet") : Creature.PathOf(n, ".pet"); if (File.Exists(png)) using (Bitmap b = new Bitmap(png)) return Trim(b, box); if (!File.Exists(pet)) return null;
+        string png = File.Exists(Nyn.At(n + ".png")) ? Nyn.At(n + ".png") : Path.Combine(Program.Dir, n + ".png"), pet = n == "说的道理" ? Path.Combine(Program.Dir, "说的道理.pet") : Creature.PathOf(n, ".pet"); if (File.Exists(png)) using (Bitmap b = new Bitmap(png)) return Trim(b, box); if (!File.Exists(pet)) return null;
         using (Animation a = new Animation(pet)) { a.Seek(0, 110); using (Bitmap b = a.Now.ToBitmap()) return Trim(b, box); }
     }
     static unsafe Bitmap Trim(Bitmap b, int box)   // 裁掉四周透明的，缩到一格大
@@ -240,7 +240,7 @@ partial class Pet
             Push1("说的真理", "接活", "古神托你办的事，办成了带货币来谢", () => OpenPad(0)),
             Push1("哇袄鹅窝", "园里新闻", "谁跟谁闹翻了，你来评理", () => OpenPad(1)),
             Push1("猿神", "小剧场", "古神上门连着演，岔路口听你的", () => OpenPad(2)),
-            Push1("尊尼货架", "小卖部", "雇房管、买行头、催更", () => OpenPad(3)),
+            Push1("掌柜", "小卖部", "NYN 姐贵看店，她说没有就多问两遍", () => OpenPad(3)),
             Push1("说的老理", "认证", "攒了哪些大红章", () => OpenPad(4)),
             Push1("小花花", "韭菜地", "种菜、浇水、下锅、端给客人", () => OpenPad(Pad.Farm)),
             Push1("开大啊", "ottomania", "电棍音游，拿你曲库现扒谱", () => OpenPad(Pad.Arena)),

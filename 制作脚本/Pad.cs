@@ -7,19 +7,19 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
-// 一行。Head：小标题　Bar：进度 0–1　Kind：按钮上画哪种货币　Do 返回提示　Face：左边站着谁　Art：自己画一整块（Tall 高），Sig 变了才重画
+// 一行。Head：小标题　Bar：进度 0–1　Kind：按钮上画哪种货币　Do 返回提示　Face：左边站着谁　Art：自己画一整块（Tall 高），Sig 变了才重画；带 Do 的整块都能点　Nag：灰着也能按，按了她有话说
 class PadRow
 {
-    public string Title = "", Note = "", Right = "", Button, Button2, Face, Face2, Hat, Sig = ""; public double Bar = -1; public int Kind = -1, Tall; public bool Can = true, Dim, Head; public Func<string> Do, Do2; public Action<Graphics, RectangleF, float> Art;
+    public string Title = "", Note = "", Right = "", Button, Button2, Face, Face2, Hat, Sig = ""; public double Bar = -1; public int Kind = -1, Tall; public bool Can = true, Dim, Head, Nag; public Func<string> Do, Do2; public Action<Graphics, RectangleF, float> Art;
     public string Key { get { return Title + "\t" + Note + "\t" + Right + "\t" + Button + "\t" + Button2 + "\t" + Can + Dim + Kind + "\t" + Hat + Sig + (Bar < 0 ? "" : Bar.ToString("0.00")) + "\n"; } }
 }
 
 class Pad : Form
 {
     class Sheet : Panel { public Sheet() { DoubleBuffered = true; ResizeRedraw = true; } }
-    public static readonly string[] Tabs = { "接活", "新闻", "小剧场", "小卖部", "认证", "韭菜地", "ottomania" }; public const int Farm = 5, Arena = 6; static readonly string[] Signs = { "说的真理", "哇袄鹅窝", "猿神", "尊尼货架", "说的老理", "小花花", "唢呐电棍" };
-    static readonly string[] Tips = { "古神来串门会托你办事，办成了它带货币来谢", "园里早中晚各出一件事，闹翻的那几件等你评理", "古神上门连着演，走到岔路口听你的", "货币在这儿花，行头买了就是你的", "干过的事攒出来的，灰的还没到手", "三个花盆，菜两样一配就是一道", "原曲不使用，原图不使用，D F J K" };
-    readonly Pet pet; readonly Bitmap[] icons; readonly float d = Layered.dpi; readonly Sheet page, top, foot; readonly Timer tick = new Timer { Interval = 300 }; int tab, over = -1, overTab = -1, beat, faces = -1, laidW = -1; List<PadRow> rows = new List<PadRow>(); float[] tops = new float[0], highs = new float[0]; string said = "", sig = "", purse = ""; DateTime saidAt;
+    public static readonly string[] Tabs = { "接活", "新闻", "小剧场", "小卖部", "认证", "韭菜地", "ottomania" }; public const int Shop = 3, Farm = 5, Arena = 6; static readonly string[] Signs = { "说的真理", "哇袄鹅窝", "猿神", "掌柜", "说的老理", "小花花", "唢呐电棍" };
+    static readonly string[] Tips = { "古神来串门会托你办事，办成了它带货币来谢", "园里早中晚各出一件事，闹翻的那几件等你评理", "古神上门连着演，走到岔路口听你的", "NYN 姐贵看店。她说「ないです」别信，多问两遍", "干过的事攒出来的，灰的还没到手", "三个花盆，菜两样一配就是一道", "原曲不使用，原图不使用，D F J K" };
+    readonly Pet pet; readonly Bitmap[] icons; readonly float d = Layered.dpi; readonly Sheet page, top, foot; readonly Timer tick = new Timer { Interval = 300 }, live = new Timer { Interval = Layered.Lite ? 200 : 80 }; int tab, over = -1, overTab = -1, beat, faces = -1, laidW = -1; List<PadRow> rows = new List<PadRow>(); float[] tops = new float[0], highs = new float[0]; string said = "", sig = "", purse = ""; DateTime saidAt;
     readonly Font big, mid, small; readonly Dictionary<string, int> measured = new Dictionary<string, int>();
     public Pad(Pet pet, Bitmap[] icons, int tab)
     {
@@ -28,15 +28,18 @@ class Pad : Form
         page = new Sheet { Dock = DockStyle.Fill, AutoScroll = true, BackColor = BackColor }; top = new Sheet { Dock = DockStyle.Top, Height = (int)(130 * d), BackColor = Sign.Leek }; foot = new Sheet { Dock = DockStyle.Bottom, Height = (int)(34 * d), BackColor = Sign.Leek2 }; Controls.Add(page); Controls.Add(top); Controls.Add(foot); page.Paint += Draw; top.Paint += Head; foot.Paint += Foot;
         page.MouseMove += delegate(object o, MouseEventArgs e) { Over(Hit(e.Location)); }; page.MouseLeave += delegate { Over(-1); }; page.MouseDown += delegate(object o, MouseEventArgs e) { if (e.Button != MouseButtons.Left) return; int h = Hit(e.Location); if (h >= 0) { if (h % 2 == 0) Press(h / 2); else Press2(h / 2); } }; page.MouseEnter += delegate { if (ContainsFocus) page.Focus(); }; page.Resize += delegate { Lay(); };
         top.MouseMove += delegate(object o, MouseEventArgs e) { int i = -1; for (int k = 0; k < Tabs.Length; k++) if (TabBox(k).Contains(e.Location)) i = k; if (i == overTab) return; overTab = i; top.Cursor = i >= 0 ? Cursors.Hand : Cursors.Default; top.Invalidate(); foot.Invalidate(); }; top.MouseLeave += delegate { overTab = -1; top.Invalidate(); foot.Invalidate(); }; top.MouseDown += delegate { if (overTab >= 0) Go(overTab); };
-        tick.Tick += delegate { Beat(); }; tick.Start(); Load1(true);
+        tick.Tick += delegate { Beat(); }; tick.Start(); live.Tick += delegate { Alive(); }; Load1(true); Stall.Warm(); Door();
     }
+    // 小卖部开着才有掌柜：只重画柜台那一块，滚出去了、最小化了就不画
+    void Door() { if (tab == Shop) { pet.Keeper.Enter(); live.Start(); } else if (live.Enabled) { live.Stop(); pet.Keeper.Close(); } }
+    void Alive() { if (tab != Shop || !Visible || WindowState == FormWindowState.Minimized || rows.Count == 0 || tops.Length == 0 || rows[0].Art == null) return; bool moved = pet.Keeper.Step(); RectangleF b = RowBox(0); if (moved && b.Bottom > 0) page.Invalidate(Rectangle.Round(RectangleF.Inflate(b, 2, 2))); }
     // 三分之一秒看一眼：有头像读好了就画上；内容一秒对一次，没变就一笔不动
     void Beat()
     {
         if (WindowState == FormWindowState.Minimized || !Visible) return; beat++; if (said != "" && (DateTime.Now - saidAt).TotalSeconds > 5) { said = ""; foot.Invalidate(); }
         if (faces != Faces.Made) { faces = Faces.Made; page.Invalidate(); top.Invalidate(); } bool still = tab == 1 || tab == 3 || tab == 4; if (beat % (still ? 15 : 4) == 0) Load1(false);
     }
-    public void Go(int i) { tab = i; over = -1; page.AutoScrollPosition = Point.Empty; Load1(true); top.Invalidate(); foot.Invalidate(); }
+    public void Go(int i) { tab = i; over = -1; page.AutoScrollPosition = Point.Empty; Load1(true); Door(); top.Invalidate(); foot.Invalidate(); }
     void Load1(bool force)
     {
         List<PadRow> now = pet.PadRows(tab); StringBuilder b = new StringBuilder(); foreach (PadRow r in now) b.Append(r.Key); string k = b.ToString(), money = string.Join(" ", pet.Coffer.Select(v => v.ToString()).ToArray()); rows = now; if (money != purse) { purse = money; top.Invalidate(); }
@@ -57,7 +60,7 @@ class Pad : Form
     }
     RectangleF RowBox(int i) { return new RectangleF(12 * d, tops[i] + page.AutoScrollPosition.Y, page.ClientSize.Width - 24 * d, highs[i]); }
     RectangleF Btn(int i, bool second) { RectangleF r = RowBox(i); bool two = rows[i].Button2 != null; float h = 32 * d, y = two ? r.Y + r.Height / 2 + (second ? 3 * d : -h - 3 * d) : r.Y + (r.Height - h) / 2; return new RectangleF(r.Right - 118 * d, y, 108 * d, h); }
-    int Hit(Point p) { for (int i = 0; i < rows.Count && i < tops.Length; i++) { if (rows[i].Do != null && rows[i].Button != null && rows[i].Can && Btn(i, false).Contains(p)) return i * 2; if (rows[i].Do2 != null && Btn(i, true).Contains(p)) return i * 2 + 1; } return -1; }
+    int Hit(Point p) { for (int i = 0; i < rows.Count && i < tops.Length; i++) { if (rows[i].Do != null && (rows[i].Art != null ? RowBox(i).Contains(p) : rows[i].Button != null && (rows[i].Can || rows[i].Nag) && Btn(i, false).Contains(p))) return i * 2; if (rows[i].Do2 != null && Btn(i, true).Contains(p)) return i * 2 + 1; } return -1; }
     void Over(int h) { if (h == over) return; foreach (int k in new[] { over, h }) if (k >= 0 && k / 2 < rows.Count) page.Invalidate(Rectangle.Round(RectangleF.Inflate(Btn(k / 2, k % 2 == 1), 3 * d, 3 * d))); over = h; page.Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; }
     public string Press(int i) { return i < 0 || i >= rows.Count ? null : Push1(rows[i].Do); }
     public string Press2(int i) { return i < 0 || i >= rows.Count ? null : Push1(rows[i].Do2); }
@@ -99,7 +102,7 @@ class Pad : Form
             if (r.Button2 != null) Sign.Key(g, Btn(i, true), r.Button2, mid, r.Do2 != null, over == i * 2 + 1, d);
         }
     }
-    protected override void OnFormClosed(FormClosedEventArgs e) { tick.Dispose(); big.Dispose(); mid.Dispose(); small.Dispose(); base.OnFormClosed(e); }
+    protected override void OnFormClosed(FormClosedEventArgs e) { tick.Dispose(); live.Dispose(); pet.Keeper.Close(); big.Dispose(); mid.Dispose(); small.Dispose(); base.OnFormClosed(e); }
 }
 
 partial class Pet
@@ -131,7 +134,7 @@ partial class Pet
         }
         else if (tab == 3)
         {
-            foreach (bool wear in new[] { false, true }) { l.Add(Head1(wear ? "行头，买了就是你的" : "尊尼获架上的货")); foreach (Good g0 in Goods.Where(g => g.Wear == wear)) { Good g = g0; bool own = wear && memo["行头 " + g.Name] != null, on = Wearing == g.Name; l.Add(new PadRow { Title = g.Name, Face = g.Face, Note = own ? on ? "正戴着" : "在柜子里" : g.Kind == 0 && g.Name == LockGood && Locked ? "在岗，到 " + Clock(DateTime.ParseExact(memo["锁到"], "yyyyMMddHHmm", null), Today()) : g.Tip, Hat = wear ? g.Name : null, Kind = own ? -1 : g.Kind, Button = own ? on ? "摘下来" : "戴上" : g.Cost.ToString(), Can = own || Coffer[g.Kind] >= g.Cost, Do = () => Shop(g.Name) }); } }
+            l.AddRange(ShopRows());
         }
         else if (tab == Pad.Farm) return FarmRows(); else if (tab == Pad.Arena) return RingRows(); else return MedalRows();
         return l;

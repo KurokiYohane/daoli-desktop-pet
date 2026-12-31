@@ -33,7 +33,18 @@ partial class Pet
         D("国王金栗子", "营养", "栗子头", "不能吃，能换 80 个道理头", "贪吃", p => { p.Pocket(2, 80); return "国王的栗子，硌牙，换了 80 个道理头"; }),
         D("米浴定心丸", "营养", "牛魔冰", "心情一下到顶，谁带节奏都不急", "胆小 稳重", p => { p.asleep = false; p.Calm(); p.Heat = 0; p.Feel(Math.Max(10, 97 - p.Mood), "米浴定心丸"); return "你现在带我节奏试试，我给你房管"; }),
         D("爆炒杠精", "栗子头", "红温椒", "下一首能多漏两个", "暴躁 贪吃", p => { p.Spice(2); return "你说得对，但是真香"; }),
-        D("奥利安费油泼面", "红温椒", "米诺", "刺啦一声，精神了", "暴躁 贪吃", p => { p.Fill(70, 12); p.Act("红温", true); return "刺啦——别追啦，面都追出来了"; }) };
+        D("奥利安费油泼面", "红温椒", "米诺", "刺啦一声，精神了", "暴躁 贪吃", p => { p.Fill(70, 12); p.Act("红温", true); return "刺啦——别追啦，面都追出来了"; }),
+        // 下面这些要用小卖部买的材料
+        D("曲奇☆", "小麦粉", "鸡蛋", "一切的起点。烤一炉，园里熟人都来夸", "粘人 贪吃", p => { p.Fill(30, 18); foreach (string n in p.Loved().Take(5)) p.Love(n, 3); return "曲奇☆，我这回一块都没漏"; }),
+        D("手作巧克力", "板巧克力", "牛奶", "本来是想送人的。端给谁谁都收", "贪吃 暴躁 胆小 粘人 神经 稳重", p => { p.Fill(20, 30); return "本来想送人，没送出去，那我吃了"; }),
+        D("蛋奶布丁", "鸡蛋", "牛奶", "软的，跟道理的脸一个手感", "胆小 粘人", p => { p.Fill(45, 16); return "它在抖，它比我脸还抖"; }),
+        D("韭菜炒蛋", "韭菜", "鸡蛋", "盒子拆开了就是这个", "贪吃 稳重", p => { p.Fill(80, 10); return "这不就是没包皮的盒子吗，欧西给"; }),
+        D("红温蛋", "红温椒", "鸡蛋", "吃完手烫，下一首能多漏三个", "暴躁", p => { p.Spice(3); return "蛋都红温了，谁惹它了"; }),
+        D("冰镇奶", "牛魔冰", "牛奶", "红温一下就退", "胆小 粘人", p => { p.Heat = 0; p.Fill(15, 14); return "吨吨吨，奶味的，不调牛魔了"; }),
+        D("巧克力大雪糕", "板巧克力", "牛魔冰", "掌柜馋的就是这个。端给她试试", "贪吃 粘人", p => { p.Heat = 0; p.Fill(30, 22); return "大号的，冻脸，我脸也是大号的"; }),
+        D("米诺奶茶", "米诺", "牛奶", "一把米诺，这回加了奶", "稳重 粘人", p => { p.Fill(35, 12); return "一把奶茶，all in 了"; }),
+        D("手擀盒子皮", "小麦粉", "韭菜", "当场包成盒子掉下来一个", "贪吃 稳重", p => Or(p.Buy1(false), "皮是自己擀的，馅没漏")),
+        D("营养早餐奶", "营养", "牛奶", "缺的营养补两份，今天都不饿", "稳重 胆小", p => { p.Fill(100, 20); return "营养这一块，奶这一块，都补上了"; }) };
     static readonly Dish mess = D(Dish.Mess, "", "", "说不上来是什么。有人偏偏爱吃", "神经", p => { p.Fill(10, -6); p.Act("冒金星", true); return "你调的是牛魔？我给两个字，答辩"; });
     public static Dish DishOf(string n) { return n == Dish.Mess ? mess : Dishes.FirstOrDefault(d => d.Name == n); }
     public static Dish Mixed(string a, string b) { return Dishes.FirstOrDefault(d => d.Is(a, b)) ?? mess; }
@@ -45,10 +56,11 @@ partial class Pet
     public int Plates(string dish) { int v; return int.TryParse(memo["盘子 " + dish] ?? "0", out v) ? Math.Max(0, v) : 0; }
     void PutPlate(string dish, int n) { int v = Math.Max(0, Plates(dish) + n); memo["盘子 " + dish] = v == 0 ? null : v.ToString(); }
 
+    public static bool Edible(string n) { return Crop.Of(n) != null || Pantry.Contains(n); } public static string[] Larder { get { return Crop.All.Select(c => c.Name).Concat(Pantry).ToArray(); } } static string FoodFace(string n) { Crop c = Crop.Of(n); return c == null ? n : c.Head ?? "韭菜盒子"; }   // 地里种的加上店里买的
     // 两样下锅。菜不够返回为什么
     public string Cook(string a, string b, out Dish made)
     {
-        made = null; if (Crop.Of(a) == null || Crop.Of(b) == null) return "没有这种菜"; if (a == b ? Bag(a) < 2 : Bag(a) < 1 || Bag(b) < 1) return "菜不够"; made = Mixed(a, b); PutBag(a, -1); PutBag(b, -1); PutPlate(made.Name, 1); bool fresh = made != mess && !Knows(made); if (fresh) memo.Mark("菜谱 " + made.Name, Today());
+        made = null; if (!Edible(a) || !Edible(b)) return "没有这种菜"; if (a == b ? Bag(a) < 2 : Bag(a) < 1 || Bag(b) < 1) return "菜不够"; made = Mixed(a, b); PutBag(a, -1); PutBag(b, -1); PutPlate(made.Name, 1); bool fresh = made != mess && !Knows(made); if (fresh) memo.Mark("菜谱 " + made.Name, Today());
         if (made == mess) memo["试过 " + Rename.Pair(a, b)] = "1"; memo.Save(); diary.Add("做菜", Now); if (made == mess) Medal("答辩大师"); if (fresh) { diary.Add("新菜", Now); Post("做出新菜", null, made.Name); } return null;
     }
     public string EatDish(string name)
@@ -67,13 +79,13 @@ partial class Pet
     // ---- 街坊本里，跟在花盆后面 ----
     string wok; IEnumerable<PadRow> CookRows()
     {
-        List<PadRow> l = new List<PadRow>(); Crop[] have = Crop.All.Where(c => Bag(c.Name) > 0).ToArray(); if (wok != null && Bag(wok) == 0) wok = null; if (have.Length == 0 && Recipes == 0 && Plates(Dish.Mess) == 0) return l;
-        l.Add(Head1(wok == null ? "灶台：挑两样下锅" : "锅里有" + wok + "，再放一样")); foreach (Crop c0 in have) { Crop c = c0; string seen = wok == null ? "" : Mixed(wok, c.Name) == mess ? memo["试过 " + Rename.Pair(wok, c.Name)] != null ? "这么配试过，是答辩" : "没试过" : Knows(Mixed(wok, c.Name)) ? "能做出「" + Mixed(wok, c.Name).Name + "」" : "没试过"; bool can = wok == null || wok != c.Name || Bag(c.Name) > 1;
-            l.Add(new PadRow { Title = c.Name, Face = c.Head ?? "韭菜盒子", Note = seen, Right = "有 " + Bag(c.Name) + " 份", Button = "下锅", Can = can, Do = () => { if (wok == null) { wok = c.Name; return "锅里有" + c.Name + "了，再挑一样"; } string a = wok; wok = null; Dish d; string no = Cook(a, c.Name, out d); return no ?? (d == mess ? "做出来了，是答辩" : "做出「" + d.Name + "」！"); } }); }
+        List<PadRow> l = new List<PadRow>(); string[] have = Larder.Where(c => Bag(c) > 0).ToArray(); if (wok != null && Bag(wok) == 0) wok = null; if (have.Length == 0 && Recipes == 0 && Plates(Dish.Mess) == 0) return l;
+        l.Add(Head1(wok == null ? "灶台：挑两样下锅" : "锅里有" + wok + "，再放一样")); foreach (string c0 in have) { string c = c0; string seen = wok == null ? "" : Mixed(wok, c) == mess ? memo["试过 " + Rename.Pair(wok, c)] != null ? "这么配试过，是答辩" : "没试过" : Knows(Mixed(wok, c)) ? "能做出「" + Mixed(wok, c).Name + "」" : "没试过"; bool can = wok == null || wok != c || Bag(c) > 1;
+            l.Add(new PadRow { Title = c, Face = FoodFace(c), Note = seen, Right = "有 " + Bag(c) + " 份", Button = "下锅", Can = can, Do = () => { if (wok == null) { wok = c; return "锅里有" + c + "了，再挑一样"; } string a = wok; wok = null; Dish d; string no = Cook(a, c, out d); return no ?? (d == mess ? "做出来了，是答辩" : "做出「" + d.Name + "」！"); } }); }
         if (wok != null) l.Add(new PadRow { Title = "算了，不做了", Dim = true, Button = "拿出来", Do = () => { wok = null; return "菜放回去了"; } });
         string temper = guest != null && visit != 0 && visit != 4 && visit != 5 && visit != 7 ? Temper : null; string[] plates = Dishes.Select(d => d.Name).Concat(new[] { Dish.Mess }).Where(n => Plates(n) > 0).ToArray(); if (plates.Length > 0) l.Add(Head1("做好的"));
         foreach (string n0 in plates) { string n = n0; Dish d = DishOf(n); l.Add(new PadRow { Title = n, Note = d.Tip, Right = "有 " + Plates(n) + " 盘", Button = "给道理", Do = () => EatDish(n) ?? "吃了" }); if (temper != null) { string took = memo["爱吃 " + temper + " " + n]; l.Add(new PadRow { Title = "把" + n + "端给" + god.Name, Face = god.Name, Note = took == null ? temper + "的，不知道爱不爱吃" : took == "爱" ? temper + "的最爱这口" : took == "不爱" ? temper + "的吃不惯" : temper + "的觉得还行", Dim = true, Button = "端过去", Do = () => Serve(n) ?? "端过去了" }); } }
         l.Add(Head1("菜谱 " + Recipes + " / " + Dishes.Length)); foreach (Dish d0 in Dishes.Where(Knows)) { Dish d = d0; bool can = d.A == d.B ? Bag(d.A) > 1 : Bag(d.A) > 0 && Bag(d.B) > 0; l.Add(new PadRow { Title = d.Name, Note = d.A + " + " + d.B + "。" + d.Tip, Dim = !can, Button = can ? "再做一盘" : null, Do = can ? () => { Dish m; return Cook(d.A, d.B, out m) ?? "做好了"; } : (Func<string>)null }); }
-        if (Recipes < Dishes.Length) l.Add(new PadRow { Title = "还有 " + (Dishes.Length - Recipes) + " 道没试出来", Note = "六样菜两两配，自己跟自己也能配", Dim = true }); return l;
+        if (Recipes < Dishes.Length) l.Add(new PadRow { Title = "还有 " + (Dishes.Length - Recipes) + " 道没试出来", Note = "地里六样，小卖部四样，两两配，自己跟自己也能配", Dim = true }); return l;
     }
 }

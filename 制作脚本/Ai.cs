@@ -306,12 +306,12 @@ class AiForm : Form
 class AskBox : Form
 {
     readonly TextBox box = new TextBox(); readonly List<byte[]> pics = new List<byte[]>();
-    public AskBox(Point tip, Rectangle area, Action<string, List<byte[]>> send, bool smart)
+    public AskBox(Point tip, Rectangle area, Action<string, List<byte[]>> send, bool smart, string hint = null)
     {
         float d = Layered.dpi; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(16, 82, 214); Text = "让道理锐评"; AutoScaleMode = AutoScaleMode.None;
         box.Font = new Font("Microsoft YaHei UI", 17 * d, FontStyle.Regular, GraphicsUnit.Pixel); box.BorderStyle = BorderStyle.None; box.MaxLength = 5000; box.Width = (int)(300 * d); box.Location = new Point((int)(10 * d), (int)(9 * d));
         Panel p = new Panel { BackColor = Color.White }; p.Controls.Add(box); Controls.Add(p); p.SetBounds((int)(3 * d), (int)(3 * d), (int)(320 * d), box.Height + (int)(18 * d)); ClientSize = new Size(p.Width + (int)(6 * d), p.Height + (int)(6 * d));
-        SendMessage(box.Handle, 0x1501, (IntPtr)1, smart ? "说吧，要我锐评什么（能贴图，也能叫我写瑞平、标题）" : "跟我聊，或者：20 分钟后提醒我喝水");
+        SendMessage(box.Handle, 0x1501, (IntPtr)1, hint != null ? hint : smart ? "说吧，要我锐评什么（能贴图，也能叫我写瑞平、标题）" : "跟我聊，或者：20 分钟后提醒我喝水");
         Location = new Point(Math.Max(area.Left, Math.Min(area.Right - Width, tip.X - Width / 2)), Math.Max(area.Top, tip.Y - Height));
         box.KeyDown += delegate(object o, KeyEventArgs e)
         {
